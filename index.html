@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>土木工程AI知识图谱 Demo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <header>
+    <div class="title-row">
+      <div>
+        <h1>土木工程 AI 知识图谱</h1>
+        <p class="subtitle">
+          面向课题项目文件的智能解析原型：上传或粘贴项目文本后，系统自动提炼
+          <b>核心产品</b>、<b>关键技术</b>、<b>共性科学前沿技术</b>，并生成环状云图式知识图谱。
+        </p>
+      </div>
+      <div class="badge">V0.1 前端演示版</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="panel-header">
+        <h2>1. 输入项目文件/文本</h2>
+        <p>当前版本用于演示产品逻辑。TXT/MD/CSV/JSON 可直接读取；Word/PDF 正式版需通过后端解析。</p>
+      </div>
+
+      <div class="panel-body">
+        <label>上传项目文件</label>
+        <div class="upload">
+          <input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.doc,.docx,.pdf" />
+          <strong id="uploadTitle">点击上传或拖入文件</strong>
+          <span id="fileStatus">支持演示读取文本类文件；Word/PDF 会记录文件名，正文可先粘贴到下方。</span>
+        </div>
+
+        <label>项目名称</label>
+        <input id="projectName" type="text" value="建筑绿色低碳与智能建造技术项目" />
+
+        <label>项目文本</label>
+        <textarea id="projectText"></textarea>
+
+        <div class="btn-row">
+          <button class="primary" onclick="extractAndRender()">AI 提取并生成图谱</button>
+          <button class="secondary" onclick="loadSample()">载入示例</button>
+        </div>
+
+        <div class="hint">
+          <b>说明：</b>本 Demo 先用前端规则模拟“AI 提取”。正式接入 API 后，这一步会改成：
+          前端上传文件 → 后端解析文本 → 后端调用大模型 → 返回结构化 JSON → 前端绘图。
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>2. 结构化结果与环状云图</h2>
+        <p>中心为项目，第一圈为三类知识单元，第二圈为具体产品、技术与前沿方向。</p>
+      </div>
+
+      <div class="panel-body">
+        <div class="top-grid">
+          <div class="metric">
+            <small>核心产品</small>
+            <b id="mProduct">0</b>
+          </div>
+          <div class="metric">
+            <small>关键技术</small>
+            <b id="mTech">0</b>
+          </div>
+          <div class="metric">
+            <small>共性科学前沿技术</small>
+            <b id="mFrontier">0</b>
+          </div>
+        </div>
+
+        <div class="result-layout">
+          <div class="chart-card">
+            <div class="legend">
+              <span><i class="dot" style="background: var(--product);"></i>核心产品</span>
+              <span><i class="dot" style="background: var(--tech);"></i>关键技术</span>
+              <span><i class="dot" style="background: var(--frontier);"></i>共性科学前沿技术</span>
+            </div>
+            <svg id="kgSvg" viewBox="0 0 760 620" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+
+          <aside>
+            <div class="cards">
+              <div class="category-card">
+                <div class="category-title">
+                  <h3 style="color: var(--product);">核心产品</h3>
+                  <span class="count" id="cProduct">0 项</span>
+                </div>
+                <ul id="listProduct"></ul>
+              </div>
+
+              <div class="category-card">
+                <div class="category-title">
+                  <h3 style="color: var(--tech);">关键技术</h3>
+                  <span class="count" id="cTech">0 项</span>
+                </div>
+                <ul id="listTech"></ul>
+              </div>
+
+              <div class="category-card">
+                <div class="category-title">
+                  <h3 style="color: var(--frontier);">共性科学前沿技术</h3>
+                  <span class="count" id="cFrontier">0 项</span>
+                </div>
+                <ul id="listFrontier"></ul>
+              </div>
+            </div>
+
+            <div class="detail" id="detailBox">
+              点击图谱节点，可查看该知识单元的说明。
+            </div>
+
+            <div class="json-box" id="jsonBox">{}</div>
+
+            <div class="footer-note">
+              正式版可增加：来源句追溯、可信度评分、项目标签、知识库检索、同类项目对比。
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script src="app.js"></script> 
+</body>
+</html>
