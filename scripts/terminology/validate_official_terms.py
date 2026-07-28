@@ -12,8 +12,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Sequence
 
-import pdfplumber
-
 from .source_manifest import OFFICIAL_TABLE_SPECS
 
 
@@ -67,6 +65,12 @@ def _has_control_character(value: str) -> bool:
 def _pdf_page_count(pdf_path: Path) -> int:
     """Return the page count from the PDF's parsed page tree."""
 
+    try:
+        import pdfplumber
+    except ImportError as error:
+        raise PdfPageCountError(
+            "pdfplumber is required for PDF page validation"
+        ) from error
     try:
         with pdfplumber.open(pdf_path) as document:
             return len(document.pages)

@@ -155,6 +155,10 @@ class OfficialValidationTests(unittest.TestCase):
 
         self.assertEqual(report.errors, [])
 
+    @unittest.skipUnless(
+        importlib.util.find_spec("pypdf") is not None,
+        "pypdf is required for the optional fake-page-marker integration test",
+    )
     def test_pdf_page_gate_rejects_page_beyond_real_page_tree_despite_fake_marker(self):
         """Catches byte-pattern counting that treats a harmless fake Page marker as a page."""
         from pypdf import PdfWriter
@@ -181,6 +185,71 @@ class OfficialValidationTests(unittest.TestCase):
         self.assertIn(
             f"EF2025-ENG01-R-01: pdf_page 2 exceeds {spec.source_file} page count 1",
             errors,
+        )
+
+    def test_validation_without_pdf_root_does_not_import_pdfplumber(self):
+        """Catches an optional PDF dependency being imported for base validation."""
+        script = """
+import json
+import sys
+from pathlib import Path
+
+sys.modules['pdfplumber'] = None
+from scripts.terminology.validate_official_terms import validate_official_terms
+
+records = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
+report = validate_official_terms(records)
+print(json.dumps(report.errors, ensure_ascii=False))
+"""
+        completed = subprocess.run(
+            [sys.executable, "-c", script, str(OFFICIAL_JSON_PATH)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+            check=False,
+        )
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(json.loads(completed.stdout), [])
+
+    def test_pdf_root_reports_missing_pdfplumber_as_a_validation_error(self):
+        """Catches a missing optional PDF parser escaping instead of becoming a report error."""
+        script = """
+import json
+import sys
+from pathlib import Path
+
+sys.modules['pdfplumber'] = None
+from scripts.terminology.validate_official_terms import validate_official_terms
+
+records = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
+report = validate_official_terms(records, Path(sys.argv[2]))
+print(json.dumps(report.errors, ensure_ascii=False))
+"""
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            pdf_root = Path(temporary_directory)
+            for source_file in {spec.source_file for spec in OFFICIAL_TABLE_SPECS}:
+                (pdf_root / source_file).write_bytes(b"%PDF-1.7\n%%EOF\n")
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    script,
+                    str(OFFICIAL_JSON_PATH),
+                    str(pdf_root),
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+                check=False,
+            )
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn(
+            "pdfplumber is required for PDF page validation",
+            "\n".join(json.loads(completed.stdout)),
         )
 
     def test_cli_returns_nonzero_and_identifies_invalid_record(self):
