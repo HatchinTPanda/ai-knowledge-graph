@@ -223,6 +223,7 @@ def load_source_bundle(
         project_frontier_mappings=(
             read_array(project_mappings_path)
             if project_mappings_path is not None
+            and Path(project_mappings_path).is_file()
             else []
         ),
         candidate_reviews=read_array(candidate_reviews_path),
@@ -376,7 +377,11 @@ def validate_application_data(bundle: ApplicationBundle) -> ApplicationValidatio
     expected_alias_pairs = Counter(
         (row.get("id"), alias)
         for row in secondary_rows
-        for alias in row.get("aliases", [])
+        for alias in (
+            row.get("aliases")
+            if isinstance(row.get("aliases"), list)
+            else []
+        )
         if isinstance(alias, str) and alias.strip()
     )
     actual_alias_pairs = Counter(
@@ -425,6 +430,23 @@ def validate_application_data(bundle: ApplicationBundle) -> ApplicationValidatio
     if len(bundle.applications) != 14 or application_ids != _EXPECTED_APPLICATION_IDS:
         report.errors.append(
             "applications must contain the 14 approved sparse IDs"
+        )
+
+    if bundle.application_version == "APP2026Q3.0" and (
+        any(
+            not isinstance(row, dict)
+            or row.get("enabled_status") != "pending_review"
+            or row.get("review_status") != "pending_review"
+            or row.get("publishable") != "no"
+            for row in bundle.applications
+        )
+        or any(
+            not isinstance(row, dict) or row.get("status") != "pending_review"
+            for row in bundle.domain_frontier_mappings
+        )
+    ):
+        report.errors.append(
+            "APP2026Q3.0 initial snapshot must remain pending_review and not publishable"
         )
 
     mapping_ids = [

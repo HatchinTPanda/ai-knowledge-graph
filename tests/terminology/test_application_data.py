@@ -80,6 +80,50 @@ class ApplicationDataModuleTests(unittest.TestCase):
         self.assertEqual(bundle.candidate_reviews, [])
         self.assertEqual(bundle.application_version, "APP2026Q3.0")
 
+    def test_explicit_missing_project_mapping_path_loads_as_an_empty_list(self):
+        """Catches a Task 5 placeholder path being treated as a required file."""
+        module = importlib.import_module("scripts.terminology.application_data")
+        terminology_dir = PROJECT_ROOT / "data" / "terminology"
+        missing_project_path = terminology_dir / "not_created_project_mappings.json"
+        self.assertFalse(missing_project_path.exists())
+
+        try:
+            bundle = module.load_source_bundle(
+                official_path=terminology_dir / "official_terms_ef2025.json",
+                domains_path=terminology_dir / "professional_domains_app2026q3.json",
+                aliases_path=terminology_dir / "domain_aliases_app2026q3.json",
+                applications_path=terminology_dir / "institute_applications_app2026q3.json",
+                domain_mappings_path=terminology_dir / "domain_frontier_mappings_app2026q3.json",
+                project_mappings_path=missing_project_path,
+                candidate_reviews_path=terminology_dir / "candidate_reviews_app2026q3.json",
+            )
+        except FileNotFoundError:
+            self.fail("an explicit missing Task 5 mapping path must load as []")
+
+        self.assertEqual(bundle.project_frontier_mappings, [])
+
+    def test_app2026q3_initial_snapshot_is_fully_pending_and_not_publishable(self):
+        """Catches accidental approval or publication in the initial quarterly snapshot."""
+        module = importlib.import_module("scripts.terminology.application_data")
+        bundle = module.load_application_data()
+
+        self.assertEqual(
+            {row["enabled_status"] for row in bundle.applications},
+            {"pending_review"},
+        )
+        self.assertEqual(
+            {row["review_status"] for row in bundle.applications},
+            {"pending_review"},
+        )
+        self.assertEqual(
+            {row["publishable"] for row in bundle.applications},
+            {"no"},
+        )
+        self.assertEqual(
+            {row["status"] for row in bundle.domain_frontier_mappings},
+            {"pending_review"},
+        )
+
     def test_frozen_official_file_and_secondary_registry_match_approved_digests(self):
         """Catches any byte drift in EF2025 or semantic drift in the stable domains."""
         module = importlib.import_module("scripts.terminology.application_data")
@@ -191,6 +235,19 @@ class ApplicationDataModuleTests(unittest.TestCase):
         self.assertIn("publishable", messages)
         self.assertIn("approved and active", messages)
 
+    def test_validator_rejects_a_non_initial_app2026q3_workflow_snapshot(self):
+        """Catches valid future workflow states leaking into the initial snapshot."""
+        module = importlib.import_module("scripts.terminology.application_data")
+        bundle = copy.deepcopy(module.load_application_data())
+        bundle.applications[0]["enabled_status"] = "active"
+        bundle.applications[0]["review_status"] = "approved"
+        bundle.applications[0]["publishable"] = "yes"
+        bundle.domain_frontier_mappings[0]["status"] = "approved"
+
+        report = module.validate_application_data(bundle)
+
+        self.assertIn("APP2026Q3.0 initial snapshot", "\n".join(report.errors))
+
     def test_validator_enforces_domain_mapping_controls(self):
         """Catches invalid mapping IDs, targets, relations, status, or evidence caveats."""
         module = importlib.import_module("scripts.terminology.application_data")
@@ -299,6 +356,19 @@ class ApplicationDataModuleTests(unittest.TestCase):
         self.assertIn("duplicate application_record_id", messages)
         self.assertIn("domain mapping[0]: missing required mapping_id", messages)
         self.assertIn("domain mapping[1]: missing required review_date", messages)
+
+    def test_validator_reports_null_domain_aliases_without_crashing(self):
+        """Catches alias expansion that iterates a schema-invalid null value."""
+        module = importlib.import_module("scripts.terminology.application_data")
+        bundle = copy.deepcopy(module.load_application_data())
+        bundle.domains[9]["aliases"] = None
+
+        try:
+            report = module.validate_application_data(bundle)
+        except TypeError:
+            self.fail("invalid aliases must produce a report instead of a TypeError")
+
+        self.assertIn("aliases has invalid type", "\n".join(report.errors))
 
 
 if __name__ == "__main__":
