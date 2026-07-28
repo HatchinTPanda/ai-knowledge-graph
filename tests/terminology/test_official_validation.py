@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from scripts.terminology.source_manifest import OFFICIAL_TABLE_SPECS
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 OFFICIAL_JSON_PATH = PROJECT_ROOT / "data" / "terminology" / "official_terms_ef2025.json"
@@ -152,6 +154,34 @@ class OfficialValidationTests(unittest.TestCase):
         report = validation_report(load_records(), pdf_root)
 
         self.assertEqual(report.errors, [])
+
+    def test_pdf_page_gate_rejects_page_beyond_real_page_tree_despite_fake_marker(self):
+        """Catches byte-pattern counting that treats a harmless fake Page marker as a page."""
+        from pypdf import PdfWriter
+
+        spec = OFFICIAL_TABLE_SPECS[0]
+        record = {
+            "official_term_id": "EF2025-ENG01-R-01",
+            "source_file": spec.source_file,
+            "pdf_page": 2,
+        }
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            pdf_root = Path(temporary_directory)
+            pdf_path = pdf_root / spec.source_file
+            writer = PdfWriter()
+            writer.add_blank_page(width=72, height=72)
+            with pdf_path.open("wb") as output_file:
+                writer.write(output_file)
+            with pdf_path.open("ab") as output_file:
+                output_file.write(b"\n% harmless /Type /Page marker\n")
+
+            errors = []
+            validator_module()._validate_pdf_root(pdf_root, [record], errors)
+
+        self.assertIn(
+            f"EF2025-ENG01-R-01: pdf_page 2 exceeds {spec.source_file} page count 1",
+            errors,
+        )
 
     def test_cli_returns_nonzero_and_identifies_invalid_record(self):
         """Catches a CLI that silently succeeds when the validation report has errors."""

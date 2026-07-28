@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Sequence
 
+import pdfplumber
+
 from .source_manifest import OFFICIAL_TABLE_SPECS
 
 
@@ -28,13 +30,16 @@ class ValidationReport:
 
 _OFFICIAL_URL = "https://www.engineering.org.cn/fronts/CN/2025/9/1"
 _ID_PATTERN = re.compile(r"EF2025-(ENG\d{2})-([RD])-(\d{2})\Z")
-_PDF_PAGE_PATTERN = re.compile(rb"/Type\s*/Page\b")
 _FORBIDDEN_LEGACY_MARKERS = (
     "工程前沿技术全景清单v2.0",
     "工程前沿技术全景清单V2.0",
     "90条迁移表",
     "90 条迁移表",
 )
+
+
+class PdfPageCountError(RuntimeError):
+    """Raised when a PDF's page tree cannot be read reliably."""
 
 
 def _specification_index() -> dict[tuple[str, str], object]:
@@ -60,14 +65,13 @@ def _has_control_character(value: str) -> bool:
 
 
 def _pdf_page_count(pdf_path: Path) -> int:
-    """Return the number of page dictionaries in a conventional PDF file.
+    """Return the page count from the PDF's parsed page tree."""
 
-    The official source PDFs expose page dictionaries directly.  Counting these
-    dictionaries avoids a non-standard-library dependency while still refusing
-    a document whose page count cannot be determined.
-    """
-
-    return len(_PDF_PAGE_PATTERN.findall(pdf_path.read_bytes()))
+    try:
+        with pdfplumber.open(pdf_path) as document:
+            return len(document.pages)
+    except Exception as error:
+        raise PdfPageCountError(f"cannot determine PDF page count: {error}") from error
 
 
 def _add_error(errors: list[str], record_id: object, message: str) -> None:
@@ -149,7 +153,7 @@ def _validate_pdf_root(
             continue
         try:
             page_count = _pdf_page_count(source_path)
-        except OSError as error:
+        except (OSError, PdfPageCountError) as error:
             errors.append(f"source_file {source_file}: cannot read PDF ({error})")
             continue
         if page_count < 1:
