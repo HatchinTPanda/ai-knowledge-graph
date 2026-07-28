@@ -125,6 +125,19 @@ class PdfTableExtractionTests(unittest.TestCase):
             ],
         )
 
+    def test_preserves_literal_inline_space_in_eng02_development_term(self):
+        from scripts.terminology.pdf_tables import extract_frontier_table
+
+        pdf_root = self.require_pdf_root()
+        terms = extract_frontier_table(
+            pdf_root, _spec("ENG02", "development")
+        )
+
+        self.assertEqual(
+            terms[2].official_name_cn,
+            "亚5 nm节点芯片系统设计与制造工艺协同优化",
+        )
+
     def test_missing_pdf_error_identifies_source_file_and_page(self):
         from scripts.terminology.pdf_tables import (
             PdfTableExtractionError,

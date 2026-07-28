@@ -18,19 +18,22 @@ def _context(spec: FrontierTableSpec) -> str:
     return f"{spec.source_file} page {spec.pdf_page}"
 
 
-def _clean_cell_text(parts: list[str]) -> str:
-    text = "".join(parts)
-    return "".join(
-        character
-        for character in text
-        if not character.isspace()
-        and not unicodedata.category(character).startswith("C")
-    )
+def _clean_cell_text(lines: list[list[str]]) -> str:
+    cleaned_lines: list[str] = []
+    for parts in lines:
+        text = "".join(parts)
+        without_controls = "".join(
+            character
+            for character in text
+            if not unicodedata.category(character).startswith("C")
+        )
+        cleaned_lines.append(without_controls.strip())
+    return "".join(cleaned_lines)
 
 
-def _words_in_reading_order(
+def _words_by_visual_line(
     words: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
+) -> list[list[dict[str, Any]]]:
     lines: list[dict[str, Any]] = []
     for word in sorted(words, key=lambda item: (item["top"], item["x0"])):
         word_top = float(word["top"])
@@ -53,10 +56,10 @@ def _words_in_reading_order(
             matching_line["bottom"] = max(matching_line["bottom"], word_bottom)
             matching_line["words"].append(word)
 
-    ordered: list[dict[str, Any]] = []
-    for line in sorted(lines, key=lambda item: item["top"]):
-        ordered.extend(sorted(line["words"], key=lambda item: item["x0"]))
-    return ordered
+    return [
+        sorted(line["words"], key=lambda item: item["x0"])
+        for line in sorted(lines, key=lambda item: item["top"])
+    ]
 
 
 def _locate_header(
@@ -165,8 +168,10 @@ def _extract_names(
             and float(word["x0"]) > float(sequence_header["x1"])
             and (float(word["x0"]) + float(word["x1"])) / 2.0 < metric_left
         ]
-        ordered_words = _words_in_reading_order(name_words)
-        name = _clean_cell_text([str(word["text"]) for word in ordered_words])
+        word_lines = _words_by_visual_line(name_words)
+        name = _clean_cell_text(
+            [[str(word["text"]) for word in line] for line in word_lines]
+        )
         if not name:
             raise PdfTableExtractionError(
                 f"{_context(spec)}: official name is empty for table row {index + 1}"
@@ -194,8 +199,12 @@ def extract_frontier_table(
                     f"{_context(spec)}: page is out of range; PDF has "
                     f"{len(document.pages)} pages"
                 )
-            words = document.pages[spec.pdf_page - 1].extract_words(
+            page = document.pages[spec.pdf_page - 1]
+            structure_words = page.extract_words(
                 use_text_flow=False, keep_blank_chars=False
+            )
+            content_words = page.extract_words(
+                use_text_flow=False, keep_blank_chars=True
             )
     except PdfTableExtractionError:
         raise
@@ -204,9 +213,13 @@ def extract_frontier_table(
             f"{_context(spec)}: unable to read source PDF: {error}"
         ) from error
 
-    sequence_header, _name_header, metric_left = _locate_header(words, spec)
-    rows = _locate_sequence_rows(words, sequence_header, spec)
-    names = _extract_names(words, sequence_header, metric_left, rows, spec)
+    sequence_header, _name_header, metric_left = _locate_header(
+        structure_words, spec
+    )
+    rows = _locate_sequence_rows(structure_words, sequence_header, spec)
+    names = _extract_names(
+        content_words, sequence_header, metric_left, rows, spec
+    )
     type_code = "R" if spec.frontier_type == "research" else "D"
 
     return [
