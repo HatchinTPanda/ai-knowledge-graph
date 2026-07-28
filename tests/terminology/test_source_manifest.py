@@ -1,6 +1,8 @@
 from dataclasses import fields
 from pathlib import Path
 
+import pytest
+
 from scripts.terminology.models import FrontierTableSpec, OfficialTerm
 from scripts.terminology.source_manifest import (
     OFFICIAL_TABLE_SPECS,
@@ -68,3 +70,57 @@ def test_official_term_serializes_with_asdict_defaults():
     assert term.to_dict()["official_version"] == "EF2025.0"
     assert term.to_dict()["record_status"] == "active"
     assert term.to_dict()["correction_reason"] == ""
+
+
+@pytest.mark.parametrize(
+    ("field_name", "value"),
+    [
+        ("frontier_type", "invalid"),
+        ("pdf_page", 0),
+        ("source_file", "/documents/source.pdf"),
+        ("source_file", "nested/source.pdf"),
+        ("source_file", "source.txt"),
+    ],
+)
+def test_frontier_table_spec_rejects_invalid_source_record_values(field_name, value):
+    values = {
+        "engineering_field_id": "ENG01",
+        "engineering_field_name": "机械与运载工程",
+        "frontier_type": "research",
+        "expected_count": 10,
+        "pdf_page": 2,
+        "source_file": "2025年度机械与运载工程前沿.pdf",
+    }
+    values[field_name] = value
+
+    with pytest.raises(ValueError):
+        FrontierTableSpec(**values)
+
+
+@pytest.mark.parametrize(
+    ("field_name", "value"),
+    [
+        ("frontier_type", "invalid"),
+        ("pdf_page", -1),
+        ("source_file", r"C:\documents\source.pdf"),
+        ("source_file", "nested/source.pdf"),
+        ("source_file", "source.csv"),
+    ],
+)
+def test_official_term_rejects_invalid_source_record_values(field_name, value):
+    values = {
+        "official_term_id": "EF2025-ENG05-R-01",
+        "official_name_cn": "测试术语",
+        "engineering_field_id": "ENG05",
+        "engineering_field_name": "土木、水利与建筑工程",
+        "frontier_type": "research",
+        "report_year": 2025,
+        "publication_date": "2026-03-25",
+        "pdf_page": 2,
+        "source_file": "2025年度土木、水利与建筑工程前沿.pdf",
+        "source_url": "https://www.engineering.org.cn/fronts/CN/2025/9/1",
+    }
+    values[field_name] = value
+
+    with pytest.raises(ValueError):
+        OfficialTerm(**values)
