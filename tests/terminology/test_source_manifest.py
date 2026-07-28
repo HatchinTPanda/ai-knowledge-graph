@@ -46,6 +46,17 @@ def test_source_path_is_resolved_from_any_supplied_root(tmp_path):
     assert resolve_source_path(tmp_path, spec) == tmp_path / spec.source_file
 
 
+def test_agriculture_development_spec_points_to_the_page_containing_table_8_15():
+    spec = next(
+        spec
+        for spec in OFFICIAL_TABLE_SPECS
+        if spec.engineering_field_id == "ENG07"
+        and spec.frontier_type == "development"
+    )
+
+    assert spec.pdf_page == 20
+
+
 def test_models_exclude_unsupported_table_and_page_position_fields():
     forbidden = {"table_number", "table_row_number", "report_page"}
 
