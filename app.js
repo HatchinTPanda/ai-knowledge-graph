@@ -81,6 +81,9 @@ function initializeApp() {
     parseDrawerSuccess: document.getElementById("parseDrawerSuccess"),
     parseDrawerFailure: document.getElementById("parseDrawerFailure"),
     parseStatusList: document.getElementById("parseStatusList"),
+    fieldDetailFileName: document.getElementById("fieldDetailFileName"),
+    fieldDetailName: document.getElementById("fieldDetailName"),
+    fieldDetailContent: document.getElementById("fieldDetailContent"),
     apiStatus: document.getElementById("apiStatus"),
     graphStatus: document.getElementById("graphStatus"),
     domainLibraryCount: document.getElementById("domainLibraryCount"),
@@ -332,10 +335,10 @@ function renderParseStatus() {
   }
 
   const fieldLabels = [
-    ["projectName", "项目名称"],
-    ["researchPurpose", "研究目的"],
-    ["assessmentTargets", "考核指标"],
-    ["technicalRoute", "技术路线"]
+    ["projectName", "项目名称", null],
+    ["researchPurpose", "研究目的", "research_purpose"],
+    ["assessmentTargets", "考核指标", "assessment_targets"],
+    ["technicalRoute", "技术路线", "technical_route"]
   ];
   const fragment = document.createDocumentFragment();
 
@@ -356,9 +359,20 @@ function renderParseStatus() {
 
     const fields = document.createElement("div");
     fields.className = "parsed-field-list";
-    fieldLabels.forEach(([fieldKey, label]) => {
-      const row = document.createElement("span");
-      row.textContent = `${label}：${formatParsedField(item, fieldKey)}`;
+    fieldLabels.forEach(([fieldKey, label, contentKey]) => {
+      const row = document.createElement("div");
+      row.className = "parsed-field-row";
+      const value = document.createElement("span");
+      value.textContent = `${label}：${formatParsedField(item, fieldKey)}`;
+      row.appendChild(value);
+      if (contentKey && canShowFieldDetail(item, fieldKey, contentKey)) {
+        const detailButton = document.createElement("button");
+        detailButton.type = "button";
+        detailButton.className = "field-detail-button";
+        detailButton.textContent = "详情";
+        detailButton.addEventListener("click", () => openFieldDetail(item, label, contentKey));
+        row.appendChild(detailButton);
+      }
       fields.appendChild(row);
     });
 
@@ -377,6 +391,21 @@ function formatParsedField(item, fieldKey) {
   }
   if (item.parseStatus === "success") return item.parsedFields[fieldKey] ? "已识别" : "未识别";
   return "—";
+}
+
+function canShowFieldDetail(item, fieldKey, contentKey) {
+  return item.parseStatus === "success"
+    && item.parsedFields[fieldKey]
+    && Boolean(item.parseResult?.content?.[contentKey]?.trim());
+}
+
+function openFieldDetail(item, fieldLabel, contentKey) {
+  const content = item.parseResult?.content?.[contentKey]?.trim();
+  if (!content) return;
+  dom.fieldDetailFileName.textContent = item.file.name;
+  dom.fieldDetailName.textContent = fieldLabel;
+  dom.fieldDetailContent.textContent = content;
+  openDialog("fieldDetailDialog");
 }
 
 async function loadKeyFieldTechnologies() {

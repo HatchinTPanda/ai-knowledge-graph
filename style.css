@@ -951,12 +951,64 @@ summary:focus-visible {
   gap: 5px;
 }
 
-.parsed-field-list span {
+.parsed-field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
   padding: 6px 7px;
   border-radius: 6px;
   background: rgba(6, 15, 25, 0.46);
   color: #b8c7d8;
   font-size: 9px;
+}
+
+.parsed-field-row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.field-detail-button {
+  flex: 0 0 auto;
+  padding: 4px 7px;
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  background: rgba(14, 116, 144, 0.2);
+  color: #7dd3fc;
+  font-size: 9px;
+}
+
+.field-detail-modal {
+  width: min(780px, 72vw);
+  max-height: 82vh;
+}
+
+.field-detail-shell {
+  display: flex;
+  max-height: 82vh;
+  flex-direction: column;
+}
+
+.field-detail-name {
+  margin: 14px 0 8px;
+  color: #bae6fd;
+  font-size: 14px;
+}
+
+.field-detail-content {
+  min-height: 160px;
+  max-height: 52vh;
+  margin: 0;
+  padding: 14px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #07111e;
+  color: #dbeafe;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .parse-file-card p {

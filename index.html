@@ -214,6 +214,23 @@
     </div>
   </dialog>
 
+  <dialog id="fieldDetailDialog" class="modal field-detail-modal">
+    <div class="modal-shell field-detail-shell">
+      <div class="modal-header">
+        <div>
+          <h2>解析字段详情</h2>
+          <p id="fieldDetailFileName">—</p>
+        </div>
+        <button class="icon-button" type="button" data-close-dialog="fieldDetailDialog" aria-label="关闭解析字段详情">×</button>
+      </div>
+      <h3 id="fieldDetailName" class="field-detail-name">—</h3>
+      <pre id="fieldDetailContent" class="field-detail-content"></pre>
+      <div class="modal-footer">
+        <button class="secondary" type="button" data-close-dialog="fieldDetailDialog">关闭</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="domainLibraryDialog" class="drawer">
     <div class="drawer-shell">
       <div class="modal-header">
