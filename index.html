@@ -17,12 +17,12 @@
     <div class="task-status" aria-label="当前任务状态">
       <span>已选文件 <b id="selectedFileCount">0</b></span>
       <span>待处理 <b id="pendingFileCount">0</b></span>
-      <span>API <b id="apiStatus">未接入</b></span>
+      <span>解析服务 <b id="apiStatus">未连接</b></span>
       <span>图谱 <b id="graphStatus">等待生成</b></span>
     </div>
 
     <div class="version-block">
-      <span class="version-badge">V0.3 前端功能框架</span>
+      <span class="version-badge">V0.5A Word解析</span>
       <span class="api-badge">AI API：未接入</span>
     </div>
   </header>
@@ -38,7 +38,7 @@
           <span class="step-number">01</span>
           <div>
             <h2>任务控制台</h2>
-            <p>最多添加10份.docx任务书</p>
+            <p>最多添加50份.docx任务书</p>
           </div>
         </div>
 
@@ -65,6 +65,8 @@
 
         <div class="task-step">
           <h3>2. 文件解析</h3>
+          <button id="startParsingButton" class="primary parse-action" type="button">开始解析</button>
+          <p class="analysis-note">通过本地Python服务读取普通段落并识别四个目标字段</p>
           <div class="parse-status-card">
             <div class="parse-status-head">
               <span>解析状态 <b id="parseStatusLabel">等待文件</b></span>

@@ -52,6 +52,11 @@ button {
   font-weight: 700;
 }
 
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+}
+
 button:focus-visible,
 input:focus-visible,
 summary:focus-visible {
@@ -243,10 +248,16 @@ summary:focus-visible {
 }
 
 .parse-status-card {
+  margin-top: 8px;
   padding: 9px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: rgba(6, 15, 25, 0.42);
+}
+
+.parse-action {
+  width: 100%;
+  min-height: 40px;
 }
 
 .parse-status-head {
@@ -916,6 +927,11 @@ summary:focus-visible {
 .parse-status-pill.pending {
   background: rgba(245, 158, 11, 0.14);
   color: #fcd34d;
+}
+
+.parse-status-pill.parsing {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
 }
 
 .parse-status-pill.success {

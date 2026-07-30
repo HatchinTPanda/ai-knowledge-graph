@@ -1,6 +1,8 @@
 "use strict";
 
-const MAX_FILES = 10;
+const MAX_FILES = 50;
+const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
+const DOCUMENT_PARSE_URL = "http://127.0.0.1:5000/api/documents/parse";
 const AI_READ_VIEW_URL = "./data/terminology/ai_read_view_v0_3.json";
 const SAMPLE_DATA_URL = "./data.json";
 
@@ -30,7 +32,8 @@ const GRAPH_VIEW_CONFIG = {
 
 const state = {
   files: [],
-  apiStatus: "未接入",
+  apiStatus: "未连接",
+  isParsing: false,
   graphStatus: "等待生成",
   mode: "empty",
   directFileMode: window.location.protocol === "file:",
@@ -54,6 +57,7 @@ function initializeApp() {
     addWordButton: document.getElementById("addWordButton"),
     fileInput: document.getElementById("fileInput"),
     fileManagerButton: document.getElementById("fileManagerButton"),
+    startParsingButton: document.getElementById("startParsingButton"),
     deepAnalysisButton: document.getElementById("deepAnalysisButton"),
     parseStatusButton: document.getElementById("parseStatusButton"),
     clearTaskButton: document.getElementById("clearTaskButton"),
@@ -106,6 +110,7 @@ function initializeApp() {
   dom.addWordButton.addEventListener("click", () => dom.fileInput.click());
   dom.fileInput.addEventListener("change", handleFileSelection);
   dom.fileManagerButton.addEventListener("click", openFileManager);
+  dom.startParsingButton.addEventListener("click", startDocumentParsing);
   dom.parseStatusButton.addEventListener("click", openParseStatus);
   dom.deepAnalysisButton.addEventListener("click", startDeepAnalysis);
   dom.clearTaskButton.addEventListener("click", clearCurrentTask);
@@ -142,6 +147,12 @@ function initializeApp() {
 }
 
 function handleFileSelection(event) {
+  if (state.isParsing) {
+    event.target.value = "";
+    setTaskMessage("文件正在解析，请等待当前请求完成。", "warning");
+    return;
+  }
+
   const selected = Array.from(event.target.files || []);
   let rejected = 0;
   let duplicates = 0;
@@ -154,7 +165,8 @@ function handleFileSelection(event) {
       return;
     }
 
-    if (state.files.some(item => item.file.name === file.name && item.file.size === file.size)) {
+    const normalizedName = file.name.toLocaleLowerCase("zh-CN");
+    if (state.files.some(item => item.file.name.toLocaleLowerCase("zh-CN") === normalizedName)) {
       duplicates += 1;
       return;
     }
@@ -174,7 +186,8 @@ function handleFileSelection(event) {
         assessmentTargets: false,
         technicalRoute: false
       },
-      parseMessage: "等待解析服务接入"
+      parseMessage: "等待开始解析",
+      parseResult: null
     });
     added += 1;
   });
@@ -185,9 +198,9 @@ function handleFileSelection(event) {
 
   const notes = [];
   if (added) notes.push(`已添加${added}份Word任务书。`);
-  if (duplicates) notes.push(`${duplicates}份同名同大小文件已忽略。`);
+  if (duplicates) notes.push(`${duplicates}份同名文件已忽略。`);
   if (rejected) notes.push(`${rejected}份非.docx文件已拒绝。`);
-  if (overflow) notes.push(`${overflow}份文件因超过10份上限未加入。`);
+  if (overflow) notes.push(`${overflow}份文件因超过50份上限未加入。`);
   setTaskMessage(notes.join(" ") || "未选择文件。", rejected || overflow ? "warning" : "normal");
 }
 
@@ -219,6 +232,7 @@ function renderFileList() {
     removeButton.type = "button";
     removeButton.className = "remove-button";
     removeButton.textContent = "删除";
+    removeButton.disabled = state.isParsing;
     removeButton.addEventListener("click", () => removeFile(item.id));
 
     info.append(name, metadata);
@@ -229,6 +243,10 @@ function renderFileList() {
 }
 
 function removeFile(fileId) {
+  if (state.isParsing) {
+    setTaskMessage("文件正在解析，暂时不能删除。", "warning");
+    return;
+  }
   state.files = state.files.filter(item => item.id !== fileId);
   renderFileList();
   updateTaskStatus();
@@ -236,6 +254,10 @@ function removeFile(fileId) {
 }
 
 function clearAllFiles() {
+  if (state.isParsing) {
+    setTaskMessage("文件正在解析，暂时不能清空。", "warning");
+    return;
+  }
   state.files = [];
   dom.fileInput.value = "";
   renderFileList();
@@ -261,14 +283,27 @@ function updateTaskStatus() {
   dom.apiStatus.textContent = state.apiStatus;
   dom.graphStatus.textContent = state.graphStatus;
   dom.fileSummaryTitle.textContent = `已添加 ${fileCount} 份任务书`;
-  dom.fileSummaryDetail.textContent = fileCount ? "文件已就绪，等待解析服务" : "文件仅暂存在浏览器内存中";
-  dom.parseStatusLabel.textContent = fileCount ? "等待解析" : "等待文件";
+  dom.fileSummaryDetail.textContent = state.isParsing
+    ? "文件正在发送至本地解析服务"
+    : fileCount ? "文件已就绪，可开始解析" : "文件仅暂存在浏览器内存中";
+  dom.parseStatusLabel.textContent = getParseStatusLabel(fileCount, parseStats);
   dom.parsePendingCount.textContent = parseStats.pending;
   dom.parseSuccessCount.textContent = parseStats.success;
   dom.parseFailureCount.textContent = parseStats.failed;
+  dom.startParsingButton.disabled = state.isParsing;
+  dom.addWordButton.disabled = state.isParsing;
+  dom.clearFilesButton.disabled = state.isParsing;
+  dom.clearTaskButton.disabled = state.isParsing;
 
   const parseDialog = document.getElementById("parseStatusDialog");
   if (parseDialog.open) renderParseStatus();
+}
+
+function getParseStatusLabel(fileCount, stats) {
+  if (!fileCount) return "等待文件";
+  if (state.isParsing) return "正在解析";
+  if (stats.pending === fileCount) return "等待解析";
+  return "解析完成";
 }
 
 function getParseStats() {
@@ -314,14 +349,16 @@ function renderParseStatus() {
     name.textContent = item.file.name;
     const status = document.createElement("span");
     status.className = `parse-status-pill ${item.parseStatus}`;
-    status.textContent = item.parseStatus === "success" ? "解析成功" : item.parseStatus === "failed" ? "解析失败" : "待处理";
+    status.textContent = item.parseStatus === "success"
+      ? "解析成功"
+      : item.parseStatus === "failed" ? "解析失败" : item.parseStatus === "parsing" ? "正在解析" : "待处理";
     header.append(name, status);
 
     const fields = document.createElement("div");
     fields.className = "parsed-field-list";
     fieldLabels.forEach(([fieldKey, label]) => {
       const row = document.createElement("span");
-      row.textContent = `${label}：${item.parsedFields[fieldKey] ? "已识别" : "—"}`;
+      row.textContent = `${label}：${formatParsedField(item, fieldKey)}`;
       fields.appendChild(row);
     });
 
@@ -332,6 +369,14 @@ function renderParseStatus() {
   });
 
   dom.parseStatusList.appendChild(fragment);
+}
+
+function formatParsedField(item, fieldKey) {
+  if (fieldKey === "projectName" && item.parsedFields.projectName) {
+    return item.parseResult?.content?.project_name || "已识别";
+  }
+  if (item.parseStatus === "success") return item.parsedFields[fieldKey] ? "已识别" : "未识别";
+  return "—";
 }
 
 async function loadKeyFieldTechnologies() {
@@ -443,13 +488,131 @@ function renderSectorLibrary({ entries, allEntries, sectorOrder, matchElement, l
   });
 }
 
+async function startDocumentParsing() {
+  if (state.isParsing) {
+    setTaskMessage("当前文件正在解析，请勿重复提交。", "warning");
+    return;
+  }
+  if (!state.files.length) {
+    setTaskMessage("请先添加Word任务书。", "warning");
+    return;
+  }
+  if (state.directFileMode) {
+    setTaskMessage("请使用VS Code的Live Server打开index.html后再开始解析。", "warning");
+    return;
+  }
+
+  const totalBytes = state.files.reduce((sum, item) => sum + item.file.size, 0);
+  if (totalBytes > MAX_UPLOAD_BYTES) {
+    setTaskMessage("本次上传总大小超过200MB限制。", "warning");
+    return;
+  }
+
+  state.isParsing = true;
+  state.apiStatus = "连接中";
+  state.files.forEach(item => {
+    item.parseStatus = "parsing";
+    item.parsedFields = emptyParsedFields();
+    item.parseMessage = "正在通过本地Python服务解析";
+    item.parseResult = null;
+  });
+  renderFileList();
+  updateTaskStatus();
+  renderParseStatus();
+  setTaskMessage(`正在解析${state.files.length}份Word任务书，请稍候。`);
+
+  const formData = new FormData();
+  state.files.forEach(item => formData.append("files", item.file, item.file.name));
+
+  try {
+    const response = await fetch(DOCUMENT_PARSE_URL, { method: "POST", body: formData });
+    const payload = await readJsonResponse(response);
+    if (!response.ok) throw new Error(payload.error || `解析服务返回HTTP ${response.status}`);
+    if (payload.status !== "completed" || !Array.isArray(payload.documents)) {
+      throw new Error("解析服务返回的数据结构不完整。");
+    }
+
+    const documentsByName = new Map(
+      payload.documents.map(document => [document.file_name.toLocaleLowerCase("zh-CN"), document])
+    );
+    state.files.forEach(item => applyDocumentResult(
+      item,
+      documentsByName.get(item.file.name.toLocaleLowerCase("zh-CN"))
+    ));
+    state.apiStatus = "已连接";
+    setTaskMessage(`解析完成：成功${payload.success_count}份，失败${payload.failed_count}份。`, payload.failed_count ? "warning" : "normal");
+  } catch (error) {
+    console.error(error);
+    state.apiStatus = "连接失败";
+    state.files.forEach(item => {
+      if (item.parseStatus !== "parsing") return;
+      item.parseStatus = "failed";
+      item.parseMessage = error.message || "无法连接本地解析服务。";
+    });
+    setTaskMessage(`Word解析失败：${error.message || "无法连接本地解析服务。"}`, "warning");
+  } finally {
+    state.isParsing = false;
+    renderFileList();
+    updateTaskStatus();
+    renderParseStatus();
+  }
+}
+
+function applyDocumentResult(item, document) {
+  if (!document) {
+    item.parseStatus = "failed";
+    item.parseMessage = "解析服务未返回该文件的结果。";
+    return;
+  }
+
+  item.parseResult = document;
+  item.parseStatus = document.parse_status === "success" ? "success" : "failed";
+  if (item.parseStatus === "failed") {
+    item.parsedFields = emptyParsedFields();
+    item.parseMessage = document.error || "文件解析失败。";
+    return;
+  }
+
+  const parsedFields = document.parsed_fields || {};
+  item.parsedFields = {
+    projectName: Boolean(parsedFields.project_name),
+    researchPurpose: Boolean(parsedFields.research_purpose),
+    assessmentTargets: Boolean(parsedFields.assessment_targets),
+    technicalRoute: Boolean(parsedFields.technical_route)
+  };
+  const recognizedCount = Object.values(item.parsedFields).filter(Boolean).length;
+  item.parseMessage = `提取${document.paragraph_count || 0}个普通段落，识别${recognizedCount}/4个目标字段`;
+}
+
+function emptyParsedFields() {
+  return {
+    projectName: false,
+    researchPurpose: false,
+    assessmentTargets: false,
+    technicalRoute: false
+  };
+}
+
+async function readJsonResponse(response) {
+  try {
+    return await response.json();
+  } catch (_error) {
+    return {};
+  }
+}
+
 function startDeepAnalysis() {
   if (!state.files.length) {
     setTaskMessage("请先添加Word任务书。", "warning");
     return;
   }
 
-  setTaskMessage("文件解析及AI深度分析服务尚未接入，当前任务书仍处于待处理状态。", "warning");
+  const parsedCount = state.files.filter(item => item.parseStatus === "success").length;
+  if (!parsedCount) {
+    setTaskMessage("请先点击“开始解析”并完成Word解析。", "warning");
+    return;
+  }
+  setTaskMessage(`已准备${parsedCount}份解析成功的任务书，AI深度分析服务尚未接入。`, "warning");
 }
 
 async function showExampleGraph() {
@@ -477,11 +640,15 @@ async function showExampleGraph() {
 }
 
 function clearCurrentTask() {
+  if (state.isParsing) {
+    setTaskMessage("文件正在解析，暂时不能清空当前任务。", "warning");
+    return;
+  }
   if (!window.confirm("确认清空当前任务吗？已选文件和当前图谱状态将被清除。")) return;
 
   state.files = [];
   state.mode = "empty";
-  state.apiStatus = "未接入";
+  state.apiStatus = "未连接";
   state.graphStatus = "等待生成";
   state.graphData = null;
   state.activeGraphView = GRAPH_VIEW_KEY;
