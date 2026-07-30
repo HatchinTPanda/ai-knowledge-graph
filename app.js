@@ -4,12 +4,29 @@ const MAX_FILES = 10;
 const AI_READ_VIEW_URL = "./data/terminology/ai_read_view_v0_3.json";
 const SAMPLE_DATA_URL = "./data.json";
 
-const CATEGORY_PRODUCT = "核心产品";
-const CATEGORY_DOMAIN = "关键领域技术";
-const CATEGORY_FRONTIER = "共性科学前沿技术";
-const CATEGORY_ORDER = [CATEGORY_PRODUCT, CATEGORY_DOMAIN, CATEGORY_FRONTIER];
 const KEY_TECHNOLOGY_SECTOR_ORDER = ["人工智能", "物联网", "工业互联网", "元宇宙", "区块链", "绿色技术"];
 const FRONTIER_SECTOR_ORDER = ["工业化", "绿碳化", "数智化"];
+const GRAPH_VIEW_KEY = "keyField";
+const GRAPH_VIEW_FRONTIER = "frontier";
+const BASE_GRAPH_VIEWBOX = { x: 0, y: 0, width: 960, height: 820 };
+const GRAPH_VIEW_CONFIG = {
+  [GRAPH_VIEW_KEY]: {
+    title: "关键领域技术",
+    technologyLabel: "关键领域细分技术",
+    collectionKey: "key_field_technologies",
+    relationKey: "product_key_technology_relations",
+    sectors: KEY_TECHNOLOGY_SECTOR_ORDER,
+    colors: ["#38bdf8", "#22d3ee", "#818cf8", "#c084fc", "#f59e0b", "#34d399"]
+  },
+  [GRAPH_VIEW_FRONTIER]: {
+    title: "共性前沿技术",
+    technologyLabel: "共性前沿技术",
+    collectionKey: "frontier_technologies",
+    relationKey: "product_frontier_relations",
+    sectors: FRONTIER_SECTOR_ORDER,
+    colors: ["#38bdf8", "#34d399", "#818cf8"]
+  }
+};
 
 const state = {
   files: [],
@@ -20,7 +37,12 @@ const state = {
   sampleData: null,
   terminologyPromise: null,
   keyFieldTechnologies: [],
-  frontierTechnologies: []
+  frontierTechnologies: [],
+  activeGraphView: GRAPH_VIEW_KEY,
+  graphData: null,
+  graphViewBox: { ...BASE_GRAPH_VIEWBOX },
+  graphPan: null,
+  graphDidPan: false
 };
 
 let dom = {};
@@ -69,6 +91,12 @@ function initializeApp() {
     exampleNotice: document.getElementById("exampleNotice"),
     graphEmptyState: document.getElementById("graphEmptyState"),
     graphDescription: document.getElementById("graphDescription"),
+    keyTechnologyViewButton: document.getElementById("keyTechnologyViewButton"),
+    frontierViewButton: document.getElementById("frontierViewButton"),
+    technologyCountLabel: document.getElementById("technologyCountLabel"),
+    mTechnology: document.getElementById("mTechnology"),
+    graphLegend: document.getElementById("graphLegend"),
+    graphSectorLegend: document.getElementById("graphSectorLegend"),
     displayMode: document.getElementById("displayMode"),
     kgSvg: document.getElementById("kgSvg"),
     detailBox: document.getElementById("detailBox"),
@@ -87,6 +115,14 @@ function initializeApp() {
   dom.frontierLibraryButton.addEventListener("click", loadFrontierTerms);
   dom.domainSearch.addEventListener("input", () => filterKnowledgeEntries("domain", dom.domainSearch.value));
   dom.frontierSearch.addEventListener("input", () => filterKnowledgeEntries("frontier", dom.frontierSearch.value));
+  dom.keyTechnologyViewButton.addEventListener("click", () => switchGraphView(GRAPH_VIEW_KEY));
+  dom.frontierViewButton.addEventListener("click", () => switchGraphView(GRAPH_VIEW_FRONTIER));
+  dom.kgSvg.addEventListener("click", handleGraphCanvasClick);
+  dom.kgSvg.addEventListener("wheel", handleGraphWheel, { passive: false });
+  dom.kgSvg.addEventListener("pointerdown", handleGraphPointerDown);
+  dom.kgSvg.addEventListener("pointermove", handleGraphPointerMove);
+  dom.kgSvg.addEventListener("pointerup", finishGraphPan);
+  dom.kgSvg.addEventListener("pointercancel", finishGraphPan);
 
   document.querySelectorAll("[data-close-dialog]").forEach(button => {
     button.addEventListener("click", () => closeDialog(button.dataset.closeDialog));
@@ -425,32 +461,13 @@ async function showExampleGraph() {
 
   try {
     const [sample] = await Promise.all([loadExampleData(), ensureControlledTerminology()]);
-    const sourceCategories = Object.values(sample.categories || {});
-    const domainItems = state.keyFieldTechnologies.slice(0, 4).map(item => ({
-      name: item.technology_name,
-      desc: `示例模式引用的关键领域细分技术 · ${item.sector}`
-    }));
-    const frontierItems = state.frontierTechnologies
-      .filter(item => item.sector === "数智化")
-      .slice(0, 5)
-      .map(item => ({
-        name: item.technology_name,
-        desc: `共性科学前沿技术 · ${item.sector}`
-      }));
-
-    const exampleData = {
-      categories: {
-        [CATEGORY_PRODUCT]: sourceCategories[0] || [],
-        [CATEGORY_DOMAIN]: domainItems,
-        [CATEGORY_FRONTIER]: frontierItems
-      }
-    };
-
+    validateExampleGraphData(sample);
     state.mode = "example";
     state.graphStatus = "示例模式";
-    renderGraphData(exampleData);
+    state.graphData = sample;
+    state.activeGraphView = GRAPH_VIEW_KEY;
+    renderActiveGraph();
     updateTaskStatus();
-    dom.graphDescription.textContent = "三层同心圆示例 · 非任务书分析结果";
     setTaskMessage("已加载示例图谱。当前为示例数据，非上传任务书分析结果。");
   } catch (error) {
     console.error(error);
@@ -466,6 +483,8 @@ function clearCurrentTask() {
   state.mode = "empty";
   state.apiStatus = "未接入";
   state.graphStatus = "等待生成";
+  state.graphData = null;
+  state.activeGraphView = GRAPH_VIEW_KEY;
   dom.fileInput.value = "";
   renderFileList();
   renderEmptyResults();
@@ -474,136 +493,177 @@ function clearCurrentTask() {
 }
 
 function renderEmptyResults(modeLabel = "空状态") {
-  setResultCounts(0, 0, 0);
+  updateGraphViewControls();
+  setResultCounts(0, 0);
   dom.kgSvg.replaceChildren();
+  resetGraphViewport();
   dom.graphEmptyState.hidden = false;
   dom.exampleNotice.hidden = true;
-  dom.graphDescription.textContent = modeLabel === "空状态" ? "等待任务书分析结果" : modeLabel;
+  dom.graphDescription.textContent = `${getActiveGraphConfig().title}视图 · 核心产品与受控技术知识库的二维关联视图`;
   dom.displayMode.textContent = modeLabel;
   dom.detailBox.textContent = "当前暂无分析结果。";
   dom.jsonBox.textContent = "{}";
 }
 
-function renderGraphData(data) {
-  const productCount = getCategoryItems(data, CATEGORY_PRODUCT).length;
-  const domainCount = getCategoryItems(data, CATEGORY_DOMAIN).length;
-  const frontierCount = getCategoryItems(data, CATEGORY_FRONTIER).length;
-  setResultCounts(productCount, domainCount, frontierCount);
-  drawConcentricGraph(data);
+function switchGraphView(viewName) {
+  if (!GRAPH_VIEW_CONFIG[viewName]) return;
+  state.activeGraphView = viewName;
+  clearGraphHighlight();
+  if (state.graphData) renderActiveGraph();
+  else renderEmptyResults();
+}
+
+function getActiveGraphConfig() {
+  return GRAPH_VIEW_CONFIG[state.activeGraphView];
+}
+
+function updateGraphViewControls() {
+  const config = getActiveGraphConfig();
+  const isKeyView = state.activeGraphView === GRAPH_VIEW_KEY;
+  dom.keyTechnologyViewButton.classList.toggle("active", isKeyView);
+  dom.keyTechnologyViewButton.setAttribute("aria-pressed", String(isKeyView));
+  dom.frontierViewButton.classList.toggle("active", !isKeyView);
+  dom.frontierViewButton.setAttribute("aria-pressed", String(!isKeyView));
+  dom.technologyCountLabel.textContent = config.technologyLabel;
+  renderGraphLegend(config);
+}
+
+function renderGraphLegend(config) {
+  dom.graphLegend.replaceChildren();
+  dom.graphSectorLegend.replaceChildren();
+
+  config.sectors.forEach((sector, index) => {
+    const color = config.colors[index];
+    const legend = document.createElement("span");
+    const dot = document.createElement("i");
+    dot.style.backgroundColor = color;
+    legend.append(dot, document.createTextNode(sector));
+    dom.graphLegend.appendChild(legend);
+
+    const detailLegend = document.createElement("span");
+    detailLegend.textContent = sector;
+    detailLegend.style.setProperty("--legend-color", color);
+    dom.graphSectorLegend.appendChild(detailLegend);
+  });
+}
+
+function renderActiveGraph() {
+  const data = state.graphData;
+  const config = getActiveGraphConfig();
+  const products = Array.isArray(data?.core_products) ? data.core_products : [];
+  const relations = Array.isArray(data?.[config.relationKey]) ? data[config.relationKey] : [];
+  const relatedTechnologyKeys = new Set(relations.map(item => item.technology_key));
+  const technologies = deduplicateTechnologies(data?.[config.collectionKey] || [])
+    .filter(item => relatedTechnologyKeys.has(technologyGraphKey(item)));
+
+  updateGraphViewControls();
+  setResultCounts(products.length, technologies.length);
+  drawRadialGraph({ products, technologies, relations, config });
   dom.graphEmptyState.hidden = true;
   dom.exampleNotice.hidden = state.mode !== "example";
-  dom.displayMode.textContent = state.mode === "example" ? "示例图谱" : "任务分析结果";
-  dom.detailBox.textContent = "点击同心圆中的节点，可查看该知识单元的说明。";
-  dom.jsonBox.textContent = JSON.stringify({ mode: state.mode, ...data }, null, 2);
+  dom.graphDescription.textContent = `${config.title}视图 · 核心产品与受控技术知识库的二维关联视图`;
+  dom.displayMode.textContent = `${state.mode === "example" ? "示例图谱" : "任务分析结果"} · ${config.title}`;
+  dom.detailBox.textContent = "点击核心产品或技术节点查看关联信息。";
+  dom.jsonBox.textContent = JSON.stringify({
+    mode: state.mode,
+    active_view: state.activeGraphView,
+    core_products: products,
+    technologies,
+    relations
+  }, null, 2);
 }
 
-function setResultCounts(productCount, domainCount, frontierCount) {
+function setResultCounts(productCount, technologyCount) {
   document.getElementById("mProduct").textContent = productCount;
-  document.getElementById("mDomain").textContent = domainCount;
-  document.getElementById("mFrontier").textContent = frontierCount;
+  dom.mTechnology.textContent = technologyCount;
 }
 
-function drawConcentricGraph(data) {
+function drawRadialGraph({ products, technologies, relations, config }) {
   const svg = dom.kgSvg;
   svg.replaceChildren();
+  resetGraphViewport();
 
   const centerX = 480;
   const centerY = 410;
-  const layerConfig = [
-    { category: CATEGORY_PRODUCT, radius: 112, color: getCss("--product") },
-    { category: CATEGORY_DOMAIN, radius: 220, color: getCss("--domain") },
-    { category: CATEGORY_FRONTIER, radius: 320, color: getCss("--frontier") }
-  ];
+  drawTechnologySectors(svg, centerX, centerY, config);
+  svg.append(
+    createSvgElement("circle", { cx: centerX, cy: centerY, r: 125, class: "ring-line product-ring" }),
+    createSvgElement("circle", { cx: centerX, cy: centerY, r: 305, class: "ring-line technology-ring" })
+  );
 
-  drawDirectionSectors(svg, centerX, centerY);
+  const productPositions = createProductPositions(products, centerX, centerY, 125);
+  const technologyPositions = createTechnologyPositions(technologies, centerX, centerY, config);
+  const productMap = new Map(productPositions.map(position => [position.item.product_id, position]));
+  const technologyMap = new Map(technologyPositions.map(position => [technologyGraphKey(position.item), position]));
 
-  layerConfig.forEach(layer => {
-    svg.appendChild(createSvgElement("circle", {
-      cx: centerX,
-      cy: centerY,
-      r: layer.radius,
-      class: "ring-line"
+  relations.forEach((relation, index) => {
+    const source = productMap.get(relation.product_id);
+    const target = technologyMap.get(relation.technology_key);
+    if (!source || !target) return;
+    svg.appendChild(createRelationshipEdge(source, target, relation, index));
+  });
+
+  productPositions.forEach(position => {
+    svg.appendChild(makeGraphNode(position, {
+      type: "product",
+      color: getCss("--product"),
+      viewTitle: config.title
     }));
   });
-
-  const positionsByCategory = new Map();
-  layerConfig.forEach((layer, layerIndex) => {
-    const items = getCategoryItems(data, layer.category);
-    const positions = createLayerPositions(items, centerX, centerY, layer.radius, layerIndex);
-    positionsByCategory.set(layer.category, positions);
-  });
-
-  drawLayerConnections(
-    svg,
-    positionsByCategory.get(CATEGORY_PRODUCT),
-    positionsByCategory.get(CATEGORY_DOMAIN),
-    "product-domain-edge"
-  );
-  drawLayerConnections(
-    svg,
-    positionsByCategory.get(CATEGORY_DOMAIN),
-    positionsByCategory.get(CATEGORY_FRONTIER),
-    "domain-frontier-edge"
-  );
-
-  const centerNode = createSvgElement("g", { class: "center-node node" });
-  centerNode.append(
-    createSvgElement("circle", { cx: centerX, cy: centerY, r: 54, class: "center-disc" }),
-    createSvgText(centerX, centerY - 4, "科研成果", "center-main"),
-    createSvgText(centerX, centerY + 18, "汇总", "center-sub")
-  );
-  centerNode.addEventListener("click", () => showNodeDetail("科研成果汇总", "多份任务书分析结果的汇总入口。"));
-  svg.appendChild(centerNode);
-
-  layerConfig.forEach(layer => {
-    positionsByCategory.get(layer.category).forEach(position => {
-      svg.appendChild(makeRingNode(position, layer.color, centerX, centerY));
-    });
+  technologyPositions.forEach(position => {
+    const sectorIndex = config.sectors.indexOf(position.item.sector);
+    svg.appendChild(makeGraphNode(position, {
+      type: "technology",
+      color: config.colors[sectorIndex],
+      viewTitle: config.title
+    }));
   });
 }
 
-function drawDirectionSectors(svg, centerX, centerY) {
-  const sectors = [
-    { start: -210, end: -90, labelAngle: -150, label: "工业化", className: "sector-industrial" },
-    { start: -90, end: 30, labelAngle: -30, label: "数智化", className: "sector-digital" },
-    { start: 30, end: 150, labelAngle: 90, label: "绿碳化", className: "sector-green" }
-  ];
-
-  sectors.forEach(sector => {
+function drawTechnologySectors(svg, centerX, centerY, config) {
+  const sectorSize = 360 / config.sectors.length;
+  config.sectors.forEach((sector, index) => {
+    const start = -90 + index * sectorSize;
+    const end = start + sectorSize;
+    const color = config.colors[index];
     svg.appendChild(createSvgElement("path", {
-      d: describeAnnularSector(centerX, centerY, 340, 400, sector.start, sector.end),
-      class: `direction-sector ${sector.className}`
+      d: describeAnnularSector(centerX, centerY, 230, 395, start, end),
+      class: "technology-sector",
+      fill: hexToRgba(color, 0.11),
+      stroke: hexToRgba(color, 0.42)
     }));
-    const labelPosition = polar(centerX, centerY, 370, sector.labelAngle);
-    svg.appendChild(createSvgText(labelPosition.x, labelPosition.y + 7, sector.label, "sector-label"));
+    const labelPosition = polar(centerX, centerY, 368, start + sectorSize / 2);
+    const label = createSvgText(labelPosition.x, labelPosition.y + 5, sector, "sector-label");
+    label.setAttribute("fill", color);
+    svg.appendChild(label);
   });
 }
 
-function createLayerPositions(items, centerX, centerY, radius, layerIndex) {
-  if (!items.length) return [];
-  const startAngle = -90 + layerIndex * 18;
-  return items.map((item, index) => {
-    const angle = startAngle + (360 / items.length) * index;
+function createProductPositions(products, centerX, centerY, radius) {
+  if (!products.length) return [];
+  return products.map((item, index) => {
+    const angle = -90 + (360 / products.length) * index;
     return { ...polar(centerX, centerY, radius, angle), angle, item };
   });
 }
 
-function drawLayerConnections(svg, sourcePositions, targetPositions, className) {
-  if (!sourcePositions.length || !targetPositions.length) return;
-
-  sourcePositions.forEach((source, index) => {
-    const target = targetPositions[index % targetPositions.length];
-    svg.appendChild(createCurvedEdge(source, target, className, index % 2 === 0 ? 16 : -16));
+function createTechnologyPositions(technologies, centerX, centerY, config) {
+  const positions = [];
+  const sectorSize = 360 / config.sectors.length;
+  config.sectors.forEach((sector, sectorIndex) => {
+    const sectorItems = technologies.filter(item => item.sector === sector);
+    const sectorStart = -90 + sectorIndex * sectorSize;
+    sectorItems.forEach((item, itemIndex) => {
+      const angle = sectorStart + sectorSize * ((itemIndex + 1) / (sectorItems.length + 1));
+      const radius = sectorItems.length > 3 ? 286 + (itemIndex % 2) * 38 : 305;
+      positions.push({ ...polar(centerX, centerY, radius, angle), angle, item });
+    });
   });
-
-  targetPositions.forEach((target, index) => {
-    if (index < sourcePositions.length) return;
-    const source = sourcePositions[index % sourcePositions.length];
-    svg.appendChild(createCurvedEdge(source, target, className, index % 2 === 0 ? 12 : -12));
-  });
+  return positions;
 }
 
-function createCurvedEdge(source, target, className, bend) {
+function createRelationshipEdge(source, target, relation, index) {
+  const bend = index % 2 === 0 ? 15 : -15;
   const middleX = (source.x + target.x) / 2;
   const middleY = (source.y + target.y) / 2;
   const deltaX = target.x - source.x;
@@ -611,32 +671,42 @@ function createCurvedEdge(source, target, className, bend) {
   const length = Math.hypot(deltaX, deltaY) || 1;
   const controlX = middleX - (deltaY / length) * bend;
   const controlY = middleY + (deltaX / length) * bend;
-  return createSvgElement("path", {
+  const edge = createSvgElement("path", {
     d: `M ${source.x} ${source.y} Q ${controlX} ${controlY} ${target.x} ${target.y}`,
-    class: `layer-edge ${className}`
+    class: "relationship-edge",
+    "data-product-id": relation.product_id,
+    "data-technology-key": relation.technology_key
   });
+  return edge;
 }
 
-function makeRingNode(position, color, centerX, centerY) {
-  const group = createSvgElement("g", { class: "node ring-node" });
+function makeGraphNode(position, { type, color, viewTitle }) {
+  const isProduct = type === "product";
+  const nodeKey = isProduct ? position.item.product_id : technologyGraphKey(position.item);
+  const fullName = isProduct ? position.item.name : position.item.technology_name;
+  const group = createSvgElement("g", {
+    class: `node graph-node ${isProduct ? "product-node" : "technology-node"}`,
+    "data-node-type": type,
+    "data-node-key": nodeKey
+  });
   const circle = createSvgElement("circle", {
     cx: position.x,
     cy: position.y,
-    r: 18,
+    r: isProduct ? 24 : 17,
     fill: color,
     class: "node-circle"
   });
 
-  const horizontalOffset = position.x < centerX - 30 ? -28 : position.x > centerX + 30 ? 28 : 0;
-  const verticalOffset = horizontalOffset === 0 ? (position.y < centerY ? 30 : -28) : 5;
+  const horizontalOffset = position.x < 450 ? -30 : position.x > 510 ? 30 : 0;
+  const verticalOffset = horizontalOffset === 0 ? (position.y < 410 ? 34 : -30) : 5;
   const anchor = horizontalOffset < 0 ? "end" : horizontalOffset > 0 ? "start" : "middle";
   const label = createSvgElement("text", {
     x: position.x + horizontalOffset,
     y: position.y + verticalOffset,
     "text-anchor": anchor,
-    class: "ring-node-label"
+    class: `ring-node-label ${isProduct ? "product-node-label" : "technology-node-label"}`
   });
-  wrapLabel(position.item.name, 10).forEach((text, index) => {
+  wrapLabel(fullName, isProduct ? 11 : 10).forEach((text, index) => {
     const line = createSvgElement("tspan", {
       x: position.x + horizontalOffset,
       dy: index === 0 ? 0 : 15
@@ -645,17 +715,211 @@ function makeRingNode(position, color, centerX, centerY) {
     label.appendChild(line);
   });
 
-  group.append(circle, label);
-  group.addEventListener("click", () => showNodeDetail(position.item.name, position.item.desc || "暂无说明"));
+  const title = createSvgElement("title");
+  title.textContent = fullName;
+  group.append(circle, label, title);
+  group.addEventListener("click", event => {
+    event.stopPropagation();
+    if (isProduct) {
+      highlightProduct(position.item.product_id);
+      showProductDetail(position.item);
+    } else {
+      highlightTechnology(nodeKey);
+      showTechnologyDetail(position.item, viewTitle);
+    }
+  });
   return group;
 }
 
-function showNodeDetail(label, description) {
+function showProductDetail(product) {
   const title = document.createElement("b");
-  title.textContent = label;
+  title.textContent = product.name;
   const text = document.createElement("span");
-  text.textContent = description || "暂无说明";
+  text.textContent = product.desc || "暂无说明";
   dom.detailBox.replaceChildren(title, document.createElement("br"), text);
+}
+
+function showTechnologyDetail(technology, viewTitle) {
+  const title = document.createElement("b");
+  title.textContent = technology.technology_name;
+  const sector = document.createElement("span");
+  sector.textContent = `sector：${technology.sector}`;
+  const view = document.createElement("span");
+  view.textContent = `当前所属视图：${viewTitle}`;
+  dom.detailBox.replaceChildren(title, document.createElement("br"), sector, document.createElement("br"), view);
+}
+
+function highlightProduct(productId) {
+  const relations = getActiveRelations();
+  const technologyKeys = new Set(relations.filter(item => item.product_id === productId).map(item => item.technology_key));
+  applyGraphHighlight(new Set([productId]), technologyKeys);
+}
+
+function highlightTechnology(technologyKey) {
+  const relations = getActiveRelations();
+  const productIds = new Set(relations.filter(item => item.technology_key === technologyKey).map(item => item.product_id));
+  applyGraphHighlight(productIds, new Set([technologyKey]));
+}
+
+function getActiveRelations() {
+  const relationKey = getActiveGraphConfig().relationKey;
+  return Array.isArray(state.graphData?.[relationKey]) ? state.graphData[relationKey] : [];
+}
+
+function applyGraphHighlight(productIds, technologyKeys) {
+  dom.kgSvg.querySelectorAll(".graph-node").forEach(node => {
+    const active = node.dataset.nodeType === "product"
+      ? productIds.has(node.dataset.nodeKey)
+      : technologyKeys.has(node.dataset.nodeKey);
+    node.classList.toggle("is-highlighted", active);
+    node.classList.toggle("is-muted", !active);
+  });
+  dom.kgSvg.querySelectorAll(".relationship-edge").forEach(edge => {
+    const active = productIds.has(edge.dataset.productId) && technologyKeys.has(edge.dataset.technologyKey);
+    edge.classList.toggle("is-highlighted", active);
+    edge.classList.toggle("is-muted", !active);
+  });
+}
+
+function clearGraphHighlight() {
+  dom.kgSvg?.querySelectorAll(".is-highlighted, .is-muted").forEach(element => {
+    element.classList.remove("is-highlighted", "is-muted");
+  });
+}
+
+function handleGraphCanvasClick(event) {
+  if (state.graphDidPan) {
+    state.graphDidPan = false;
+    return;
+  }
+  if (event.target.closest(".graph-node")) return;
+  clearGraphHighlight();
+  if (state.graphData) dom.detailBox.textContent = "点击核心产品或技术节点查看关联信息。";
+}
+
+function handleGraphWheel(event) {
+  if (!state.graphData) return;
+  event.preventDefault();
+  const box = dom.kgSvg.getBoundingClientRect();
+  const pointerX = state.graphViewBox.x + ((event.clientX - box.left) / box.width) * state.graphViewBox.width;
+  const pointerY = state.graphViewBox.y + ((event.clientY - box.top) / box.height) * state.graphViewBox.height;
+  const factor = event.deltaY < 0 ? 0.88 : 1.14;
+  const nextWidth = Math.min(1500, Math.max(480, state.graphViewBox.width * factor));
+  const nextHeight = nextWidth * BASE_GRAPH_VIEWBOX.height / BASE_GRAPH_VIEWBOX.width;
+  const widthRatio = nextWidth / state.graphViewBox.width;
+  const heightRatio = nextHeight / state.graphViewBox.height;
+  state.graphViewBox = {
+    x: pointerX - (pointerX - state.graphViewBox.x) * widthRatio,
+    y: pointerY - (pointerY - state.graphViewBox.y) * heightRatio,
+    width: nextWidth,
+    height: nextHeight
+  };
+  applyGraphViewBox();
+}
+
+function handleGraphPointerDown(event) {
+  if (!state.graphData || event.button !== 0 || event.target.closest(".graph-node")) return;
+  state.graphPan = {
+    pointerId: event.pointerId,
+    clientX: event.clientX,
+    clientY: event.clientY,
+    viewBox: { ...state.graphViewBox }
+  };
+  state.graphDidPan = false;
+  dom.kgSvg.setPointerCapture(event.pointerId);
+  dom.kgSvg.classList.add("is-panning");
+}
+
+function handleGraphPointerMove(event) {
+  if (!state.graphPan || state.graphPan.pointerId !== event.pointerId) return;
+  const box = dom.kgSvg.getBoundingClientRect();
+  const deltaX = (event.clientX - state.graphPan.clientX) * state.graphPan.viewBox.width / box.width;
+  const deltaY = (event.clientY - state.graphPan.clientY) * state.graphPan.viewBox.height / box.height;
+  if (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) state.graphDidPan = true;
+  state.graphViewBox = {
+    ...state.graphPan.viewBox,
+    x: state.graphPan.viewBox.x - deltaX,
+    y: state.graphPan.viewBox.y - deltaY
+  };
+  applyGraphViewBox();
+}
+
+function finishGraphPan(event) {
+  if (!state.graphPan || state.graphPan.pointerId !== event.pointerId) return;
+  if (dom.kgSvg.hasPointerCapture(event.pointerId)) dom.kgSvg.releasePointerCapture(event.pointerId);
+  state.graphPan = null;
+  dom.kgSvg.classList.remove("is-panning");
+  window.setTimeout(() => { state.graphDidPan = false; }, 0);
+}
+
+function resetGraphViewport() {
+  state.graphViewBox = { ...BASE_GRAPH_VIEWBOX };
+  applyGraphViewBox();
+}
+
+function applyGraphViewBox() {
+  const { x, y, width, height } = state.graphViewBox;
+  dom.kgSvg.setAttribute("viewBox", `${x} ${y} ${width} ${height}`);
+}
+
+function deduplicateTechnologies(technologies) {
+  const unique = new Map();
+  technologies.forEach(item => {
+    const key = technologyGraphKey(item);
+    if (!unique.has(key)) unique.set(key, item);
+  });
+  return [...unique.values()];
+}
+
+function technologyGraphKey(technology) {
+  return `${technology.sector}::${technology.technology_name}`;
+}
+
+function validateExampleGraphData(data) {
+  const products = Array.isArray(data.core_products) ? data.core_products : [];
+  const productIds = new Set(products.map(item => item.product_id));
+  if (!products.length || productIds.size !== products.length) throw new Error("示例核心产品数据无效。");
+
+  validateExampleTechnologySet(
+    data.key_field_technologies,
+    data.product_key_technology_relations,
+    state.keyFieldTechnologies,
+    KEY_TECHNOLOGY_SECTOR_ORDER,
+    productIds
+  );
+  validateExampleTechnologySet(
+    data.frontier_technologies,
+    data.product_frontier_relations,
+    state.frontierTechnologies,
+    FRONTIER_SECTOR_ORDER,
+    productIds
+  );
+}
+
+function validateExampleTechnologySet(technologies, relations, controlledTerms, allowedSectors, productIds) {
+  if (!Array.isArray(technologies) || !Array.isArray(relations)) throw new Error("示例技术关系结构不完整。");
+  const controlled = new Set(controlledTerms.map(item => `${item.number}::${item.sector}::${item.technology_name}`));
+  const technologyKeys = new Set();
+  technologies.forEach(item => {
+    if (!allowedSectors.includes(item.sector)) throw new Error(`示例技术sector无效：${item.sector}`);
+    if (!controlled.has(`${item.number}::${item.sector}::${item.technology_name}`)) {
+      throw new Error(`示例技术不在V0.3受控词库中：${item.technology_name}`);
+    }
+    technologyKeys.add(technologyGraphKey(item));
+  });
+  relations.forEach(item => {
+    if (!productIds.has(item.product_id) || !technologyKeys.has(item.technology_key)) {
+      throw new Error("示例产品—技术关系引用无效。");
+    }
+  });
+}
+
+function hexToRgba(hex, alpha) {
+  const value = hex.replace("#", "");
+  const red = Number.parseInt(value.slice(0, 2), 16);
+  const green = Number.parseInt(value.slice(2, 4), 16);
+  const blue = Number.parseInt(value.slice(4, 6), 16);
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
 }
 
 async function ensureControlledTerminology() {
@@ -701,11 +965,6 @@ async function loadExampleData() {
   if (!response.ok) throw new Error(`示例数据加载失败：${response.status}`);
   state.sampleData = await response.json();
   return state.sampleData;
-}
-
-function getCategoryItems(data, category) {
-  const items = data?.categories?.[category];
-  return Array.isArray(items) ? items : [];
 }
 
 function formatFileSize(bytes) {

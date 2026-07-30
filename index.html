@@ -115,12 +115,15 @@
       <div class="graph-toolbar">
         <div>
           <h2>产品技术生态图</h2>
-          <p id="graphDescription">等待任务书分析结果</p>
+          <p id="graphDescription">核心产品与受控技术知识库的二维关联视图</p>
         </div>
-        <div class="result-counts" aria-label="图谱三层统计">
+        <div class="graph-view-switch" role="group" aria-label="图谱视图切换">
+          <button id="keyTechnologyViewButton" class="graph-view-button active" type="button" aria-pressed="true">关键领域技术</button>
+          <button id="frontierViewButton" class="graph-view-button" type="button" aria-pressed="false">共性前沿技术</button>
+        </div>
+        <div class="result-counts" aria-label="当前图谱节点统计">
           <span class="product-count">核心产品 <b id="mProduct">0</b></span>
-          <span class="domain-count">关键领域技术 <b id="mDomain">0</b></span>
-          <span class="frontier-count">前沿技术 <b id="mFrontier">0</b></span>
+          <span class="technology-count"><span id="technologyCountLabel">关键领域细分技术</span> <b id="mTechnology">0</b></span>
         </div>
       </div>
 
@@ -129,16 +132,13 @@
       </div>
 
       <div class="chart-stage">
-        <div class="ring-guide" aria-label="同心圆层级说明">
-          <span><i class="product-dot"></i>内圈：核心产品</span>
-          <span><i class="domain-dot"></i>中圈：关键领域细分技术</span>
-          <span><i class="frontier-dot"></i>外圈：共性科学前沿技术</span>
+        <div id="graphLegend" class="ring-guide" aria-label="当前图谱图例">
         </div>
         <div id="graphEmptyState" class="graph-empty">
           <strong>尚未生成技术生态图</strong>
           <span>添加任务书并启动深度解读后，将在此呈现汇总结果。</span>
         </div>
-        <svg id="kgSvg" viewBox="0 0 960 820" preserveAspectRatio="xMidYMid meet" aria-label="三层同心圆产品技术生态图"></svg>
+        <svg id="kgSvg" viewBox="0 0 960 820" preserveAspectRatio="xMidYMid meet" aria-label="二维二层径向产品技术生态图"></svg>
       </div>
     </section>
 
@@ -164,10 +164,8 @@
       </details>
 
       <div class="direction-note">
-        <h3>外围发展方向</h3>
-        <span>工业化</span>
-        <span>数智化</span>
-        <span>绿碳化</span>
+        <h3>当前视图扇区</h3>
+        <div id="graphSectorLegend"></div>
       </div>
     </aside>
   </main>

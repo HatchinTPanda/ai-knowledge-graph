@@ -1,55 +1,62 @@
 {
-      "project_name": "建筑绿色低碳与智能建造技术项目",
-      "categories": {
-        "核心产品": [
-          {
-            "name": "渣土泥浆资源化处理成套装备",
-            "desc": "面向盾构、桩基和基坑施工泥浆/渣土处理场景，支撑固液分离、减量化和资源化利用。"
-          },
-          {
-            "name": "建筑能碳管理平台",
-            "desc": "用于建筑能耗、碳排放、运行数据的采集、核算、展示和辅助决策。"
-          },
-          {
-            "name": "智能巡检机器人",
-            "desc": "面向施工现场或建筑运维场景，实现巡检、识别、预警和数据回传。"
-          }
-        ],
-        "关键技术": [
-          {
-            "name": "盾构渣土固液分离技术",
-            "desc": "通过絮凝、筛分、压滤或离心等过程实现泥浆减量与固相资源化。"
-          },
-          {
-            "name": "建筑能碳监测核算技术",
-            "desc": "建立能耗数据采集、碳排放因子匹配、分项核算和动态分析方法。"
-          },
-          {
-            "name": "施工多源数据融合技术",
-            "desc": "融合设备、传感器、BIM、进度和质量安全数据，形成工程现场数据底座。"
-          },
-          {
-            "name": "工程装备智能控制技术",
-            "desc": "通过传感反馈、参数优化和模型控制提升装备运行效率与稳定性。"
-          }
-        ],
-        "共性科学前沿技术": [
-          {
-            "name": "多相流-颗粒迁移耦合机制",
-            "desc": "揭示泥浆、颗粒、水和孔隙介质之间的迁移、沉积、堵塞与渗流耦合规律。"
-          },
-          {
-            "name": "建筑全过程碳足迹核算",
-            "desc": "覆盖建材生产、施工建造、运行维护和拆除回收阶段的碳排放分析。"
-          },
-          {
-            "name": "数字孪生驱动的智能建造",
-            "desc": "通过实体工程与虚拟模型实时映射，实现施工过程模拟、监测和优化。"
-          },
-          {
-            "name": "AI知识图谱与工程大模型",
-            "desc": "将工程文件、项目经验、标准条文和技术成果结构化，支撑智能问答与决策。"
-          }
-        ]
-      }
+  "project_name": "建筑绿色低碳与智能建造技术项目",
+  "core_products": [
+    {
+      "product_id": "P001",
+      "name": "渣土泥浆资源化处理成套装备",
+      "desc": "面向盾构、桩基和基坑施工泥浆或渣土处理场景，支撑固液分离、减量化和资源化利用。"
+    },
+    {
+      "product_id": "P002",
+      "name": "建筑能碳管理平台",
+      "desc": "用于建筑能耗、碳排放、运行数据的采集、核算、展示和辅助决策。"
+    },
+    {
+      "product_id": "P003",
+      "name": "智能巡检机器人",
+      "desc": "面向施工现场或建筑运维场景，实现巡检、识别、预警和数据回传。"
     }
+  ],
+  "key_field_technologies": [
+    { "number": "PT017", "technology_name": "计算机视觉", "sector": "人工智能" },
+    { "number": "PT038", "technology_name": "智能传感器", "sector": "物联网" },
+    { "number": "PT054", "technology_name": "工业视觉智能", "sector": "工业互联网" },
+    { "number": "PT076", "technology_name": "数字孪生", "sector": "工业互联网" },
+    { "number": "PT132", "technology_name": "数字孪生", "sector": "元宇宙" },
+    { "number": "PT052", "technology_name": "智能合约", "sector": "区块链" },
+    { "number": "PT180", "technology_name": "固体废弃物回收利用", "sector": "绿色技术" },
+    { "number": "PT191", "technology_name": "碳排放交易", "sector": "绿色技术" }
+  ],
+  "frontier_technologies": [
+    { "number": "Q031", "technology_name": "人形机器人用超弹性多感知柔性材料", "sector": "工业化" },
+    { "number": "Q036", "technology_name": "基于视觉的触觉传感器", "sector": "工业化" },
+    { "number": "Q020", "technology_name": "土壤和地下水新污染物全生命周期环境效应与碳足迹", "sector": "绿碳化" },
+    { "number": "Q021", "technology_name": "固体废物高值资源循环利用与新旧污染物协同治理", "sector": "绿碳化" },
+    { "number": "Q001", "technology_name": "跨域异构无人系统智能控制理论与方法", "sector": "数智化" },
+    { "number": "Q010", "technology_name": "人工智能驱动的虚拟电厂", "sector": "数智化" },
+    { "number": "Q015", "technology_name": "混凝土结构性能智能检测与监测", "sector": "数智化" }
+  ],
+  "product_key_technology_relations": [
+    { "product_id": "P001", "technology_key": "工业互联网::工业视觉智能" },
+    { "product_id": "P001", "technology_key": "绿色技术::固体废弃物回收利用" },
+    { "product_id": "P002", "technology_key": "物联网::智能传感器" },
+    { "product_id": "P002", "technology_key": "工业互联网::数字孪生" },
+    { "product_id": "P002", "technology_key": "元宇宙::数字孪生" },
+    { "product_id": "P002", "technology_key": "区块链::智能合约" },
+    { "product_id": "P002", "technology_key": "绿色技术::碳排放交易" },
+    { "product_id": "P003", "technology_key": "人工智能::计算机视觉" },
+    { "product_id": "P003", "technology_key": "物联网::智能传感器" },
+    { "product_id": "P003", "technology_key": "工业互联网::工业视觉智能" },
+    { "product_id": "P003", "technology_key": "元宇宙::数字孪生" }
+  ],
+  "product_frontier_relations": [
+    { "product_id": "P001", "technology_key": "绿碳化::固体废物高值资源循环利用与新旧污染物协同治理" },
+    { "product_id": "P001", "technology_key": "绿碳化::土壤和地下水新污染物全生命周期环境效应与碳足迹" },
+    { "product_id": "P002", "technology_key": "数智化::人工智能驱动的虚拟电厂" },
+    { "product_id": "P002", "technology_key": "绿碳化::土壤和地下水新污染物全生命周期环境效应与碳足迹" },
+    { "product_id": "P003", "technology_key": "工业化::人形机器人用超弹性多感知柔性材料" },
+    { "product_id": "P003", "technology_key": "工业化::基于视觉的触觉传感器" },
+    { "product_id": "P003", "technology_key": "数智化::跨域异构无人系统智能控制理论与方法" },
+    { "product_id": "P003", "technology_key": "数智化::混凝土结构性能智能检测与监测" }
+  ]
+}
