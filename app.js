@@ -1,425 +1,809 @@
+"use strict";
 
-    const sampleText = `项目围绕建筑绿色低碳、智能建造和地下工程绿色施工开展研究，拟形成面向施工现场的渣土泥浆资源化处理成套装备、建筑能碳管理平台和智能巡检机器人等核心产品。项目重点突破盾构渣土固液分离与资源化利用技术、建筑能耗与碳排放监测核算技术、施工现场多源数据融合技术、工程装备智能控制技术和绿色建材性能调控技术。面向行业共性需求，项目关注多相流-颗粒迁移耦合机制、工程材料低碳化设计、建筑全过程碳足迹核算、数字孪生驱动的智能建造、AI知识图谱与工程大模型、施工废弃物循环利用等共性科学前沿技术。预期成果包括装备样机、软件平台、关键技术标准、示范工程和研究报告。`;
-    
-    let defaultData = null;
-        async function loadDefaultData() {
-  try {
-    const response = await fetch("./data.json");
+const MAX_FILES = 10;
+const AI_READ_VIEW_URL = "./data/terminology/ai_read_view_v0_2.json";
+const DOMAIN_SOURCE_URL = "./data/terminology/professional_domains_app2026q3.json";
+const SAMPLE_DATA_URL = "./data.json";
 
-    if (!response.ok) {
-      throw new Error(`读取 data.json 失败：${response.status}`);
+const CATEGORY_PRODUCT = "核心产品";
+const CATEGORY_DOMAIN = "专业技术领域";
+const CATEGORY_FRONTIER = "共性科学前沿技术";
+const CATEGORY_ORDER = [CATEGORY_PRODUCT, CATEGORY_DOMAIN, CATEGORY_FRONTIER];
+
+const state = {
+  files: [],
+  apiStatus: "未接入",
+  graphStatus: "等待生成",
+  mode: "empty",
+  directFileMode: window.location.protocol === "file:",
+  sampleData: null,
+  terminologyPromise: null,
+  professionalDomains: [],
+  frontierTerms: [],
+  engineeringFieldNames: new Map()
+};
+
+let dom = {};
+
+document.addEventListener("DOMContentLoaded", initializeApp);
+
+function initializeApp() {
+  dom = {
+    addWordButton: document.getElementById("addWordButton"),
+    fileInput: document.getElementById("fileInput"),
+    fileManagerButton: document.getElementById("fileManagerButton"),
+    deepAnalysisButton: document.getElementById("deepAnalysisButton"),
+    parseStatusButton: document.getElementById("parseStatusButton"),
+    clearTaskButton: document.getElementById("clearTaskButton"),
+    clearFilesButton: document.getElementById("clearFilesButton"),
+    sampleGraphButton: document.getElementById("sampleGraphButton"),
+    domainLibraryButton: document.getElementById("domainLibraryButton"),
+    frontierLibraryButton: document.getElementById("frontierLibraryButton"),
+    taskMessage: document.getElementById("taskMessage"),
+    fileSummaryTitle: document.getElementById("fileSummaryTitle"),
+    fileSummaryDetail: document.getElementById("fileSummaryDetail"),
+    fileList: document.getElementById("fileList"),
+    fileManagerSummary: document.getElementById("fileManagerSummary"),
+    selectedFileCount: document.getElementById("selectedFileCount"),
+    pendingFileCount: document.getElementById("pendingFileCount"),
+    parseStatusLabel: document.getElementById("parseStatusLabel"),
+    parsePendingCount: document.getElementById("parsePendingCount"),
+    parseSuccessCount: document.getElementById("parseSuccessCount"),
+    parseFailureCount: document.getElementById("parseFailureCount"),
+    parseDrawerTotal: document.getElementById("parseDrawerTotal"),
+    parseDrawerPending: document.getElementById("parseDrawerPending"),
+    parseDrawerSuccess: document.getElementById("parseDrawerSuccess"),
+    parseDrawerFailure: document.getElementById("parseDrawerFailure"),
+    parseStatusList: document.getElementById("parseStatusList"),
+    apiStatus: document.getElementById("apiStatus"),
+    graphStatus: document.getElementById("graphStatus"),
+    domainLibraryCount: document.getElementById("domainLibraryCount"),
+    frontierLibraryCount: document.getElementById("frontierLibraryCount"),
+    domainSearch: document.getElementById("domainSearch"),
+    frontierSearch: document.getElementById("frontierSearch"),
+    domainMatchCount: document.getElementById("domainMatchCount"),
+    frontierMatchCount: document.getElementById("frontierMatchCount"),
+    domainLibraryList: document.getElementById("domainLibraryList"),
+    frontierLibraryList: document.getElementById("frontierLibraryList"),
+    runtimeWarning: document.getElementById("runtimeWarning"),
+    exampleNotice: document.getElementById("exampleNotice"),
+    graphEmptyState: document.getElementById("graphEmptyState"),
+    graphDescription: document.getElementById("graphDescription"),
+    displayMode: document.getElementById("displayMode"),
+    kgSvg: document.getElementById("kgSvg"),
+    detailBox: document.getElementById("detailBox"),
+    jsonBox: document.getElementById("jsonBox")
+  };
+
+  dom.addWordButton.addEventListener("click", () => dom.fileInput.click());
+  dom.fileInput.addEventListener("change", handleFileSelection);
+  dom.fileManagerButton.addEventListener("click", openFileManager);
+  dom.parseStatusButton.addEventListener("click", openParseStatus);
+  dom.deepAnalysisButton.addEventListener("click", startDeepAnalysis);
+  dom.clearTaskButton.addEventListener("click", clearCurrentTask);
+  dom.clearFilesButton.addEventListener("click", clearAllFiles);
+  dom.sampleGraphButton.addEventListener("click", showExampleGraph);
+  dom.domainLibraryButton.addEventListener("click", loadProfessionalDomains);
+  dom.frontierLibraryButton.addEventListener("click", loadFrontierTerms);
+  dom.domainSearch.addEventListener("input", () => filterKnowledgeEntries("domain", dom.domainSearch.value));
+  dom.frontierSearch.addEventListener("input", () => filterKnowledgeEntries("frontier", dom.frontierSearch.value));
+
+  document.querySelectorAll("[data-close-dialog]").forEach(button => {
+    button.addEventListener("click", () => closeDialog(button.dataset.closeDialog));
+  });
+
+  renderFileList();
+  updateTaskStatus();
+  renderEmptyResults();
+
+  if (state.directFileMode) {
+    dom.runtimeWarning.hidden = false;
+    dom.domainLibraryCount.textContent = "需启动";
+    dom.frontierLibraryCount.textContent = "需启动";
+  } else {
+    primeKnowledgeCounts();
+  }
+}
+
+function handleFileSelection(event) {
+  const selected = Array.from(event.target.files || []);
+  let rejected = 0;
+  let duplicates = 0;
+  let overflow = 0;
+  let added = 0;
+
+  selected.forEach(file => {
+    if (!file.name.toLowerCase().endsWith(".docx")) {
+      rejected += 1;
+      return;
     }
 
-    defaultData = await response.json();
-    loadSample();
-        } catch (error) {
-    console.error(error);
-    document.getElementById("detailBox").textContent =
-      "示例数据加载失败，请确认正在通过 Live Server 打开网页。";
-         }
-    }
-    
-    const colors = {
-      "核心产品": getCss("--product"),
-      "关键技术": getCss("--tech"),
-      "共性科学前沿技术": getCss("--frontier")
-    };
-
-    function getCss(name) {
-      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    if (state.files.some(item => item.file.name === file.name && item.file.size === file.size)) {
+      duplicates += 1;
+      return;
     }
 
-    function loadSample() {
-        if (!defaultData) {
-            document.getElementById("detailBox").textContent =
-            "示例数据正在加载，请稍后再试。";
-         return;
-        }
-
-        document.getElementById("projectName").value =
-         defaultData.project_name;
-
-        document.getElementById("projectText").value = sampleText;
-
-        render(defaultData);
+    if (state.files.length >= MAX_FILES) {
+      overflow += 1;
+      return;
     }
 
-    document.getElementById("fileInput").addEventListener("change", async (e) => {
-      const file = e.target.files[0];
+    state.files.push({
+      id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      file,
+      parseStatus: "pending",
+      parsedFields: {
+        projectName: false,
+        researchPurpose: false,
+        assessmentTargets: false,
+        technicalRoute: false
+      },
+      parseMessage: "等待解析服务接入"
+    });
+    added += 1;
+  });
 
-      if (!file) {
-        return;
-      }
+  event.target.value = "";
+  renderFileList();
+  updateTaskStatus();
 
-      document.getElementById("uploadTitle").textContent = file.name;
-      document.getElementById("projectName").value = file.name.replace(/\.[^.]+$/, "");
+  const notes = [];
+  if (added) notes.push(`已添加${added}份Word任务书。`);
+  if (duplicates) notes.push(`${duplicates}份同名同大小文件已忽略。`);
+  if (rejected) notes.push(`${rejected}份非.docx文件已拒绝。`);
+  if (overflow) notes.push(`${overflow}份文件因超过10份上限未加入。`);
+  setTaskMessage(notes.join(" ") || "未选择文件。", rejected || overflow ? "warning" : "normal");
+}
 
-      const ext = file.name.split(".").pop().toLowerCase();
-      const readable = ["txt", "md", "csv", "json"].includes(ext);
+function renderFileList() {
+  dom.fileList.replaceChildren();
+  dom.fileManagerSummary.textContent = `已选择${state.files.length}份任务书`;
 
-      if (readable) {
-        const text = await file.text();
-        document.getElementById("projectText").value = text.slice(0, 18000);
-        document.getElementById("fileStatus").textContent = "已读取文本内容。点击“AI 提取并生成图谱”继续。";
-      } else {
-        document.getElementById("fileStatus").textContent = "已获取文件名。Word/PDF 正文解析需正式版后端支持，当前可将正文粘贴到文本框演示。";
-      }
+  if (!state.files.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-list-message";
+    empty.textContent = "当前没有已选文件。";
+    dom.fileList.appendChild(empty);
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+  state.files.forEach(item => {
+    const row = document.createElement("div");
+    row.className = "file-row";
+
+    const info = document.createElement("div");
+    info.className = "file-info";
+    const name = document.createElement("strong");
+    name.textContent = item.file.name;
+    const metadata = document.createElement("span");
+    metadata.textContent = formatFileSize(item.file.size);
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "remove-button";
+    removeButton.textContent = "删除";
+    removeButton.addEventListener("click", () => removeFile(item.id));
+
+    info.append(name, metadata);
+    row.append(info, removeButton);
+    fragment.appendChild(row);
+  });
+  dom.fileList.appendChild(fragment);
+}
+
+function removeFile(fileId) {
+  state.files = state.files.filter(item => item.id !== fileId);
+  renderFileList();
+  updateTaskStatus();
+  setTaskMessage(`已删除文件，当前保留${state.files.length}份任务书。`);
+}
+
+function clearAllFiles() {
+  state.files = [];
+  dom.fileInput.value = "";
+  renderFileList();
+  updateTaskStatus();
+  setTaskMessage("已清空全部已选文件。");
+}
+
+function openFileManager() {
+  renderFileList();
+  openDialog("fileManagerDialog");
+}
+
+function openParseStatus() {
+  renderParseStatus();
+  openDialog("parseStatusDialog");
+}
+
+function updateTaskStatus() {
+  const fileCount = state.files.length;
+  const parseStats = getParseStats();
+  dom.selectedFileCount.textContent = fileCount;
+  dom.pendingFileCount.textContent = parseStats.pending;
+  dom.apiStatus.textContent = state.apiStatus;
+  dom.graphStatus.textContent = state.graphStatus;
+  dom.fileSummaryTitle.textContent = `已添加 ${fileCount} 份任务书`;
+  dom.fileSummaryDetail.textContent = fileCount ? "文件已就绪，等待解析服务" : "文件仅暂存在浏览器内存中";
+  dom.parseStatusLabel.textContent = fileCount ? "等待解析" : "等待文件";
+  dom.parsePendingCount.textContent = parseStats.pending;
+  dom.parseSuccessCount.textContent = parseStats.success;
+  dom.parseFailureCount.textContent = parseStats.failed;
+
+  const parseDialog = document.getElementById("parseStatusDialog");
+  if (parseDialog.open) renderParseStatus();
+}
+
+function getParseStats() {
+  return state.files.reduce((stats, item) => {
+    if (item.parseStatus === "success") stats.success += 1;
+    else if (item.parseStatus === "failed") stats.failed += 1;
+    else stats.pending += 1;
+    return stats;
+  }, { total: state.files.length, pending: 0, success: 0, failed: 0 });
+}
+
+function renderParseStatus() {
+  const stats = getParseStats();
+  dom.parseDrawerTotal.textContent = stats.total;
+  dom.parseDrawerPending.textContent = stats.pending;
+  dom.parseDrawerSuccess.textContent = stats.success;
+  dom.parseDrawerFailure.textContent = stats.failed;
+  dom.parseStatusList.replaceChildren();
+
+  if (!state.files.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-list-message";
+    empty.textContent = "当前没有待解析文件。";
+    dom.parseStatusList.appendChild(empty);
+    return;
+  }
+
+  const fieldLabels = [
+    ["projectName", "项目名称"],
+    ["researchPurpose", "研究目的"],
+    ["assessmentTargets", "考核指标"],
+    ["technicalRoute", "技术路线"]
+  ];
+  const fragment = document.createDocumentFragment();
+
+  state.files.forEach(item => {
+    const card = document.createElement("article");
+    card.className = "parse-file-card";
+
+    const header = document.createElement("div");
+    header.className = "parse-file-head";
+    const name = document.createElement("strong");
+    name.textContent = item.file.name;
+    const status = document.createElement("span");
+    status.className = `parse-status-pill ${item.parseStatus}`;
+    status.textContent = item.parseStatus === "success" ? "解析成功" : item.parseStatus === "failed" ? "解析失败" : "待处理";
+    header.append(name, status);
+
+    const fields = document.createElement("div");
+    fields.className = "parsed-field-list";
+    fieldLabels.forEach(([fieldKey, label]) => {
+      const row = document.createElement("span");
+      row.textContent = `${label}：${item.parsedFields[fieldKey] ? "已识别" : "—"}`;
+      fields.appendChild(row);
     });
 
-    function extractAndRender() {
-      const projectName = document.getElementById("projectName").value.trim() || "未命名项目";
-      const text = document.getElementById("projectText").value.trim();
+    const message = document.createElement("p");
+    message.textContent = `提示：${item.parseMessage}`;
+    card.append(header, fields, message);
+    fragment.appendChild(card);
+  });
 
-      if (!text) {
-        loadSample();
-        return;
+  dom.parseStatusList.appendChild(fragment);
+}
+
+async function loadProfessionalDomains() {
+  openDialog("domainLibraryDialog");
+  dom.domainSearch.value = "";
+  dom.domainMatchCount.textContent = "正在加载…";
+  dom.domainLibraryList.innerHTML = '<p class="empty-list-message">正在读取受控术语数据…</p>';
+
+  try {
+    await ensureControlledTerminology();
+    renderDomainLibrary(state.professionalDomains);
+  } catch (error) {
+    showKnowledgeLoadFailure("domain", error);
+  }
+}
+
+async function loadFrontierTerms() {
+  openDialog("frontierLibraryDialog");
+  dom.frontierSearch.value = "";
+  dom.frontierMatchCount.textContent = "正在加载…";
+  dom.frontierLibraryList.innerHTML = '<p class="empty-list-message">正在读取受控术语数据…</p>';
+
+  try {
+    await ensureControlledTerminology();
+    renderFrontierLibrary(state.frontierTerms);
+  } catch (error) {
+    showKnowledgeLoadFailure("frontier", error);
+  }
+}
+
+function showKnowledgeLoadFailure(kind, error) {
+  console.error(error);
+  const isDomain = kind === "domain";
+  const matchElement = isDomain ? dom.domainMatchCount : dom.frontierMatchCount;
+  const listElement = isDomain ? dom.domainLibraryList : dom.frontierLibraryList;
+  const baseMessage = isDomain ? "专业技术领域库加载失败。" : "共性科学前沿技术库加载失败。";
+  const runtimeHelp = state.directFileMode
+    ? "请使用VS Code的Live Server打开index.html，并确认浏览器地址以http://开头。"
+    : "请检查受控术语JSON是否可访问。";
+  matchElement.textContent = "加载失败";
+  listElement.innerHTML = `<p class="load-error">${baseMessage}<br>${runtimeHelp}</p>`;
+}
+
+function filterKnowledgeEntries(kind, query) {
+  const keyword = query.trim().toLowerCase();
+
+  if (kind === "domain") {
+    const matches = state.professionalDomains.filter(item => {
+      const content = [item.domain_name, item.domain_id, ...(item.aliases || [])].join(" ").toLowerCase();
+      return content.includes(keyword);
+    });
+    renderDomainLibrary(matches);
+    return;
+  }
+
+  const matches = state.frontierTerms.filter(item => {
+    const fieldName = state.engineeringFieldNames.get(item.engineering_field_id) || item.engineering_field_id;
+    const typeName = getFrontierTypeName(item.frontier_type);
+    return [item.official_name_cn, item.official_term_id, item.engineering_field_id, fieldName, typeName]
+      .join(" ")
+      .toLowerCase()
+      .includes(keyword);
+  });
+  renderFrontierLibrary(matches);
+}
+
+function renderDomainLibrary(entries) {
+  dom.domainMatchCount.textContent = `匹配 ${entries.length} / ${state.professionalDomains.length} 项`;
+  dom.domainLibraryList.replaceChildren();
+
+  if (!entries.length) {
+    dom.domainLibraryList.innerHTML = '<p class="empty-list-message">没有匹配的专业技术领域。</p>';
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+  entries.forEach(item => {
+    const entry = document.createElement("div");
+    entry.className = "term-item";
+    const title = document.createElement("strong");
+    title.textContent = item.domain_name;
+    const aliases = document.createElement("span");
+    aliases.textContent = item.aliases?.length ? `别名：${item.aliases.join("、")}` : "暂无别名";
+    entry.append(title, aliases);
+    fragment.appendChild(entry);
+  });
+  dom.domainLibraryList.appendChild(fragment);
+}
+
+function renderFrontierLibrary(entries) {
+  dom.frontierMatchCount.textContent = `匹配 ${entries.length} / ${state.frontierTerms.length} 项`;
+  dom.frontierLibraryList.replaceChildren();
+
+  if (!entries.length) {
+    dom.frontierLibraryList.innerHTML = '<p class="empty-list-message">没有匹配的共性科学前沿技术。</p>';
+    return;
+  }
+
+  const groups = new Map();
+  entries.forEach(item => {
+    const key = `${item.engineering_field_id}|${item.frontier_type}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  });
+
+  [...groups.entries()].sort(([left], [right]) => left.localeCompare(right)).forEach(([groupKey, items]) => {
+    const [fieldId, frontierType] = groupKey.split("|");
+    const group = document.createElement("section");
+    group.className = "term-group";
+    const heading = document.createElement("h3");
+    const fieldName = state.engineeringFieldNames.get(fieldId) || fieldId;
+    heading.textContent = `${fieldId} ${fieldName} · ${getFrontierTypeName(frontierType)}（${items.length}）`;
+    group.appendChild(heading);
+
+    items.forEach(item => {
+      const entry = document.createElement("div");
+      entry.className = "term-item compact-term";
+      const title = document.createElement("strong");
+      title.textContent = item.official_name_cn;
+      const identifier = document.createElement("span");
+      identifier.textContent = item.official_term_id;
+      entry.append(title, identifier);
+      group.appendChild(entry);
+    });
+    dom.frontierLibraryList.appendChild(group);
+  });
+}
+
+function startDeepAnalysis() {
+  if (!state.files.length) {
+    setTaskMessage("请先添加Word任务书。", "warning");
+    return;
+  }
+
+  setTaskMessage("文件解析及AI深度分析服务尚未接入，当前任务书仍处于待处理状态。", "warning");
+}
+
+async function showExampleGraph() {
+  if (state.directFileMode) {
+    dom.graphDescription.textContent = "示例数据加载失败：请使用VS Code的Live Server打开页面";
+    setTaskMessage("示例图谱无法在本地文件模式下加载，请使用Live Server打开index.html，并确认地址以http://开头。", "warning");
+    return;
+  }
+
+  try {
+    const [sample] = await Promise.all([loadExampleData(), ensureControlledTerminology()]);
+    const sourceCategories = Object.values(sample.categories || {});
+    const domainItems = state.professionalDomains.slice(0, 4).map(item => ({
+      name: item.domain_name,
+      desc: "示例模式引用的院内专业技术领域。"
+    }));
+    const frontierItems = state.frontierTerms
+      .filter(item => item.engineering_field_id === "ENG05")
+      .slice(0, 5)
+      .map(item => ({
+        name: item.official_name_cn,
+        desc: `${getFrontierTypeName(item.frontier_type)} · ${item.official_term_id}`
+      }));
+
+    const exampleData = {
+      categories: {
+        [CATEGORY_PRODUCT]: sourceCategories[0] || [],
+        [CATEGORY_DOMAIN]: domainItems,
+        [CATEGORY_FRONTIER]: frontierItems
       }
+    };
 
-      const data = mockExtract(projectName, text);
-      render(data);
-    }
+    state.mode = "example";
+    state.graphStatus = "示例模式";
+    renderGraphData(exampleData);
+    updateTaskStatus();
+    dom.graphDescription.textContent = "三层同心圆示例 · 非任务书分析结果";
+    setTaskMessage("已加载示例图谱。当前为示例数据，非上传任务书分析结果。");
+  } catch (error) {
+    console.error(error);
+    dom.graphDescription.textContent = "示例图谱加载失败";
+    setTaskMessage("示例图谱加载失败，请检查本地演示服务和示例数据。", "warning");
+  }
+}
 
-    function mockExtract(projectName, text) {
-      const productPool = [
-        "资源化处理成套装备",
-        "建筑能碳管理平台",
-        "智能巡检机器人",
-        "绿色建材产品",
-        "数字孪生管理平台",
-        "施工机器人",
-        "智能监测系统",
-        "固废处理装备",
-        "低碳建材制品"
-      ];
+function clearCurrentTask() {
+  if (!window.confirm("确认清空当前任务吗？已选文件和当前图谱状态将被清除。")) return;
 
-      const techPool = [
-        "固液分离技术",
-        "资源化利用技术",
-        "能耗监测技术",
-        "碳排放核算技术",
-        "多源数据融合技术",
-        "智能控制技术",
-        "BIM协同技术",
-        "低碳材料制备技术",
-        "质量安全智能识别技术",
-        "盾构渣土处理技术"
-      ];
+  state.files = [];
+  state.mode = "empty";
+  state.apiStatus = "未接入";
+  state.graphStatus = "等待生成";
+  dom.fileInput.value = "";
+  renderFileList();
+  renderEmptyResults();
+  updateTaskStatus();
+  setTaskMessage("当前任务已清空。可重新添加Word任务书。");
+}
 
-      const frontierPool = [
-        "多相流-颗粒迁移耦合机制",
-        "建筑全过程碳足迹核算",
-        "数字孪生驱动的智能建造",
-        "AI知识图谱与工程大模型",
-        "施工废弃物循环利用",
-        "工程材料低碳化设计",
-        "智能建造数据底座",
-        "绿色低碳建造理论",
-        "多场耦合模拟"
-      ];
+function renderEmptyResults(modeLabel = "空状态") {
+  setResultCounts(0, 0, 0);
+  dom.kgSvg.replaceChildren();
+  dom.graphEmptyState.hidden = false;
+  dom.exampleNotice.hidden = true;
+  dom.graphDescription.textContent = modeLabel === "空状态" ? "等待任务书分析结果" : modeLabel;
+  dom.displayMode.textContent = modeLabel;
+  dom.detailBox.textContent = "当前暂无分析结果。";
+  dom.jsonBox.textContent = "{}";
+}
 
-      function pick(pool, fallbackCount) {
-        const hits = pool.filter(x =>
-          text.includes(x) ||
-          text.includes(x.replace("技术", "")) ||
-          text.includes(x.replace("平台", ""))
-        );
+function renderGraphData(data) {
+  const productCount = getCategoryItems(data, CATEGORY_PRODUCT).length;
+  const domainCount = getCategoryItems(data, CATEGORY_DOMAIN).length;
+  const frontierCount = getCategoryItems(data, CATEGORY_FRONTIER).length;
+  setResultCounts(productCount, domainCount, frontierCount);
+  drawConcentricGraph(data);
+  dom.graphEmptyState.hidden = true;
+  dom.exampleNotice.hidden = state.mode !== "example";
+  dom.displayMode.textContent = state.mode === "example" ? "示例图谱" : "任务分析结果";
+  dom.detailBox.textContent = "点击同心圆中的节点，可查看该知识单元的说明。";
+  dom.jsonBox.textContent = JSON.stringify({ mode: state.mode, ...data }, null, 2);
+}
 
-        const result = hits.length ? hits : pool.slice(0, fallbackCount);
+function setResultCounts(productCount, domainCount, frontierCount) {
+  document.getElementById("mProduct").textContent = productCount;
+  document.getElementById("mDomain").textContent = domainCount;
+  document.getElementById("mFrontier").textContent = frontierCount;
+}
 
-        return result.slice(0, 5).map(name => ({
-          name: name,
-          desc: autoDesc(name)
-        }));
-      }
+function drawConcentricGraph(data) {
+  const svg = dom.kgSvg;
+  svg.replaceChildren();
 
-      return {
-        project_name: projectName,
-        categories: {
-          "核心产品": pick(productPool, 3),
-          "关键技术": pick(techPool, 4),
-          "共性科学前沿技术": pick(frontierPool, 4)
-        }
-      };
-    }
+  const centerX = 480;
+  const centerY = 410;
+  const layerConfig = [
+    { category: CATEGORY_PRODUCT, radius: 112, color: getCss("--product") },
+    { category: CATEGORY_DOMAIN, radius: 220, color: getCss("--domain") },
+    { category: CATEGORY_FRONTIER, radius: 320, color: getCss("--frontier") }
+  ];
 
-    function autoDesc(name) {
-      const map = {
-        "资源化处理成套装备": "面向施工废弃物、泥浆或渣土处理场景，实现减量化、稳定化和资源化。",
-        "建筑能碳管理平台": "用于能耗采集、碳排核算、指标看板和低碳运行辅助决策。",
-        "智能巡检机器人": "用于现场巡检、图像识别、风险预警和数据回传。",
-        "数字孪生管理平台": "用于工程实体与虚拟模型映射，支撑进度、质量、安全和能碳协同管理。",
-        "固液分离技术": "用于泥浆、渣土或工业固废中的固相与液相高效分离。",
-        "资源化利用技术": "将工程废弃物转化为可再利用材料、制品或工程填料。",
-        "能耗监测技术": "通过传感、计量和平台接入实现建筑运行能耗动态监测。",
-        "碳排放核算技术": "基于活动数据、排放因子和边界条件开展碳排放量化分析。",
-        "多源数据融合技术": "整合传感器、设备、BIM、进度、质量与安全数据，形成统一数据底座。",
-        "智能控制技术": "基于模型、传感反馈和算法优化实现装备或施工过程的自动控制。",
-        "多相流-颗粒迁移耦合机制": "研究流体、颗粒、孔隙结构和沉积堵塞之间的耦合演化规律。",
-        "建筑全过程碳足迹核算": "覆盖材料生产、施工、运行、维护和拆除回收阶段的碳排放核算。",
-        "数字孪生驱动的智能建造": "通过实时数据映射和仿真推演支撑工程施工优化与管理决策。",
-        "AI知识图谱与工程大模型": "将工程文件、标准、项目成果和专家经验结构化，支撑智能检索与问答。",
-        "施工废弃物循环利用": "面向渣土、泥浆、建筑垃圾等固废建立循环利用路径和技术体系。"
-      };
+  drawDirectionSectors(svg, centerX, centerY);
 
-      return map[name] || "根据项目文件自动提取的知识单元，正式版将给出来源句、可信度和关联项目。";
-    }
+  layerConfig.forEach(layer => {
+    svg.appendChild(createSvgElement("circle", {
+      cx: centerX,
+      cy: centerY,
+      r: layer.radius,
+      class: "ring-line"
+    }));
+  });
 
-    function render(data) {
-      updateMetrics(data);
-      updateLists(data);
-      drawGraph(data);
-      document.getElementById("jsonBox").textContent = JSON.stringify(data, null, 2);
-    }
+  const positionsByCategory = new Map();
+  layerConfig.forEach((layer, layerIndex) => {
+    const items = getCategoryItems(data, layer.category);
+    const positions = createLayerPositions(items, centerX, centerY, layer.radius, layerIndex);
+    positionsByCategory.set(layer.category, positions);
+  });
 
-    function updateMetrics(data) {
-      const p = data.categories["核心产品"].length;
-      const t = data.categories["关键技术"].length;
-      const f = data.categories["共性科学前沿技术"].length;
+  drawLayerConnections(
+    svg,
+    positionsByCategory.get(CATEGORY_PRODUCT),
+    positionsByCategory.get(CATEGORY_DOMAIN),
+    "product-domain-edge"
+  );
+  drawLayerConnections(
+    svg,
+    positionsByCategory.get(CATEGORY_DOMAIN),
+    positionsByCategory.get(CATEGORY_FRONTIER),
+    "domain-frontier-edge"
+  );
 
-      document.getElementById("mProduct").textContent = p;
-      document.getElementById("mTech").textContent = t;
-      document.getElementById("mFrontier").textContent = f;
+  const centerNode = createSvgElement("g", { class: "center-node node" });
+  centerNode.append(
+    createSvgElement("circle", { cx: centerX, cy: centerY, r: 54, class: "center-disc" }),
+    createSvgText(centerX, centerY - 4, "科研成果", "center-main"),
+    createSvgText(centerX, centerY + 18, "汇总", "center-sub")
+  );
+  centerNode.addEventListener("click", () => showNodeDetail("科研成果汇总", "多份任务书分析结果的汇总入口。"));
+  svg.appendChild(centerNode);
 
-      document.getElementById("cProduct").textContent = p + " 项";
-      document.getElementById("cTech").textContent = t + " 项";
-      document.getElementById("cFrontier").textContent = f + " 项";
-    }
+  layerConfig.forEach(layer => {
+    positionsByCategory.get(layer.category).forEach(position => {
+      svg.appendChild(makeRingNode(position, layer.color, centerX, centerY));
+    });
+  });
+}
 
-    function updateLists(data) {
-      const map = {
-        "核心产品": "listProduct",
-        "关键技术": "listTech",
-        "共性科学前沿技术": "listFrontier"
-      };
+function drawDirectionSectors(svg, centerX, centerY) {
+  const sectors = [
+    { start: -210, end: -90, labelAngle: -150, label: "工业化", className: "sector-industrial" },
+    { start: -90, end: 30, labelAngle: -30, label: "数智化", className: "sector-digital" },
+    { start: 30, end: 150, labelAngle: 90, label: "绿碳化", className: "sector-green" }
+  ];
 
-      for (const [cat, id] of Object.entries(map)) {
-        const ul = document.getElementById(id);
-        ul.innerHTML = "";
+  sectors.forEach(sector => {
+    svg.appendChild(createSvgElement("path", {
+      d: describeAnnularSector(centerX, centerY, 340, 400, sector.start, sector.end),
+      class: `direction-sector ${sector.className}`
+    }));
+    const labelPosition = polar(centerX, centerY, 370, sector.labelAngle);
+    svg.appendChild(createSvgText(labelPosition.x, labelPosition.y + 7, sector.label, "sector-label"));
+  });
+}
 
-        data.categories[cat].forEach(item => {
-          const li = document.createElement("li");
-          li.textContent = item.name;
-          li.title = item.desc;
-          ul.appendChild(li);
-        });
-      }
-    }
+function createLayerPositions(items, centerX, centerY, radius, layerIndex) {
+  if (!items.length) return [];
+  const startAngle = -90 + layerIndex * 18;
+  return items.map((item, index) => {
+    const angle = startAngle + (360 / items.length) * index;
+    return { ...polar(centerX, centerY, radius, angle), angle, item };
+  });
+}
 
-    function drawGraph(data) {
-      const svg = document.getElementById("kgSvg");
-      svg.innerHTML = "";
+function drawLayerConnections(svg, sourcePositions, targetPositions, className) {
+  if (!sourcePositions.length || !targetPositions.length) return;
 
-      const width = 760;
-      const height = 620;
-      const cx = width / 2;
-      const cy = height / 2 + 18;
-      const catR = 120;
-      const itemR = 235;
+  sourcePositions.forEach((source, index) => {
+    const target = targetPositions[index % targetPositions.length];
+    svg.appendChild(createCurvedEdge(source, target, className, index % 2 === 0 ? 16 : -16));
+  });
 
-      const categories = Object.keys(data.categories);
-      const categoryAngles = [-90, 30, 150];
+  targetPositions.forEach((target, index) => {
+    if (index < sourcePositions.length) return;
+    const source = sourcePositions[index % sourcePositions.length];
+    svg.appendChild(createCurvedEdge(source, target, className, index % 2 === 0 ? 12 : -12));
+  });
+}
 
-      const defs = el("defs");
-      defs.innerHTML = `
-        <filter id="softShadow" x="-30%" y="-30%" width="160%" height="160%">
-          <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#0f172a" flood-opacity="0.14"/>
-        </filter>
-      `;
-      svg.appendChild(defs);
+function createCurvedEdge(source, target, className, bend) {
+  const middleX = (source.x + target.x) / 2;
+  const middleY = (source.y + target.y) / 2;
+  const deltaX = target.x - source.x;
+  const deltaY = target.y - source.y;
+  const length = Math.hypot(deltaX, deltaY) || 1;
+  const controlX = middleX - (deltaY / length) * bend;
+  const controlY = middleY + (deltaX / length) * bend;
+  return createSvgElement("path", {
+    d: `M ${source.x} ${source.y} Q ${controlX} ${controlY} ${target.x} ${target.y}`,
+    class: `layer-edge ${className}`
+  });
+}
 
-      const bg1 = el("circle", {
-        cx: cx,
-        cy: cy,
-        r: itemR + 52,
-        fill: "none",
-        stroke: "#e2e8f0",
-        "stroke-dasharray": "8 8"
-      });
+function makeRingNode(position, color, centerX, centerY) {
+  const group = createSvgElement("g", { class: "node ring-node" });
+  const circle = createSvgElement("circle", {
+    cx: position.x,
+    cy: position.y,
+    r: 18,
+    fill: color,
+    class: "node-circle"
+  });
 
-      const bg2 = el("circle", {
-        cx: cx,
-        cy: cy,
-        r: catR + 28,
-        fill: "none",
-        stroke: "#e2e8f0",
-        "stroke-dasharray": "4 7"
-      });
+  const horizontalOffset = position.x < centerX - 30 ? -28 : position.x > centerX + 30 ? 28 : 0;
+  const verticalOffset = horizontalOffset === 0 ? (position.y < centerY ? 30 : -28) : 5;
+  const anchor = horizontalOffset < 0 ? "end" : horizontalOffset > 0 ? "start" : "middle";
+  const label = createSvgElement("text", {
+    x: position.x + horizontalOffset,
+    y: position.y + verticalOffset,
+    "text-anchor": anchor,
+    class: "ring-node-label"
+  });
+  wrapLabel(position.item.name, 10).forEach((text, index) => {
+    const line = createSvgElement("tspan", {
+      x: position.x + horizontalOffset,
+      dy: index === 0 ? 0 : 15
+    });
+    line.textContent = text;
+    label.appendChild(line);
+  });
 
-      svg.append(bg1, bg2);
+  group.append(circle, label);
+  group.addEventListener("click", () => showNodeDetail(position.item.name, position.item.desc || "暂无说明"));
+  return group;
+}
 
-      const center = makeCircleNode(
-        cx,
-        cy,
-        66,
-        "#111827",
-        data.project_name,
-        "项目中心",
-        "center"
-      );
+function showNodeDetail(label, description) {
+  const title = document.createElement("b");
+  title.textContent = label;
+  const text = document.createElement("span");
+  text.textContent = description || "暂无说明";
+  dom.detailBox.replaceChildren(title, document.createElement("br"), text);
+}
 
-      svg.appendChild(center.group);
-      center.group.querySelector("circle").setAttribute("filter", "url(#softShadow)");
+async function ensureControlledTerminology() {
+  if (state.directFileMode) throw new Error("DIRECT_FILE_MODE");
+  if (state.professionalDomains.length && state.frontierTerms.length) return;
+  if (!state.terminologyPromise) state.terminologyPromise = fetchControlledTerminology();
 
-      categories.forEach((cat, i) => {
-        const angle = categoryAngles[i];
-        const catPos = polar(cx, cy, catR, angle);
-        const catItems = data.categories[cat];
+  try {
+    await state.terminologyPromise;
+  } catch (error) {
+    state.terminologyPromise = null;
+    throw error;
+  }
+}
 
-        svg.appendChild(line(cx, cy, catPos.x, catPos.y));
+async function fetchControlledTerminology() {
+  const [aiResponse, domainResponse] = await Promise.all([fetch(AI_READ_VIEW_URL), fetch(DOMAIN_SOURCE_URL)]);
+  if (!aiResponse.ok) throw new Error(`AI读取视图加载失败：${aiResponse.status}`);
+  const aiData = await aiResponse.json();
+  if (!Array.isArray(aiData.professional_domains) || !Array.isArray(aiData.frontier_terms)) {
+    throw new Error("AI读取视图数据结构不完整。");
+  }
 
-        const catNode = makeCircleNode(
-          catPos.x,
-          catPos.y,
-          48,
-          colors[cat],
-          cat,
-          catItems.length + " 项",
-          cat
-        );
+  state.professionalDomains = aiData.professional_domains;
+  state.frontierTerms = aiData.frontier_terms;
 
-        svg.appendChild(catNode.group);
+  if (domainResponse.ok) {
+    const domainData = await domainResponse.json();
+    domainData.filter(item => item.level === "primary").forEach(item => {
+      state.engineeringFieldNames.set(item.id, item.display_name || item.canonical_name);
+    });
+  }
+}
 
-        const startAngle = angle - 35;
-        const step = catItems.length === 1 ? 0 : 70 / (catItems.length - 1);
+async function primeKnowledgeCounts() {
+  try {
+    await ensureControlledTerminology();
+    dom.domainLibraryCount.textContent = `${state.professionalDomains.length} 项`;
+    dom.frontierLibraryCount.textContent = `${state.frontierTerms.length} 项`;
+  } catch (error) {
+    console.error(error);
+    dom.domainLibraryCount.textContent = "加载失败";
+    dom.frontierLibraryCount.textContent = "加载失败";
+  }
+}
 
-        catItems.forEach((item, j) => {
-          const itemAngle = startAngle + step * j;
-          const pos = polar(cx, cy, itemR, itemAngle);
+async function loadExampleData() {
+  if (state.sampleData) return state.sampleData;
+  const response = await fetch(SAMPLE_DATA_URL);
+  if (!response.ok) throw new Error(`示例数据加载失败：${response.status}`);
+  state.sampleData = await response.json();
+  return state.sampleData;
+}
 
-          svg.appendChild(line(catPos.x, catPos.y, pos.x, pos.y));
+function getCategoryItems(data, category) {
+  const items = data?.categories?.[category];
+  return Array.isArray(items) ? items : [];
+}
 
-          const itemNode = makeCircleNode(
-            pos.x,
-            pos.y,
-            36,
-            colors[cat],
-            item.name,
-            cat,
-            item.desc,
-            true
-          );
+function getFrontierTypeName(frontierType) {
+  return frontierType === "research" ? "研究前沿" : "开发前沿";
+}
 
-          svg.appendChild(itemNode.group);
-        });
-      });
-    }
+function formatFileSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
 
-    function makeCircleNode(x, y, r, fill, label, sub, desc, small = false) {
-      const group = el("g", {
-        class: "node"
-      });
+function setTaskMessage(message, tone = "normal") {
+  dom.taskMessage.textContent = message;
+  dom.taskMessage.dataset.tone = tone;
+}
 
-      const circle = el("circle", {
-        cx: x,
-        cy: y,
-        r: r,
-        fill: fill,
-        opacity: small ? "0.92" : "1"
-      });
+function openDialog(dialogId) {
+  const dialog = document.getElementById(dialogId);
+  if (!dialog.open) dialog.showModal();
+}
 
-      const labelText = el("text", {
-        x: x,
-        y: y - (small ? 3 : 5),
-        "text-anchor": "middle",
-        class: label === "center" ? "center-label" : "node-label",
-        fill: "#111827"
-      });
+function closeDialog(dialogId) {
+  const dialog = document.getElementById(dialogId);
+  if (dialog.open) dialog.close();
+}
 
-      const lines = wrapLabel(label, small ? 9 : 8);
+function getCss(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
 
-      lines.forEach((lineText, idx) => {
-        const tspan = el("tspan", {
-          x: x,
-          dy: idx === 0 ? 0 : 14
-        });
+function wrapLabel(text, maxLength) {
+  if (text.length <= maxLength) return [text];
+  const lines = [];
+  let remaining = text;
+  while (remaining.length > maxLength && lines.length < 2) {
+    lines.push(remaining.slice(0, maxLength));
+    remaining = remaining.slice(maxLength);
+  }
+  if (remaining.length) lines.push(remaining.length > maxLength ? `${remaining.slice(0, maxLength - 1)}…` : remaining);
+  return lines.slice(0, 3);
+}
 
-        tspan.textContent = lineText;
-        labelText.appendChild(tspan);
-      });
+function polar(centerX, centerY, radius, angleDegrees) {
+  const angle = angleDegrees * Math.PI / 180;
+  return {
+    x: centerX + radius * Math.cos(angle),
+    y: centerY + radius * Math.sin(angle)
+  };
+}
 
-      const subText = el("text", {
-        x: x,
-        y: y + r - 12,
-        "text-anchor": "middle",
-        class: "node-sub",
-        fill: small ? "#ffffff" : "#e5e7eb"
-      });
+function describeAnnularSector(centerX, centerY, innerRadius, outerRadius, startAngle, endAngle) {
+  const outerStart = polar(centerX, centerY, outerRadius, startAngle);
+  const outerEnd = polar(centerX, centerY, outerRadius, endAngle);
+  const innerEnd = polar(centerX, centerY, innerRadius, endAngle);
+  const innerStart = polar(centerX, centerY, innerRadius, startAngle);
+  const largeArc = endAngle - startAngle > 180 ? 1 : 0;
+  return [
+    `M ${outerStart.x} ${outerStart.y}`,
+    `A ${outerRadius} ${outerRadius} 0 ${largeArc} 1 ${outerEnd.x} ${outerEnd.y}`,
+    `L ${innerEnd.x} ${innerEnd.y}`,
+    `A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${innerStart.x} ${innerStart.y}`,
+    "Z"
+  ].join(" ");
+}
 
-      subText.textContent = small ? "" : sub;
+function createSvgText(x, y, content, className) {
+  const text = createSvgElement("text", { x, y, "text-anchor": "middle", class: className });
+  text.textContent = content;
+  return text;
+}
 
-      if (!small && label !== "center") {
-        subText.setAttribute("fill", "#f8fafc");
-      }
-
-      group.append(circle, labelText, subText);
-
-      group.addEventListener("click", () => {
-        document.getElementById("detailBox").innerHTML =
-          `<b>${escapeHtml(label)}</b><br>${escapeHtml(desc || sub || "暂无说明")}`;
-      });
-
-      return {
-        group: group
-      };
-    }
-
-    function wrapLabel(text, max) {
-      if (text.length <= max) {
-        return [text];
-      }
-
-      const lines = [];
-      let s = text;
-
-      while (s.length > max && lines.length < 2) {
-        lines.push(s.slice(0, max));
-        s = s.slice(max);
-      }
-
-      if (s.length) {
-        lines.push(s.length > max ? s.slice(0, max - 1) + "…" : s);
-      }
-
-      return lines.slice(0, 3);
-    }
-
-    function polar(cx, cy, r, angleDeg) {
-      const a = angleDeg * Math.PI / 180;
-
-      return {
-        x: cx + r * Math.cos(a),
-        y: cy + r * Math.sin(a)
-      };
-    }
-
-    function line(x1, y1, x2, y2) {
-      return el("line", {
-        x1: x1,
-        y1: y1,
-        x2: x2,
-        y2: y2,
-        class: "edge"
-      });
-    }
-
-    function el(name, attrs = {}) {
-      const node = document.createElementNS("http://www.w3.org/2000/svg", name);
-
-      for (const [k, v] of Object.entries(attrs)) {
-        node.setAttribute(k, v);
-      }
-
-      return node;
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, s => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-      }[s]));
-    }
-
-    loadDefaultData();
+function createSvgElement(name, attributes = {}) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+  Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, value));
+  return node;
+}

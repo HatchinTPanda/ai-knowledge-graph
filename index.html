@@ -3,131 +3,255 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>土木工程AI知识图谱 Demo</title>
-  <link rel="stylesheet" href="style.css">
+  <title>产品技术全链路生态图</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 
 <body>
-  <header>
-    <div class="title-row">
-      <div>
-        <h1>土木工程 AI 知识图谱</h1>
-        <p class="subtitle">
-          面向课题项目文件的智能解析原型：上传或粘贴项目文本后，系统自动提炼
-          <b>核心产品</b>、<b>关键技术</b>、<b>共性科学前沿技术</b>，并生成环状云图式知识图谱。
-        </p>
-      </div>
-      <div class="badge">V0.1 前端演示版</div>
+  <header class="topbar">
+    <div class="brand-block">
+      <h1>产品技术全链路生态图</h1>
+      <p>汇总科研项目任务书，呈现核心产品、专业技术领域与共性科学前沿技术的关联布局。</p>
+    </div>
+
+    <div class="task-status" aria-label="当前任务状态">
+      <span>已选文件 <b id="selectedFileCount">0</b></span>
+      <span>待处理 <b id="pendingFileCount">0</b></span>
+      <span>API <b id="apiStatus">未接入</b></span>
+      <span>图谱 <b id="graphStatus">等待生成</b></span>
+    </div>
+
+    <div class="version-block">
+      <span class="version-badge">V0.3 前端功能框架</span>
+      <span class="api-badge">AI API：未接入</span>
     </div>
   </header>
 
-  <main>
-    <section class="panel">
-      <div class="panel-header">
-        <h2>1. 输入项目文件/文本</h2>
-        <p>当前版本用于演示产品逻辑。TXT/MD/CSV/JSON 可直接读取；Word/PDF 正式版需通过后端解析。</p>
+  <div id="runtimeWarning" class="runtime-warning" hidden role="alert">
+    当前页面以本地文件方式打开，浏览器无法加载词库和示例数据。请使用VS Code的Live Server打开index.html，并确认浏览器地址以http://开头。
+  </div>
+
+  <main class="screen-layout">
+    <aside class="control-panel">
+      <section class="side-section">
+        <div class="section-title">
+          <span class="step-number">01</span>
+          <div>
+            <h2>任务控制台</h2>
+            <p>最多添加10份.docx任务书</p>
+          </div>
+        </div>
+
+        <div class="task-step">
+          <h3>1. 文件准备</h3>
+          <div class="button-stack compact-buttons">
+            <button id="addWordButton" class="primary" type="button">添加Word</button>
+            <button id="fileManagerButton" class="secondary" type="button">文件管理</button>
+          </div>
+
+          <div class="file-summary">
+            <b id="fileSummaryTitle">已添加 0 份任务书</b>
+            <span id="fileSummaryDetail">文件仅暂存在浏览器内存中</span>
+          </div>
+        </div>
+
+        <input
+          id="fileInput"
+          class="visually-hidden"
+          type="file"
+          accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          multiple
+        />
+
+        <div class="task-step">
+          <h3>2. 文件解析</h3>
+          <div class="parse-status-card">
+            <div class="parse-status-head">
+              <span>解析状态 <b id="parseStatusLabel">等待文件</b></span>
+              <button id="parseStatusButton" class="mini-button" type="button">查看状态</button>
+            </div>
+            <div class="parse-metrics">
+              <span>待处理 <b id="parsePendingCount">0</b></span>
+              <span>成功 <b id="parseSuccessCount">0</b></span>
+              <span>失败 <b id="parseFailureCount">0</b></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="task-step">
+          <h3>3. AI深度分析</h3>
+          <button id="deepAnalysisButton" class="primary strong-action" type="button">启动深度解读</button>
+          <p class="analysis-note">对解析成功的任务书调用AI分析</p>
+          <p id="taskMessage" class="task-message" role="status" aria-live="polite">等待添加Word任务书。</p>
+        </div>
+
+        <button id="clearTaskButton" class="quiet-danger clear-task-button" type="button">清空当前任务</button>
+      </section>
+
+      <section class="side-section knowledge-section">
+        <div class="section-title">
+          <span class="step-number">02</span>
+          <div>
+            <h2>受控知识库</h2>
+            <p>只读浏览，不在网页中修改</p>
+          </div>
+        </div>
+
+        <div class="button-stack">
+          <button id="domainLibraryButton" class="library-button" type="button">
+            <span>专业技术领域库</span>
+            <b id="domainLibraryCount">加载中…</b>
+          </button>
+          <button id="frontierLibraryButton" class="library-button" type="button">
+            <span>共性科学前沿技术库</span>
+            <b id="frontierLibraryCount">加载中…</b>
+          </button>
+          <button id="sampleGraphButton" class="sample-button" type="button">查看示例图谱</button>
+        </div>
+      </section>
+    </aside>
+
+    <section class="graph-workspace">
+      <div class="graph-toolbar">
+        <div>
+          <h2>产品技术生态图</h2>
+          <p id="graphDescription">等待任务书分析结果</p>
+        </div>
+        <div class="result-counts" aria-label="图谱三层统计">
+          <span class="product-count">核心产品 <b id="mProduct">0</b></span>
+          <span class="domain-count">专业领域 <b id="mDomain">0</b></span>
+          <span class="frontier-count">前沿技术 <b id="mFrontier">0</b></span>
+        </div>
       </div>
 
-      <div class="panel-body">
-        <label>上传项目文件</label>
-        <div class="upload">
-          <input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.doc,.docx,.pdf" />
-          <strong id="uploadTitle">点击上传或拖入文件</strong>
-          <span id="fileStatus">支持演示读取文本类文件；Word/PDF 会记录文件名，正文可先粘贴到下方。</span>
+      <div id="exampleNotice" class="example-notice" hidden>
+        当前为示例数据，非上传任务书分析结果。
+      </div>
+
+      <div class="chart-stage">
+        <div class="ring-guide" aria-label="同心圆层级说明">
+          <span><i class="product-dot"></i>内圈：核心产品</span>
+          <span><i class="domain-dot"></i>中圈：专业技术领域</span>
+          <span><i class="frontier-dot"></i>外圈：共性科学前沿技术</span>
         </div>
-
-        <label>项目名称</label>
-        <input id="projectName" type="text" value="建筑绿色低碳与智能建造技术项目" />
-
-        <label>项目文本</label>
-        <textarea id="projectText"></textarea>
-
-        <div class="btn-row">
-          <button class="primary" onclick="extractAndRender()">AI 提取并生成图谱</button>
-          <button class="secondary" onclick="loadSample()">载入示例</button>
+        <div id="graphEmptyState" class="graph-empty">
+          <strong>尚未生成技术生态图</strong>
+          <span>添加任务书并启动深度解读后，将在此呈现汇总结果。</span>
         </div>
-
-        <div class="hint">
-          <b>说明：</b>本 Demo 先用前端规则模拟“AI 提取”。正式接入 API 后，这一步会改成：
-          前端上传文件 → 后端解析文本 → 后端调用大模型 → 返回结构化 JSON → 前端绘图。
-        </div>
+        <svg id="kgSvg" viewBox="0 0 960 820" preserveAspectRatio="xMidYMid meet" aria-label="三层同心圆产品技术生态图"></svg>
       </div>
     </section>
 
-    <section class="panel">
-      <div class="panel-header">
-        <h2>2. 结构化结果与环状云图</h2>
-        <p>中心为项目，第一圈为三类知识单元，第二圈为具体产品、技术与前沿方向。</p>
-      </div>
-
-      <div class="panel-body">
-        <div class="top-grid">
-          <div class="metric">
-            <small>核心产品</small>
-            <b id="mProduct">0</b>
-          </div>
-          <div class="metric">
-            <small>关键技术</small>
-            <b id="mTech">0</b>
-          </div>
-          <div class="metric">
-            <small>共性科学前沿技术</small>
-            <b id="mFrontier">0</b>
-          </div>
-        </div>
-
-        <div class="result-layout">
-          <div class="chart-card">
-            <div class="legend">
-              <span><i class="dot" style="background: var(--product);"></i>核心产品</span>
-              <span><i class="dot" style="background: var(--tech);"></i>关键技术</span>
-              <span><i class="dot" style="background: var(--frontier);"></i>共性科学前沿技术</span>
-            </div>
-            <svg id="kgSvg" viewBox="0 0 760 620" preserveAspectRatio="xMidYMid meet"></svg>
-          </div>
-
-          <aside>
-            <div class="cards">
-              <div class="category-card">
-                <div class="category-title">
-                  <h3 style="color: var(--product);">核心产品</h3>
-                  <span class="count" id="cProduct">0 项</span>
-                </div>
-                <ul id="listProduct"></ul>
-              </div>
-
-              <div class="category-card">
-                <div class="category-title">
-                  <h3 style="color: var(--tech);">关键技术</h3>
-                  <span class="count" id="cTech">0 项</span>
-                </div>
-                <ul id="listTech"></ul>
-              </div>
-
-              <div class="category-card">
-                <div class="category-title">
-                  <h3 style="color: var(--frontier);">共性科学前沿技术</h3>
-                  <span class="count" id="cFrontier">0 项</span>
-                </div>
-                <ul id="listFrontier"></ul>
-              </div>
-            </div>
-
-            <div class="detail" id="detailBox">
-              点击图谱节点，可查看该知识单元的说明。
-            </div>
-
-            <div class="json-box" id="jsonBox">{}</div>
-
-            <div class="footer-note">
-              正式版可增加：来源句追溯、可信度评分、项目标签、知识库检索、同类项目对比。
-            </div>
-          </aside>
+    <aside class="detail-panel">
+      <div class="section-title detail-title">
+        <span class="step-number">03</span>
+        <div>
+          <h2>节点详情</h2>
+          <p>点击图谱节点查看信息</p>
         </div>
       </div>
-    </section>
+
+      <div class="mode-card">
+        <small>当前显示</small>
+        <b id="displayMode">空状态</b>
+      </div>
+
+      <div class="detail" id="detailBox">当前暂无分析结果。</div>
+
+      <details class="json-details">
+        <summary>查看结构化结果</summary>
+        <pre id="jsonBox">{}</pre>
+      </details>
+
+      <div class="direction-note">
+        <h3>外围发展方向</h3>
+        <span>工业化</span>
+        <span>数智化</span>
+        <span>绿碳化</span>
+      </div>
+    </aside>
   </main>
 
-<script src="app.js"></script> 
+  <dialog id="fileManagerDialog" class="modal">
+    <div class="modal-shell">
+      <div class="modal-header">
+        <div>
+          <h2>文件管理</h2>
+          <p id="fileManagerSummary">已选择0份任务书</p>
+        </div>
+        <button class="icon-button" type="button" data-close-dialog="fileManagerDialog" aria-label="关闭文件管理">×</button>
+      </div>
+      <div id="fileList" class="file-list"></div>
+      <div class="modal-footer">
+        <button id="clearFilesButton" class="quiet-danger" type="button">清空全部文件</button>
+        <button class="secondary" type="button" data-close-dialog="fileManagerDialog">关闭</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="parseStatusDialog" class="drawer">
+    <div class="drawer-shell">
+      <div class="modal-header">
+        <div>
+          <h2>文件解析状态</h2>
+          <p>仅显示处理状态和四个目标字段是否识别。</p>
+        </div>
+        <button class="icon-button" type="button" data-close-dialog="parseStatusDialog" aria-label="关闭文件解析状态">×</button>
+      </div>
+
+      <div class="parse-drawer-summary">
+        <span>文件总数 <b id="parseDrawerTotal">0</b></span>
+        <span>待处理 <b id="parseDrawerPending">0</b></span>
+        <span>解析成功 <b id="parseDrawerSuccess">0</b></span>
+        <span>解析失败 <b id="parseDrawerFailure">0</b></span>
+      </div>
+
+      <div id="parseStatusList" class="parse-status-list"></div>
+
+      <div class="modal-footer">
+        <button class="secondary" type="button" data-close-dialog="parseStatusDialog">关闭</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="domainLibraryDialog" class="drawer">
+    <div class="drawer-shell">
+      <div class="modal-header">
+        <div>
+          <h2>专业技术领域库</h2>
+          <p>院内二级专业技术领域，只读。</p>
+        </div>
+        <button class="icon-button" type="button" data-close-dialog="domainLibraryDialog" aria-label="关闭专业技术领域库">×</button>
+      </div>
+      <label class="search-label" for="domainSearch">关键词搜索</label>
+      <input id="domainSearch" class="search-input" type="search" placeholder="输入领域名称或别名" />
+      <p id="domainMatchCount" class="match-count">正在加载…</p>
+      <div id="domainLibraryList" class="term-list"></div>
+      <div class="modal-footer">
+        <button class="secondary" type="button" data-close-dialog="domainLibraryDialog">关闭</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="frontierLibraryDialog" class="drawer wide-drawer">
+    <div class="drawer-shell">
+      <div class="modal-header">
+        <div>
+          <h2>共性科学前沿技术库</h2>
+          <p>中国工程院2025年度官方前沿术语，只读。</p>
+        </div>
+        <button class="icon-button" type="button" data-close-dialog="frontierLibraryDialog" aria-label="关闭共性科学前沿技术库">×</button>
+      </div>
+      <label class="search-label" for="frontierSearch">关键词搜索</label>
+      <input id="frontierSearch" class="search-input" type="search" placeholder="输入前沿名称、领域或类型" />
+      <p id="frontierMatchCount" class="match-count">正在加载…</p>
+      <div id="frontierLibraryList" class="term-list grouped-list"></div>
+      <div class="modal-footer">
+        <button class="secondary" type="button" data-close-dialog="frontierLibraryDialog">关闭</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
 </body>
 </html>
