@@ -1,14 +1,15 @@
 "use strict";
 
 const MAX_FILES = 10;
-const AI_READ_VIEW_URL = "./data/terminology/ai_read_view_v0_2.json";
-const DOMAIN_SOURCE_URL = "./data/terminology/professional_domains_app2026q3.json";
+const AI_READ_VIEW_URL = "./data/terminology/ai_read_view_v0_3.json";
 const SAMPLE_DATA_URL = "./data.json";
 
 const CATEGORY_PRODUCT = "核心产品";
-const CATEGORY_DOMAIN = "专业技术领域";
+const CATEGORY_DOMAIN = "关键领域技术";
 const CATEGORY_FRONTIER = "共性科学前沿技术";
 const CATEGORY_ORDER = [CATEGORY_PRODUCT, CATEGORY_DOMAIN, CATEGORY_FRONTIER];
+const KEY_TECHNOLOGY_SECTOR_ORDER = ["人工智能", "物联网", "工业互联网", "元宇宙", "区块链", "绿色技术"];
+const FRONTIER_SECTOR_ORDER = ["工业化", "绿碳化", "数智化"];
 
 const state = {
   files: [],
@@ -18,9 +19,8 @@ const state = {
   directFileMode: window.location.protocol === "file:",
   sampleData: null,
   terminologyPromise: null,
-  professionalDomains: [],
-  frontierTerms: [],
-  engineeringFieldNames: new Map()
+  keyFieldTechnologies: [],
+  frontierTechnologies: []
 };
 
 let dom = {};
@@ -83,7 +83,7 @@ function initializeApp() {
   dom.clearTaskButton.addEventListener("click", clearCurrentTask);
   dom.clearFilesButton.addEventListener("click", clearAllFiles);
   dom.sampleGraphButton.addEventListener("click", showExampleGraph);
-  dom.domainLibraryButton.addEventListener("click", loadProfessionalDomains);
+  dom.domainLibraryButton.addEventListener("click", loadKeyFieldTechnologies);
   dom.frontierLibraryButton.addEventListener("click", loadFrontierTerms);
   dom.domainSearch.addEventListener("input", () => filterKnowledgeEntries("domain", dom.domainSearch.value));
   dom.frontierSearch.addEventListener("input", () => filterKnowledgeEntries("frontier", dom.frontierSearch.value));
@@ -298,7 +298,7 @@ function renderParseStatus() {
   dom.parseStatusList.appendChild(fragment);
 }
 
-async function loadProfessionalDomains() {
+async function loadKeyFieldTechnologies() {
   openDialog("domainLibraryDialog");
   dom.domainSearch.value = "";
   dom.domainMatchCount.textContent = "正在加载…";
@@ -306,7 +306,7 @@ async function loadProfessionalDomains() {
 
   try {
     await ensureControlledTerminology();
-    renderDomainLibrary(state.professionalDomains);
+    renderKeyTechnologyLibrary(state.keyFieldTechnologies);
   } catch (error) {
     showKnowledgeLoadFailure("domain", error);
   }
@@ -320,7 +320,7 @@ async function loadFrontierTerms() {
 
   try {
     await ensureControlledTerminology();
-    renderFrontierLibrary(state.frontierTerms);
+    renderFrontierLibrary(state.frontierTechnologies);
   } catch (error) {
     showKnowledgeLoadFailure("frontier", error);
   }
@@ -331,7 +331,7 @@ function showKnowledgeLoadFailure(kind, error) {
   const isDomain = kind === "domain";
   const matchElement = isDomain ? dom.domainMatchCount : dom.frontierMatchCount;
   const listElement = isDomain ? dom.domainLibraryList : dom.frontierLibraryList;
-  const baseMessage = isDomain ? "专业技术领域库加载失败。" : "共性科学前沿技术库加载失败。";
+  const baseMessage = isDomain ? "关键领域技术库加载失败。" : "共性科学前沿技术库加载失败。";
   const runtimeHelp = state.directFileMode
     ? "请使用VS Code的Live Server打开index.html，并确认浏览器地址以http://开头。"
     : "请检查受控术语JSON是否可访问。";
@@ -343,84 +343,67 @@ function filterKnowledgeEntries(kind, query) {
   const keyword = query.trim().toLowerCase();
 
   if (kind === "domain") {
-    const matches = state.professionalDomains.filter(item => {
-      const content = [item.domain_name, item.domain_id, ...(item.aliases || [])].join(" ").toLowerCase();
-      return content.includes(keyword);
-    });
-    renderDomainLibrary(matches);
+    const matches = state.keyFieldTechnologies.filter(item => item.technology_name.toLowerCase().includes(keyword));
+    renderKeyTechnologyLibrary(matches);
     return;
   }
 
-  const matches = state.frontierTerms.filter(item => {
-    const fieldName = state.engineeringFieldNames.get(item.engineering_field_id) || item.engineering_field_id;
-    const typeName = getFrontierTypeName(item.frontier_type);
-    return [item.official_name_cn, item.official_term_id, item.engineering_field_id, fieldName, typeName]
-      .join(" ")
-      .toLowerCase()
-      .includes(keyword);
-  });
+  const matches = state.frontierTechnologies.filter(item => item.technology_name.toLowerCase().includes(keyword));
   renderFrontierLibrary(matches);
 }
 
-function renderDomainLibrary(entries) {
-  dom.domainMatchCount.textContent = `匹配 ${entries.length} / ${state.professionalDomains.length} 项`;
-  dom.domainLibraryList.replaceChildren();
-
-  if (!entries.length) {
-    dom.domainLibraryList.innerHTML = '<p class="empty-list-message">没有匹配的专业技术领域。</p>';
-    return;
-  }
-
-  const fragment = document.createDocumentFragment();
-  entries.forEach(item => {
-    const entry = document.createElement("div");
-    entry.className = "term-item";
-    const title = document.createElement("strong");
-    title.textContent = item.domain_name;
-    const aliases = document.createElement("span");
-    aliases.textContent = item.aliases?.length ? `别名：${item.aliases.join("、")}` : "暂无别名";
-    entry.append(title, aliases);
-    fragment.appendChild(entry);
+function renderKeyTechnologyLibrary(entries) {
+  renderSectorLibrary({
+    entries,
+    allEntries: state.keyFieldTechnologies,
+    sectorOrder: KEY_TECHNOLOGY_SECTOR_ORDER,
+    matchElement: dom.domainMatchCount,
+    listElement: dom.domainLibraryList,
+    emptyMessage: "没有匹配的关键领域细分技术。"
   });
-  dom.domainLibraryList.appendChild(fragment);
 }
 
 function renderFrontierLibrary(entries) {
-  dom.frontierMatchCount.textContent = `匹配 ${entries.length} / ${state.frontierTerms.length} 项`;
-  dom.frontierLibraryList.replaceChildren();
+  renderSectorLibrary({
+    entries,
+    allEntries: state.frontierTechnologies,
+    sectorOrder: FRONTIER_SECTOR_ORDER,
+    matchElement: dom.frontierMatchCount,
+    listElement: dom.frontierLibraryList,
+    emptyMessage: "没有匹配的共性科学前沿技术。"
+  });
+}
+
+function renderSectorLibrary({ entries, allEntries, sectorOrder, matchElement, listElement, emptyMessage }) {
+  matchElement.textContent = `匹配 ${entries.length} / ${allEntries.length} 项`;
+  listElement.replaceChildren();
 
   if (!entries.length) {
-    dom.frontierLibraryList.innerHTML = '<p class="empty-list-message">没有匹配的共性科学前沿技术。</p>';
+    const empty = document.createElement("p");
+    empty.className = "empty-list-message";
+    empty.textContent = emptyMessage;
+    listElement.appendChild(empty);
     return;
   }
 
-  const groups = new Map();
-  entries.forEach(item => {
-    const key = `${item.engineering_field_id}|${item.frontier_type}`;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(item);
-  });
-
-  [...groups.entries()].sort(([left], [right]) => left.localeCompare(right)).forEach(([groupKey, items]) => {
-    const [fieldId, frontierType] = groupKey.split("|");
+  sectorOrder.forEach(sector => {
+    const items = entries.filter(item => item.sector === sector);
+    if (!items.length) return;
     const group = document.createElement("section");
     group.className = "term-group";
     const heading = document.createElement("h3");
-    const fieldName = state.engineeringFieldNames.get(fieldId) || fieldId;
-    heading.textContent = `${fieldId} ${fieldName} · ${getFrontierTypeName(frontierType)}（${items.length}）`;
+    heading.textContent = `${sector}（${items.length}）`;
     group.appendChild(heading);
 
     items.forEach(item => {
       const entry = document.createElement("div");
       entry.className = "term-item compact-term";
       const title = document.createElement("strong");
-      title.textContent = item.official_name_cn;
-      const identifier = document.createElement("span");
-      identifier.textContent = item.official_term_id;
-      entry.append(title, identifier);
+      title.textContent = item.technology_name;
+      entry.appendChild(title);
       group.appendChild(entry);
     });
-    dom.frontierLibraryList.appendChild(group);
+    listElement.appendChild(group);
   });
 }
 
@@ -443,16 +426,16 @@ async function showExampleGraph() {
   try {
     const [sample] = await Promise.all([loadExampleData(), ensureControlledTerminology()]);
     const sourceCategories = Object.values(sample.categories || {});
-    const domainItems = state.professionalDomains.slice(0, 4).map(item => ({
-      name: item.domain_name,
-      desc: "示例模式引用的院内专业技术领域。"
+    const domainItems = state.keyFieldTechnologies.slice(0, 4).map(item => ({
+      name: item.technology_name,
+      desc: `示例模式引用的关键领域细分技术 · ${item.sector}`
     }));
-    const frontierItems = state.frontierTerms
-      .filter(item => item.engineering_field_id === "ENG05")
+    const frontierItems = state.frontierTechnologies
+      .filter(item => item.sector === "数智化")
       .slice(0, 5)
       .map(item => ({
-        name: item.official_name_cn,
-        desc: `${getFrontierTypeName(item.frontier_type)} · ${item.official_term_id}`
+        name: item.technology_name,
+        desc: `共性科学前沿技术 · ${item.sector}`
       }));
 
     const exampleData = {
@@ -677,7 +660,7 @@ function showNodeDetail(label, description) {
 
 async function ensureControlledTerminology() {
   if (state.directFileMode) throw new Error("DIRECT_FILE_MODE");
-  if (state.professionalDomains.length && state.frontierTerms.length) return;
+  if (state.keyFieldTechnologies.length && state.frontierTechnologies.length) return;
   if (!state.terminologyPromise) state.terminologyPromise = fetchControlledTerminology();
 
   try {
@@ -689,29 +672,22 @@ async function ensureControlledTerminology() {
 }
 
 async function fetchControlledTerminology() {
-  const [aiResponse, domainResponse] = await Promise.all([fetch(AI_READ_VIEW_URL), fetch(DOMAIN_SOURCE_URL)]);
+  const aiResponse = await fetch(AI_READ_VIEW_URL);
   if (!aiResponse.ok) throw new Error(`AI读取视图加载失败：${aiResponse.status}`);
   const aiData = await aiResponse.json();
-  if (!Array.isArray(aiData.professional_domains) || !Array.isArray(aiData.frontier_terms)) {
+  if (!Array.isArray(aiData.key_field_technologies) || !Array.isArray(aiData.frontier_technologies)) {
     throw new Error("AI读取视图数据结构不完整。");
   }
 
-  state.professionalDomains = aiData.professional_domains;
-  state.frontierTerms = aiData.frontier_terms;
-
-  if (domainResponse.ok) {
-    const domainData = await domainResponse.json();
-    domainData.filter(item => item.level === "primary").forEach(item => {
-      state.engineeringFieldNames.set(item.id, item.display_name || item.canonical_name);
-    });
-  }
+  state.keyFieldTechnologies = aiData.key_field_technologies;
+  state.frontierTechnologies = aiData.frontier_technologies;
 }
 
 async function primeKnowledgeCounts() {
   try {
     await ensureControlledTerminology();
-    dom.domainLibraryCount.textContent = `${state.professionalDomains.length} 项`;
-    dom.frontierLibraryCount.textContent = `${state.frontierTerms.length} 项`;
+    dom.domainLibraryCount.textContent = `${state.keyFieldTechnologies.length} 项`;
+    dom.frontierLibraryCount.textContent = `${state.frontierTechnologies.length} 项`;
   } catch (error) {
     console.error(error);
     dom.domainLibraryCount.textContent = "加载失败";
@@ -730,10 +706,6 @@ async function loadExampleData() {
 function getCategoryItems(data, category) {
   const items = data?.categories?.[category];
   return Array.isArray(items) ? items : [];
-}
-
-function getFrontierTypeName(frontierType) {
-  return frontierType === "research" ? "研究前沿" : "开发前沿";
 }
 
 function formatFileSize(bytes) {

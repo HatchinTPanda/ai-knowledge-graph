@@ -11,7 +11,7 @@
   <header class="topbar">
     <div class="brand-block">
       <h1>产品技术全链路生态图</h1>
-      <p>汇总科研项目任务书，呈现核心产品、专业技术领域与共性科学前沿技术的关联布局。</p>
+      <p>汇总科研项目任务书，呈现核心产品、关键领域技术与共性科学前沿技术的关联布局。</p>
     </div>
 
     <div class="task-status" aria-label="当前任务状态">
@@ -99,7 +99,7 @@
 
         <div class="button-stack">
           <button id="domainLibraryButton" class="library-button" type="button">
-            <span>专业技术领域库</span>
+            <span>关键领域技术库</span>
             <b id="domainLibraryCount">加载中…</b>
           </button>
           <button id="frontierLibraryButton" class="library-button" type="button">
@@ -119,7 +119,7 @@
         </div>
         <div class="result-counts" aria-label="图谱三层统计">
           <span class="product-count">核心产品 <b id="mProduct">0</b></span>
-          <span class="domain-count">专业领域 <b id="mDomain">0</b></span>
+          <span class="domain-count">关键领域技术 <b id="mDomain">0</b></span>
           <span class="frontier-count">前沿技术 <b id="mFrontier">0</b></span>
         </div>
       </div>
@@ -131,7 +131,7 @@
       <div class="chart-stage">
         <div class="ring-guide" aria-label="同心圆层级说明">
           <span><i class="product-dot"></i>内圈：核心产品</span>
-          <span><i class="domain-dot"></i>中圈：专业技术领域</span>
+          <span><i class="domain-dot"></i>中圈：关键领域细分技术</span>
           <span><i class="frontier-dot"></i>外圈：共性科学前沿技术</span>
         </div>
         <div id="graphEmptyState" class="graph-empty">
@@ -218,13 +218,13 @@
     <div class="drawer-shell">
       <div class="modal-header">
         <div>
-          <h2>专业技术领域库</h2>
-          <p>院内二级专业技术领域，只读。</p>
+          <h2>关键领域技术库</h2>
+          <p>按六大关键技术体系分组，只读。</p>
         </div>
-        <button class="icon-button" type="button" data-close-dialog="domainLibraryDialog" aria-label="关闭专业技术领域库">×</button>
+        <button class="icon-button" type="button" data-close-dialog="domainLibraryDialog" aria-label="关闭关键领域技术库">×</button>
       </div>
       <label class="search-label" for="domainSearch">关键词搜索</label>
-      <input id="domainSearch" class="search-input" type="search" placeholder="输入领域名称或别名" />
+      <input id="domainSearch" class="search-input" type="search" placeholder="输入关键领域细分技术名称" />
       <p id="domainMatchCount" class="match-count">正在加载…</p>
       <div id="domainLibraryList" class="term-list"></div>
       <div class="modal-footer">
@@ -238,12 +238,12 @@
       <div class="modal-header">
         <div>
           <h2>共性科学前沿技术库</h2>
-          <p>中国工程院2025年度官方前沿术语，只读。</p>
+          <p>按工业化、绿碳化、数智化分组，只读。</p>
         </div>
         <button class="icon-button" type="button" data-close-dialog="frontierLibraryDialog" aria-label="关闭共性科学前沿技术库">×</button>
       </div>
       <label class="search-label" for="frontierSearch">关键词搜索</label>
-      <input id="frontierSearch" class="search-input" type="search" placeholder="输入前沿名称、领域或类型" />
+      <input id="frontierSearch" class="search-input" type="search" placeholder="输入共性科学前沿技术名称" />
       <p id="frontierMatchCount" class="match-count">正在加载…</p>
       <div id="frontierLibraryList" class="term-list grouped-list"></div>
       <div class="modal-footer">

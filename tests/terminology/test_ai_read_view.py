@@ -1,108 +1,91 @@
-import hashlib
 import json
 import unittest
+from collections import Counter
 from pathlib import Path
-
-from scripts.terminology.build_ai_read_view import build_ai_read_view
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 TERMINOLOGY_DIR = PROJECT_ROOT / "data" / "terminology"
-OUTPUT_PATH = TERMINOLOGY_DIR / "ai_read_view_v0_2.json"
-SOURCE_PATHS = (
-    TERMINOLOGY_DIR / "official_terms_ef2025.json",
-    TERMINOLOGY_DIR / "professional_domains_app2026q3.json",
-    TERMINOLOGY_DIR / "domain_aliases_app2026q3.json",
-    TERMINOLOGY_DIR / "institute_applications_app2026q3.json",
-    TERMINOLOGY_DIR / "domain_frontier_mappings_app2026q3.json",
-)
-
-
-def source_hashes() -> dict[str, str]:
-    return {
-        path.name: hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in SOURCE_PATHS
-    }
+OUTPUT_PATH = TERMINOLOGY_DIR / "ai_read_view_v0_3.json"
+LEGACY_OUTPUT_PATH = TERMINOLOGY_DIR / "ai_read_view_v0_2.json"
 
 
 class AiReadViewTests(unittest.TestCase):
-    def test_view_contract_references_and_source_immutability(self):
-        before = source_hashes()
-        view = build_ai_read_view(base_dir=PROJECT_ROOT)
+    def load_view(self):
+        self.assertTrue(OUTPUT_PATH.exists(), "V0.3 AI读取视图尚未生成")
+        return json.loads(OUTPUT_PATH.read_text(encoding="utf-8"))
 
+    def test_v0_3_contract_and_counts(self):
+        view = self.load_view()
+        self.assertFalse(LEGACY_OUTPUT_PATH.exists())
+        self.assertEqual(
+            set(view),
+            {"metadata", "key_field_technologies", "frontier_technologies"},
+        )
         self.assertEqual(
             view["metadata"],
             {
-                "official_version": "EF2025.0",
-                "application_version": "APP2026Q3.0",
-                "usage_scope": "V0.2内部试运行",
-                "review_status": "用户初步审核通过，待领导正式确认",
-                "formal_publishable": False,
+                "version": "V0.3",
+                "key_field_technology_count": 192,
+                "frontier_technology_count": 37,
+                "domain_frontier_mapping_enabled": False,
             },
         )
 
-        domains = view["professional_domains"]
-        terms = view["frontier_terms"]
-        candidates = view["domain_frontier_candidates"]
-        self.assertEqual(len(domains), 20)
-        self.assertEqual(len(terms), 189)
-        self.assertEqual(len(candidates), 14)
+        key_terms = view["key_field_technologies"]
+        frontier_terms = view["frontier_technologies"]
+        self.assertEqual(len(key_terms), 192)
+        self.assertEqual(len(frontier_terms), 37)
+        self.assertTrue(all(set(row) == {"internal_key", "number", "technology_name", "sector"} for row in key_terms))
+        self.assertTrue(all(set(row) == {"internal_key", "number", "technology_name", "sector"} for row in frontier_terms))
+
+    def test_internal_keys_and_controlled_sectors(self):
+        view = self.load_view()
+        key_terms = view["key_field_technologies"]
+        frontier_terms = view["frontier_technologies"]
+        all_terms = key_terms + frontier_terms
 
         self.assertTrue(
             all(
-                set(row) == {"domain_id", "domain_name", "aliases"}
-                for row in domains
+                row["internal_key"]
+                == f'{row["number"]}::{row["sector"]}::{row["technology_name"]}'
+                for row in all_terms
             )
         )
-        self.assertTrue(
-            all(
-                set(row)
-                == {
-                    "official_term_id",
-                    "official_name_cn",
-                    "engineering_field_id",
-                    "frontier_type",
-                }
-                for row in terms
-            )
+        self.assertEqual(
+            len({row["internal_key"] for row in all_terms}),
+            len(all_terms),
         )
-        self.assertTrue(
-            all(
-                set(row)
-                == {
-                    "domain_id",
-                    "official_term_id",
-                    "usage_scope",
-                    "formal_publishable",
-                }
-                for row in candidates
-            )
+        self.assertEqual(
+            {row["sector"] for row in key_terms},
+            {"人工智能", "物联网", "工业互联网", "元宇宙", "区块链", "绿色技术"},
+        )
+        self.assertEqual(
+            Counter(row["sector"] for row in frontier_terms),
+            Counter({"工业化": 9, "绿碳化": 9, "数智化": 19}),
         )
 
-        domain_ids = {row["domain_id"] for row in domains}
-        official_term_ids = {row["official_term_id"] for row in terms}
-        pairs = [
-            (row["domain_id"], row["official_term_id"])
-            for row in candidates
-        ]
-        self.assertTrue(all(row["domain_id"] in domain_ids for row in candidates))
-        self.assertTrue(
-            all(row["official_term_id"] in official_term_ids for row in candidates)
+    def test_cross_sector_duplicate_names_remain_distinct(self):
+        view = self.load_view()
+        machine_learning = {
+            (row["number"], row["sector"], row["technology_name"])
+            for row in view["key_field_technologies"]
+            if row["technology_name"] == "机器学习"
+        }
+        self.assertEqual(
+            machine_learning,
+            {
+                ("PT001", "人工智能", "机器学习"),
+                ("PT151", "元宇宙", "机器学习"),
+            },
         )
-        self.assertEqual(len(pairs), len(set(pairs)))
-        self.assertTrue(
-            all(row["usage_scope"] == "V0.2内部试运行" for row in candidates)
-        )
-        self.assertTrue(
-            all(row["formal_publishable"] is False for row in candidates)
-        )
-        self.assertEqual(source_hashes(), before)
 
-    def test_generated_json_matches_the_current_sources(self):
-        expected = build_ai_read_view(base_dir=PROJECT_ROOT)
-        actual = json.loads(OUTPUT_PATH.read_text(encoding="utf-8"))
-
-        self.assertEqual(actual, expected)
+    def test_frontend_uses_only_the_v0_3_runtime_view(self):
+        app_source = (PROJECT_ROOT / "app.js").read_text(encoding="utf-8")
+        self.assertIn("ai_read_view_v0_3.json", app_source)
+        self.assertNotIn("ai_read_view_v0_2.json", app_source)
+        self.assertNotIn("professional_domains_app2026q3.json", app_source)
+        self.assertNotIn("domain_frontier_candidates", app_source)
 
 
 if __name__ == "__main__":

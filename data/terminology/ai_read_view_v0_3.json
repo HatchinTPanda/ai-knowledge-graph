@@ -1,0 +1,1386 @@
+{
+  "metadata": {
+    "version": "V0.3",
+    "key_field_technology_count": 192,
+    "frontier_technology_count": 37,
+    "domain_frontier_mapping_enabled": false
+  },
+  "key_field_technologies": [
+    {
+      "internal_key": "PT001::人工智能::机器学习",
+      "number": "PT001",
+      "technology_name": "机器学习",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT002::人工智能::传统机器学习",
+      "number": "PT002",
+      "technology_name": "传统机器学习",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT003::人工智能::强化学习",
+      "number": "PT003",
+      "technology_name": "强化学习",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT004::人工智能::深度学习",
+      "number": "PT004",
+      "technology_name": "深度学习",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT005::人工智能::知识图谱",
+      "number": "PT005",
+      "technology_name": "知识图谱",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT006::人工智能::类脑智能计算",
+      "number": "PT006",
+      "technology_name": "类脑智能计算",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT007::人工智能::量子智能计算",
+      "number": "PT007",
+      "technology_name": "量子智能计算",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT008::人工智能::模式识别",
+      "number": "PT008",
+      "technology_name": "模式识别",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT009::人工智能::群体智能",
+      "number": "PT009",
+      "technology_name": "群体智能",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT010::人工智能::混合智能",
+      "number": "PT010",
+      "technology_name": "混合智能",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT011::人工智能::自然语言处理",
+      "number": "PT011",
+      "technology_name": "自然语言处理",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT012::人工智能::机器翻译",
+      "number": "PT012",
+      "technology_name": "机器翻译",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT013::人工智能::语义理解",
+      "number": "PT013",
+      "technology_name": "语义理解",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT014::人工智能::智能语音",
+      "number": "PT014",
+      "technology_name": "智能语音",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT015::人工智能::语音识别",
+      "number": "PT015",
+      "technology_name": "语音识别",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT016::人工智能::语音合成",
+      "number": "PT016",
+      "technology_name": "语音合成",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT017::人工智能::计算机视觉",
+      "number": "PT017",
+      "technology_name": "计算机视觉",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT018::人工智能::图像识别",
+      "number": "PT018",
+      "technology_name": "图像识别",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT019::人工智能::图像增强",
+      "number": "PT019",
+      "technology_name": "图像增强",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT020::人工智能::图像生成",
+      "number": "PT020",
+      "technology_name": "图像生成",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT021::人工智能::生物特征识别",
+      "number": "PT021",
+      "technology_name": "生物特征识别",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT022::人工智能::指纹识别",
+      "number": "PT022",
+      "technology_name": "指纹识别",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT023::人工智能::人脸识别",
+      "number": "PT023",
+      "technology_name": "人脸识别",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT024::人工智能::虹膜识别",
+      "number": "PT024",
+      "technology_name": "虹膜识别",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT025::人工智能::声纹识别",
+      "number": "PT025",
+      "technology_name": "声纹识别",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT026::人工智能::DNA 识别",
+      "number": "PT026",
+      "technology_name": "DNA 识别",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT027::人工智能::行为特征识别",
+      "number": "PT027",
+      "technology_name": "行为特征识别",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT028::人工智能::增强现实(AR)",
+      "number": "PT028",
+      "technology_name": "增强现实(AR)",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT029::人工智能::虚拟现实(VR)",
+      "number": "PT029",
+      "technology_name": "虚拟现实(VR)",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT030::人工智能::人机交互",
+      "number": "PT030",
+      "technology_name": "人机交互",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT031::人工智能::语音交互",
+      "number": "PT031",
+      "technology_name": "语音交互",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT032::人工智能::体感交互",
+      "number": "PT032",
+      "technology_name": "体感交互",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT033::人工智能::手势交互",
+      "number": "PT033",
+      "technology_name": "手势交互",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT034::人工智能::脑机交互",
+      "number": "PT034",
+      "technology_name": "脑机交互",
+      "sector": "人工智能"
+    },
+    {
+      "internal_key": "PT035::物联网::物联网芯片",
+      "number": "PT035",
+      "technology_name": "物联网芯片",
+      "sector": "物联网"
+    },
+    {
+      "internal_key": "PT036::物联网::微控制器芯片(MCU)",
+      "number": "PT036",
+      "technology_name": "微控制器芯片(MCU)",
+      "sector": "物联网"
+    },
+    {
+      "internal_key": "PT037::物联网::SoC 芯片",
+      "number": "PT037",
+      "technology_name": "SoC 芯片",
+      "sector": "物联网"
+    },
+    {
+      "internal_key": "PT038::物联网::智能传感器",
+      "number": "PT038",
+      "technology_name": "智能传感器",
+      "sector": "物联网"
+    },
+    {
+      "internal_key": "PT039::物联网::物理传感器",
+      "number": "PT039",
+      "technology_name": "物理传感器",
+      "sector": "物联网"
+    },
+    {
+      "internal_key": "PT040::物联网::化学传感器",
+      "number": "PT040",
+      "technology_name": "化学传感器",
+      "sector": "物联网"
+    },
+    {
+      "internal_key": "PT041::物联网::生物传感器",
+      "number": "PT041",
+      "technology_name": "生物传感器",
+      "sector": "物联网"
+    },
+    {
+      "internal_key": "PT042::物联网::MEMS传感器",
+      "number": "PT042",
+      "technology_name": "MEMS传感器",
+      "sector": "物联网"
+    },
+    {
+      "internal_key": "PT043::物联网::边缘计算",
+      "number": "PT043",
+      "technology_name": "边缘计算",
+      "sector": "物联网"
+    },
+    {
+      "internal_key": "PT044::物联网::数字孪生",
+      "number": "PT044",
+      "technology_name": "数字孪生",
+      "sector": "物联网"
+    },
+    {
+      "internal_key": "PT045::物联网::身份鉴别与访问控制",
+      "number": "PT045",
+      "technology_name": "身份鉴别与访问控制",
+      "sector": "物联网"
+    },
+    {
+      "internal_key": "PT046::物联网::态势感知",
+      "number": "PT046",
+      "technology_name": "态势感知",
+      "sector": "物联网"
+    },
+    {
+      "internal_key": "PT047::物联网::平台鲁棒性",
+      "number": "PT047",
+      "technology_name": "平台鲁棒性",
+      "sector": "物联网"
+    },
+    {
+      "internal_key": "PT048::物联网::安全管理",
+      "number": "PT048",
+      "technology_name": "安全管理",
+      "sector": "物联网"
+    },
+    {
+      "internal_key": "PT049::物联网::数据安全",
+      "number": "PT049",
+      "technology_name": "数据安全",
+      "sector": "物联网"
+    },
+    {
+      "internal_key": "PT050::物联网::安全通信协议",
+      "number": "PT050",
+      "technology_name": "安全通信协议",
+      "sector": "物联网"
+    },
+    {
+      "internal_key": "PT051::物联网::安全认证",
+      "number": "PT051",
+      "technology_name": "安全认证",
+      "sector": "物联网"
+    },
+    {
+      "internal_key": "PT052::区块链::智能合约",
+      "number": "PT052",
+      "technology_name": "智能合约",
+      "sector": "区块链"
+    },
+    {
+      "internal_key": "PT053::工业互联网::智能传感器",
+      "number": "PT053",
+      "technology_name": "智能传感器",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT054::工业互联网::工业视觉智能",
+      "number": "PT054",
+      "technology_name": "工业视觉智能",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT055::工业互联网::MEMS传感器",
+      "number": "PT055",
+      "technology_name": "MEMS传感器",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT056::工业互联网::工业控制系统",
+      "number": "PT056",
+      "technology_name": "工业控制系统",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT057::工业互联网::DCS",
+      "number": "PT057",
+      "technology_name": "DCS",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT058::工业互联网::FCS",
+      "number": "PT058",
+      "technology_name": "FCS",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT059::工业互联网::SCADA",
+      "number": "PT059",
+      "technology_name": "SCADA",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT060::工业互联网::PLC",
+      "number": "PT060",
+      "technology_name": "PLC",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT061::工业互联网::工业智能网关",
+      "number": "PT061",
+      "technology_name": "工业智能网关",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT062::工业互联网::工业大数据",
+      "number": "PT062",
+      "technology_name": "工业大数据",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT063::工业互联网::大数据采集与预处理",
+      "number": "PT063",
+      "technology_name": "大数据采集与预处理",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT064::工业互联网::大数据存储与管理",
+      "number": "PT064",
+      "technology_name": "大数据存储与管理",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT065::工业互联网::分布式存储",
+      "number": "PT065",
+      "technology_name": "分布式存储",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT066::工业互联网::大数据分析与挖掘",
+      "number": "PT066",
+      "technology_name": "大数据分析与挖掘",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT067::工业互联网::CRISP-DM跨行业数据挖掘",
+      "number": "PT067",
+      "technology_name": "CRISP-DM跨行业数据挖掘",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT068::工业互联网::工业知识图谱",
+      "number": "PT068",
+      "technology_name": "工业知识图谱",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT069::工业互联网::云平台",
+      "number": "PT069",
+      "technology_name": "云平台",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT070::工业互联网::边缘计算",
+      "number": "PT070",
+      "technology_name": "边缘计算",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT071::工业互联网::云边协同计算",
+      "number": "PT071",
+      "technology_name": "云边协同计算",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT072::工业互联网::云网融合技术",
+      "number": "PT072",
+      "technology_name": "云网融合技术",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT073::工业互联网::工业微服务组件",
+      "number": "PT073",
+      "technology_name": "工业微服务组件",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT074::工业互联网::工业机理模型",
+      "number": "PT074",
+      "technology_name": "工业机理模型",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT075::工业互联网::多租户技术",
+      "number": "PT075",
+      "technology_name": "多租户技术",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT076::工业互联网::数字孪生",
+      "number": "PT076",
+      "technology_name": "数字孪生",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT077::工业互联网::数字线程",
+      "number": "PT077",
+      "technology_name": "数字线程",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT078::工业互联网::动态建模",
+      "number": "PT078",
+      "technology_name": "动态建模",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT079::工业互联网::模型仿真",
+      "number": "PT079",
+      "technology_name": "模型仿真",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT080::工业互联网::工业 APP",
+      "number": "PT080",
+      "technology_name": "工业 APP",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT081::工业互联网::开发工具",
+      "number": "PT081",
+      "technology_name": "开发工具",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT082::工业互联网::操作指令集适配",
+      "number": "PT082",
+      "technology_name": "操作指令集适配",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT083::工业互联网::可视化编程",
+      "number": "PT083",
+      "technology_name": "可视化编程",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT084::工业互联网::执行控制引擎",
+      "number": "PT084",
+      "technology_name": "执行控制引擎",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT085::工业互联网::CAD 软件",
+      "number": "PT085",
+      "technology_name": "CAD 软件",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT086::工业互联网::三维几何建模引擎",
+      "number": "PT086",
+      "technology_name": "三维几何建模引擎",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT087::工业互联网::约束求解器",
+      "number": "PT087",
+      "technology_name": "约束求解器",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT088::工业互联网::CAM 软件",
+      "number": "PT088",
+      "technology_name": "CAM 软件",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT089::工业互联网::CAE 软件",
+      "number": "PT089",
+      "technology_name": "CAE 软件",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT090::工业互联网::CAPP 软件",
+      "number": "PT090",
+      "technology_name": "CAPP 软件",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT091::工业互联网::PLM 软件",
+      "number": "PT091",
+      "technology_name": "PLM 软件",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT092::工业互联网::PDM 软件",
+      "number": "PT092",
+      "technology_name": "PDM 软件",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT093::工业互联网::工业实时控制软件",
+      "number": "PT093",
+      "technology_name": "工业实时控制软件",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT094::工业互联网::先进控制软件",
+      "number": "PT094",
+      "technology_name": "先进控制软件",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT095::工业互联网::工业监控调度软件",
+      "number": "PT095",
+      "technology_name": "工业监控调度软件",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT096::工业互联网::工业控制组态软件",
+      "number": "PT096",
+      "technology_name": "工业控制组态软件",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT097::工业互联网::制造执行系统 (MES)",
+      "number": "PT097",
+      "technology_name": "制造执行系统 (MES)",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT098::工业互联网::维护维修运行管理(MRO)",
+      "number": "PT098",
+      "technology_name": "维护维修运行管理(MRO)",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT099::工业互联网::故障预测与健康管理 (PHM)",
+      "number": "PT099",
+      "technology_name": "故障预测与健康管理 (PHM)",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT100::工业互联网::设备安全",
+      "number": "PT100",
+      "technology_name": "设备安全",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT101::工业互联网::身份鉴别与访问控制",
+      "number": "PT101",
+      "technology_name": "身份鉴别与访问控制",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT102::工业互联网::固件安全增强",
+      "number": "PT102",
+      "technology_name": "固件安全增强",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT103::工业互联网::安全设备虚拟化",
+      "number": "PT103",
+      "technology_name": "安全设备虚拟化",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT104::工业互联网::漏洞修复",
+      "number": "PT104",
+      "technology_name": "漏洞修复",
+      "sector": "工业互联网"
+    },
+    {
+      "internal_key": "PT105::元宇宙::扩展现实(XR)",
+      "number": "PT105",
+      "technology_name": "扩展现实(XR)",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT106::元宇宙::硅基 OLED 显示",
+      "number": "PT106",
+      "technology_name": "硅基 OLED 显示",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT107::元宇宙::Micro LED 显示",
+      "number": "PT107",
+      "technology_name": "Micro LED 显示",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT108::元宇宙::Mini LED 显示",
+      "number": "PT108",
+      "technology_name": "Mini LED 显示",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT109::元宇宙::rob nano LED 显示",
+      "number": "PT109",
+      "technology_name": "rob nano LED 显示",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT110::元宇宙::Q-OLED 显示",
+      "number": "PT110",
+      "technology_name": "Q-OLED 显示",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT111::元宇宙::激光扫描显示",
+      "number": "PT111",
+      "technology_name": "激光扫描显示",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT112::元宇宙::TFT-LCD 显示",
+      "number": "PT112",
+      "technology_name": "TFT-LCD 显示",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT113::元宇宙::Fast-LCD 显示",
+      "number": "PT113",
+      "technology_name": "Fast-LCD 显示",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT114::元宇宙::自由曲面技术",
+      "number": "PT114",
+      "technology_name": "自由曲面技术",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT115::元宇宙::BirdBath",
+      "number": "PT115",
+      "technology_name": "BirdBath",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT116::元宇宙::光波导",
+      "number": "PT116",
+      "technology_name": "光波导",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT117::元宇宙::光纤扫描",
+      "number": "PT117",
+      "technology_name": "光纤扫描",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT118::元宇宙::沉浸交互",
+      "number": "PT118",
+      "technology_name": "沉浸交互",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT119::元宇宙::语音交互",
+      "number": "PT119",
+      "technology_name": "语音交互",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT120::元宇宙::手势交互",
+      "number": "PT120",
+      "technology_name": "手势交互",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT121::元宇宙::体感交互",
+      "number": "PT121",
+      "technology_name": "体感交互",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT122::元宇宙::沉浸声场",
+      "number": "PT122",
+      "technology_name": "沉浸声场",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT123::元宇宙::气味模拟",
+      "number": "PT123",
+      "technology_name": "气味模拟",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT124::元宇宙::视觉沉浸",
+      "number": "PT124",
+      "technology_name": "视觉沉浸",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT125::元宇宙::触觉沉浸",
+      "number": "PT125",
+      "technology_name": "触觉沉浸",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT126::元宇宙::全身动捕",
+      "number": "PT126",
+      "technology_name": "全身动捕",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT127::元宇宙::肌电传感",
+      "number": "PT127",
+      "technology_name": "肌电传感",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT128::元宇宙::全息显示",
+      "number": "PT128",
+      "technology_name": "全息显示",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT129::元宇宙::裸眼 3D 显示",
+      "number": "PT129",
+      "technology_name": "裸眼 3D 显示",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT130::元宇宙::真三维显示",
+      "number": "PT130",
+      "technology_name": "真三维显示",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT131::元宇宙::脑机交互",
+      "number": "PT131",
+      "technology_name": "脑机交互",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT132::元宇宙::数字孪生",
+      "number": "PT132",
+      "technology_name": "数字孪生",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT133::元宇宙::数字线程",
+      "number": "PT133",
+      "technology_name": "数字线程",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT134::元宇宙::动态建模",
+      "number": "PT134",
+      "technology_name": "动态建模",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT135::元宇宙::模型仿真",
+      "number": "PT135",
+      "technology_name": "模型仿真",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT136::元宇宙::3D 建模",
+      "number": "PT136",
+      "technology_name": "3D 建模",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT137::元宇宙::实时渲染",
+      "number": "PT137",
+      "technology_name": "实时渲染",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT138::元宇宙::触觉渲染",
+      "number": "PT138",
+      "technology_name": "触觉渲染",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT139::元宇宙::云渲染",
+      "number": "PT139",
+      "technology_name": "云渲染",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT140::元宇宙::注视点渲染",
+      "number": "PT140",
+      "technology_name": "注视点渲染",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT141::元宇宙::三维图形图像引擎",
+      "number": "PT141",
+      "technology_name": "三维图形图像引擎",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT142::元宇宙::物理引擎",
+      "number": "PT142",
+      "technology_name": "物理引擎",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT143::元宇宙::渲染引擎",
+      "number": "PT143",
+      "technology_name": "渲染引擎",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT144::元宇宙::视频引擎",
+      "number": "PT144",
+      "technology_name": "视频引擎",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT145::元宇宙::动画引擎",
+      "number": "PT145",
+      "technology_name": "动画引擎",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT146::元宇宙::声音引擎",
+      "number": "PT146",
+      "technology_name": "声音引擎",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT147::元宇宙::虚拟人",
+      "number": "PT147",
+      "technology_name": "虚拟人",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT148::元宇宙::空间计算",
+      "number": "PT148",
+      "technology_name": "空间计算",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT149::元宇宙::地理信息系统",
+      "number": "PT149",
+      "technology_name": "地理信息系统",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT150::元宇宙::分布式数字身份(DID)",
+      "number": "PT150",
+      "technology_name": "分布式数字身份(DID)",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT151::元宇宙::机器学习",
+      "number": "PT151",
+      "technology_name": "机器学习",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT152::元宇宙::传统机器学习",
+      "number": "PT152",
+      "technology_name": "传统机器学习",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT153::元宇宙::强化学习",
+      "number": "PT153",
+      "technology_name": "强化学习",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT154::元宇宙::深度学习",
+      "number": "PT154",
+      "technology_name": "深度学习",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT155::元宇宙::知识图谱",
+      "number": "PT155",
+      "technology_name": "知识图谱",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT156::元宇宙::模式识别",
+      "number": "PT156",
+      "technology_name": "模式识别",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT157::元宇宙::群体智能",
+      "number": "PT157",
+      "technology_name": "群体智能",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT158::元宇宙::混合智能",
+      "number": "PT158",
+      "technology_name": "混合智能",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT159::元宇宙::自然语言处理",
+      "number": "PT159",
+      "technology_name": "自然语言处理",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT160::元宇宙::智能语音",
+      "number": "PT160",
+      "technology_name": "智能语音",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT161::元宇宙::语音识别",
+      "number": "PT161",
+      "technology_name": "语音识别",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT162::元宇宙::语音合成",
+      "number": "PT162",
+      "technology_name": "语音合成",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT163::元宇宙::计算机视觉",
+      "number": "PT163",
+      "technology_name": "计算机视觉",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT164::元宇宙::图像识别",
+      "number": "PT164",
+      "technology_name": "图像识别",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT165::元宇宙::图像生成",
+      "number": "PT165",
+      "technology_name": "图像生成",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT166::元宇宙::图像增强",
+      "number": "PT166",
+      "technology_name": "图像增强",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT167::元宇宙::人工智能生成内容 (AIGC)",
+      "number": "PT167",
+      "technology_name": "人工智能生成内容 (AIGC)",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT168::元宇宙::超大规模预训练模型",
+      "number": "PT168",
+      "technology_name": "超大规模预训练模型",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT169::元宇宙::人工反馈强化学习",
+      "number": "PT169",
+      "technology_name": "人工反馈强化学习",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT170::元宇宙::生成式对抗网络",
+      "number": "PT170",
+      "technology_name": "生成式对抗网络",
+      "sector": "元宇宙"
+    },
+    {
+      "internal_key": "PT171::绿色技术::新型照明",
+      "number": "PT171",
+      "technology_name": "新型照明",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT172::绿色技术::智能电网",
+      "number": "PT172",
+      "technology_name": "智能电网",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT173::绿色技术::农业节水技术",
+      "number": "PT173",
+      "technology_name": "农业节水技术",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT174::绿色技术::生活节水技术",
+      "number": "PT174",
+      "technology_name": "生活节水技术",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT175::绿色技术::阀、水路配件",
+      "number": "PT175",
+      "technology_name": "阀、水路配件",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT176::绿色技术::CO2 的捕集利用封存",
+      "number": "PT176",
+      "technology_name": "CO2 的捕集利用封存",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT177::绿色技术::甲烷减排技术",
+      "number": "PT177",
+      "technology_name": "甲烷减排技术",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT178::绿色技术::氧化亚氮减排技术",
+      "number": "PT178",
+      "technology_name": "氧化亚氮减排技术",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT179::绿色技术::含氟气体减排技术",
+      "number": "PT179",
+      "technology_name": "含氟气体减排技术",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT180::绿色技术::固体废弃物回收利用",
+      "number": "PT180",
+      "technology_name": "固体废弃物回收利用",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT181::绿色技术::环境替代材料",
+      "number": "PT181",
+      "technology_name": "环境替代材料",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT182::绿色技术::生物质转化材料",
+      "number": "PT182",
+      "technology_name": "生物质转化材料",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT183::绿色技术::自清洁材料",
+      "number": "PT183",
+      "technology_name": "自清洁材料",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT184::绿色技术::调光、调湿、保温、调温材料",
+      "number": "PT184",
+      "technology_name": "调光、调湿、保温、调温材料",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT185::绿色技术::空气污染检测",
+      "number": "PT185",
+      "technology_name": "空气污染检测",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT186::绿色技术::水污染检测",
+      "number": "PT186",
+      "technology_name": "水污染检测",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT187::绿色技术::大气控制及污染治理",
+      "number": "PT187",
+      "technology_name": "大气控制及污染治理",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT188::绿色技术::交替灌溉技术",
+      "number": "PT188",
+      "technology_name": "交替灌溉技术",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT189::绿色技术::土壤改善",
+      "number": "PT189",
+      "technology_name": "土壤改善",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT190::绿色技术::建筑节能",
+      "number": "PT190",
+      "technology_name": "建筑节能",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT191::绿色技术::碳排放交易",
+      "number": "PT191",
+      "technology_name": "碳排放交易",
+      "sector": "绿色技术"
+    },
+    {
+      "internal_key": "PT192::绿色技术::静态结构设计",
+      "number": "PT192",
+      "technology_name": "静态结构设计",
+      "sector": "绿色技术"
+    }
+  ],
+  "frontier_technologies": [
+    {
+      "internal_key": "Q001::数智化::跨域异构无人系统智能控制理论与方法",
+      "number": "Q001",
+      "technology_name": "跨域异构无人系统智能控制理论与方法",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q002::数智化::通感算智控一体化网络系统理论与技术",
+      "number": "Q002",
+      "technology_name": "通感算智控一体化网络系统理论与技术",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q003::数智化::多智能体构建及协同技术",
+      "number": "Q003",
+      "technology_name": "多智能体构建及协同技术",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q004::数智化::智能地空协同的低空交通与物流",
+      "number": "Q004",
+      "technology_name": "智能地空协同的低空交通与物流",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q005::数智化::低碳算力服务系统分布式优化",
+      "number": "Q005",
+      "technology_name": "低碳算力服务系统分布式优化",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q006::数智化::地缘政治风险下的供应链重构",
+      "number": "Q006",
+      "technology_name": "地缘政治风险下的供应链重构",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q007::数智化::基于多模态大模型的人机协作智能制造",
+      "number": "Q007",
+      "technology_name": "基于多模态大模型的人机协作智能制造",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q008::数智化::大数据生态系统与开放共享机制",
+      "number": "Q008",
+      "technology_name": "大数据生态系统与开放共享机制",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q009::数智化::城市存量空间更新管理与决策",
+      "number": "Q009",
+      "technology_name": "城市存量空间更新管理与决策",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q010::数智化::人工智能驱动的虚拟电厂",
+      "number": "Q010",
+      "technology_name": "人工智能驱动的虚拟电厂",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q011::数智化::智能地下成像与储层建模一体化技术",
+      "number": "Q011",
+      "technology_name": "智能地下成像与储层建模一体化技术",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q012::数智化::深地深海地质结构三维重构与参数智能反演",
+      "number": "Q012",
+      "technology_name": "深地深海地质结构三维重构与参数智能反演",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q013::数智化::建筑物理性能数智化预测与后评估方法",
+      "number": "Q013",
+      "technology_name": "建筑物理性能数智化预测与后评估方法",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q014::数智化::人工智能辅助水泥基材料性能调控",
+      "number": "Q014",
+      "technology_name": "人工智能辅助水泥基材料性能调控",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q015::数智化::混凝土结构性能智能检测与监测",
+      "number": "Q015",
+      "technology_name": "混凝土结构性能智能检测与监测",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q016::数智化::城市雨/污水系统的数字重构理论与方法",
+      "number": "Q016",
+      "technology_name": "城市雨/污水系统的数字重构理论与方法",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q017::数智化::社区建成环境多模态感知和健康宜居优化方法",
+      "number": "Q017",
+      "technology_name": "社区建成环境多模态感知和健康宜居优化方法",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q018::数智化::数据驱动的工程结构建模与计算",
+      "number": "Q018",
+      "technology_name": "数据驱动的工程结构建模与计算",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q019::数智化::中医数字化表征与AI辅助中医诊疗技术",
+      "number": "Q019",
+      "technology_name": "中医数字化表征与AI辅助中医诊疗技术",
+      "sector": "数智化"
+    },
+    {
+      "internal_key": "Q020::绿碳化::土壤和地下水新污染物全生命周期环境效应与碳足迹",
+      "number": "Q020",
+      "technology_name": "土壤和地下水新污染物全生命周期环境效应与碳足迹",
+      "sector": "绿碳化"
+    },
+    {
+      "internal_key": "Q021::绿碳化::固体废物高值资源循环利用与新旧污染物协同治理",
+      "number": "Q021",
+      "technology_name": "固体废物高值资源循环利用与新旧污染物协同治理",
+      "sector": "绿碳化"
+    },
+    {
+      "internal_key": "Q022::绿碳化::气候变化背景下环境暴露相关健康影响评估与预测",
+      "number": "Q022",
+      "technology_name": "气候变化背景下环境暴露相关健康影响评估与预测",
+      "sector": "绿碳化"
+    },
+    {
+      "internal_key": "Q023::绿碳化::环境暴露与深度表型",
+      "number": "Q023",
+      "technology_name": "环境暴露与深度表型",
+      "sector": "绿碳化"
+    },
+    {
+      "internal_key": "Q024::绿碳化::高性能纳米纤维素基多功能复合材料",
+      "number": "Q024",
+      "technology_name": "高性能纳米纤维素基多功能复合材料",
+      "sector": "绿碳化"
+    },
+    {
+      "internal_key": "Q025::绿碳化::超临界压缩空气储能技术研究",
+      "number": "Q025",
+      "technology_name": "超临界压缩空气储能技术研究",
+      "sector": "绿碳化"
+    },
+    {
+      "internal_key": "Q026::绿碳化::低成本水系电池关键材料研究",
+      "number": "Q026",
+      "technology_name": "低成本水系电池关键材料研究",
+      "sector": "绿碳化"
+    },
+    {
+      "internal_key": "Q027::绿碳化::气候演变对道路/轨道/机场工程安全的影响机理",
+      "number": "Q027",
+      "technology_name": "气候演变对道路/轨道/机场工程安全的影响机理",
+      "sector": "绿碳化"
+    },
+    {
+      "internal_key": "Q028::绿碳化::沙戈荒能源大基地风光-火-储多能互融工程技术",
+      "number": "Q028",
+      "technology_name": "沙戈荒能源大基地风光-火-储多能互融工程技术",
+      "sector": "绿碳化"
+    },
+    {
+      "internal_key": "Q029::工业化::月表资源原位利用",
+      "number": "Q029",
+      "technology_name": "月表资源原位利用",
+      "sector": "工业化"
+    },
+    {
+      "internal_key": "Q030::工业化::新型材料限域空间物质传输与固化研究",
+      "number": "Q030",
+      "technology_name": "新型材料限域空间物质传输与固化研究",
+      "sector": "工业化"
+    },
+    {
+      "internal_key": "Q031::工业化::人形机器人用超弹性多感知柔性材料",
+      "number": "Q031",
+      "technology_name": "人形机器人用超弹性多感知柔性材料",
+      "sector": "工业化"
+    },
+    {
+      "internal_key": "Q032::工业化::仿生电子皮肤与智能触觉感知系统构建",
+      "number": "Q032",
+      "technology_name": "仿生电子皮肤与智能触觉感知系统构建",
+      "sector": "工业化"
+    },
+    {
+      "internal_key": "Q033::工业化::地外建造系统工程管理",
+      "number": "Q033",
+      "technology_name": "地外建造系统工程管理",
+      "sector": "工业化"
+    },
+    {
+      "internal_key": "Q034::工业化::电磁波吸收材料与多尺度结构设计",
+      "number": "Q034",
+      "technology_name": "电磁波吸收材料与多尺度结构设计",
+      "sector": "工业化"
+    },
+    {
+      "internal_key": "Q035::工业化::机械超材料设计方法",
+      "number": "Q035",
+      "technology_name": "机械超材料设计方法",
+      "sector": "工业化"
+    },
+    {
+      "internal_key": "Q036::工业化::基于视觉的触觉传感器",
+      "number": "Q036",
+      "technology_name": "基于视觉的触觉传感器",
+      "sector": "工业化"
+    },
+    {
+      "internal_key": "Q037::工业化::多声源定位方法",
+      "number": "Q037",
+      "technology_name": "多声源定位方法",
+      "sector": "工业化"
+    }
+  ]
+}
