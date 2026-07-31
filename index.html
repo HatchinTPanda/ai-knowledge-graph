@@ -84,6 +84,19 @@
           <h3>3. AI深度分析</h3>
           <button id="deepAnalysisButton" class="primary strong-action" type="button">启动深度解读</button>
           <p class="analysis-note">对解析成功的任务书调用AI分析</p>
+          <div class="parse-status-card" aria-label="AI分析状态">
+            <div class="parse-status-head">
+              <span>AI分析 <b id="aiStatusLabel">等待文件</b></span>
+              <span id="aiProgressText">已完成 0/0</span>
+            </div>
+            <div class="parse-metrics">
+              <span>待分析 <b id="aiPendingCount">0</b></span>
+              <span>分析中 <b id="aiAnalyzingCount">0</b></span>
+              <span>成功 <b id="aiSuccessCount">0</b></span>
+              <span>无产品 <b id="aiNoProductCount">0</b></span>
+              <span>失败 <b id="aiFailureCount">0</b></span>
+            </div>
+          </div>
           <p id="taskMessage" class="task-message" role="status" aria-live="polite">等待添加Word任务书。</p>
         </div>
 
@@ -194,7 +207,7 @@
       <div class="modal-header">
         <div>
           <h2>文件解析状态</h2>
-          <p>仅显示处理状态和四个目标字段是否识别。</p>
+          <p>显示Word解析状态、四个目标字段及AI分析状态。</p>
         </div>
         <button class="icon-button" type="button" data-close-dialog="parseStatusDialog" aria-label="关闭文件解析状态">×</button>
       </div>

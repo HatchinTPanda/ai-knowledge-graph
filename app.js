@@ -2,6 +2,7 @@
 
 const MAX_FILES = 50;
 const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
+const AI_CONCURRENCY_LIMIT = 2;
 const DOCUMENT_PARSE_URL = "http://127.0.0.1:5000/api/documents/parse";
 const AI_READ_VIEW_URL = "./data/terminology/ai_read_view_v0_3.json";
 const SAMPLE_DATA_URL = "./data.json";
@@ -34,6 +35,7 @@ const state = {
   files: [],
   apiStatus: "未连接",
   isParsing: false,
+  isAnalyzing: false,
   graphStatus: "等待生成",
   mode: "empty",
   directFileMode: window.location.protocol === "file:",
@@ -76,6 +78,13 @@ function initializeApp() {
     parsePendingCount: document.getElementById("parsePendingCount"),
     parseSuccessCount: document.getElementById("parseSuccessCount"),
     parseFailureCount: document.getElementById("parseFailureCount"),
+    aiStatusLabel: document.getElementById("aiStatusLabel"),
+    aiProgressText: document.getElementById("aiProgressText"),
+    aiPendingCount: document.getElementById("aiPendingCount"),
+    aiAnalyzingCount: document.getElementById("aiAnalyzingCount"),
+    aiSuccessCount: document.getElementById("aiSuccessCount"),
+    aiNoProductCount: document.getElementById("aiNoProductCount"),
+    aiFailureCount: document.getElementById("aiFailureCount"),
     parseDrawerTotal: document.getElementById("parseDrawerTotal"),
     parseDrawerPending: document.getElementById("parseDrawerPending"),
     parseDrawerSuccess: document.getElementById("parseDrawerSuccess"),
@@ -150,9 +159,9 @@ function initializeApp() {
 }
 
 function handleFileSelection(event) {
-  if (state.isParsing) {
+  if (state.isParsing || state.isAnalyzing) {
     event.target.value = "";
-    setTaskMessage("文件正在解析，请等待当前请求完成。", "warning");
+    setTaskMessage(state.isParsing ? "文件正在解析，请等待当前请求完成。" : "AI分析任务正在进行，请等待当前批次完成。", "warning");
     return;
   }
 
@@ -190,7 +199,8 @@ function handleFileSelection(event) {
         technicalRoute: false
       },
       parseMessage: "等待开始解析",
-      parseResult: null
+      parseResult: null,
+      ...createInitialAiState()
     });
     added += 1;
   });
@@ -235,7 +245,7 @@ function renderFileList() {
     removeButton.type = "button";
     removeButton.className = "remove-button";
     removeButton.textContent = "删除";
-    removeButton.disabled = state.isParsing;
+    removeButton.disabled = state.isParsing || state.isAnalyzing;
     removeButton.addEventListener("click", () => removeFile(item.id));
 
     info.append(name, metadata);
@@ -246,8 +256,8 @@ function renderFileList() {
 }
 
 function removeFile(fileId) {
-  if (state.isParsing) {
-    setTaskMessage("文件正在解析，暂时不能删除。", "warning");
+  if (state.isParsing || state.isAnalyzing) {
+    setTaskMessage(state.isParsing ? "文件正在解析，暂时不能删除。" : "AI分析任务正在进行，暂时不能删除。", "warning");
     return;
   }
   state.files = state.files.filter(item => item.id !== fileId);
@@ -257,8 +267,8 @@ function removeFile(fileId) {
 }
 
 function clearAllFiles() {
-  if (state.isParsing) {
-    setTaskMessage("文件正在解析，暂时不能清空。", "warning");
+  if (state.isParsing || state.isAnalyzing) {
+    setTaskMessage(state.isParsing ? "文件正在解析，暂时不能清空。" : "AI分析任务正在进行，暂时不能清空。", "warning");
     return;
   }
   state.files = [];
@@ -281,6 +291,7 @@ function openParseStatus() {
 function updateTaskStatus() {
   const fileCount = state.files.length;
   const parseStats = getParseStats();
+  const aiStats = getAiStats();
   dom.selectedFileCount.textContent = fileCount;
   dom.pendingFileCount.textContent = parseStats.pending;
   dom.apiStatus.textContent = state.apiStatus;
@@ -288,15 +299,26 @@ function updateTaskStatus() {
   dom.fileSummaryTitle.textContent = `已添加 ${fileCount} 份任务书`;
   dom.fileSummaryDetail.textContent = state.isParsing
     ? "文件正在发送至本地解析服务"
-    : fileCount ? "文件已就绪，可开始解析" : "文件仅暂存在浏览器内存中";
+    : state.isAnalyzing
+      ? "AI分析任务正在进行"
+      : fileCount ? "文件已就绪，可开始解析" : "文件仅暂存在浏览器内存中";
   dom.parseStatusLabel.textContent = getParseStatusLabel(fileCount, parseStats);
   dom.parsePendingCount.textContent = parseStats.pending;
   dom.parseSuccessCount.textContent = parseStats.success;
   dom.parseFailureCount.textContent = parseStats.failed;
-  dom.startParsingButton.disabled = state.isParsing;
-  dom.addWordButton.disabled = state.isParsing;
-  dom.clearFilesButton.disabled = state.isParsing;
-  dom.clearTaskButton.disabled = state.isParsing;
+  dom.aiStatusLabel.textContent = getAiStatusLabel(fileCount, aiStats);
+  dom.aiProgressText.textContent = `已完成 ${aiStats.completed}/${aiStats.total}`;
+  dom.aiPendingCount.textContent = aiStats.pending;
+  dom.aiAnalyzingCount.textContent = aiStats.analyzing;
+  dom.aiSuccessCount.textContent = aiStats.success;
+  dom.aiNoProductCount.textContent = aiStats.noProduct;
+  dom.aiFailureCount.textContent = aiStats.failed;
+  const taskLocked = state.isParsing || state.isAnalyzing;
+  dom.startParsingButton.disabled = taskLocked;
+  dom.deepAnalysisButton.disabled = taskLocked;
+  dom.addWordButton.disabled = taskLocked;
+  dom.clearFilesButton.disabled = taskLocked;
+  dom.clearTaskButton.disabled = taskLocked;
 
   const parseDialog = document.getElementById("parseStatusDialog");
   if (parseDialog.open) renderParseStatus();
@@ -316,6 +338,35 @@ function getParseStats() {
     else stats.pending += 1;
     return stats;
   }, { total: state.files.length, pending: 0, success: 0, failed: 0 });
+}
+
+function getAiStats() {
+  const stats = state.files.reduce((current, item) => {
+    if (item.aiStatus === "analyzing") current.analyzing += 1;
+    else if (item.aiStatus === "success") current.success += 1;
+    else if (item.aiStatus === "no_product") current.noProduct += 1;
+    else if (item.aiStatus === "failed") current.failed += 1;
+    else current.pending += 1;
+    return current;
+  }, {
+    total: state.files.length,
+    pending: 0,
+    analyzing: 0,
+    success: 0,
+    noProduct: 0,
+    failed: 0,
+    completed: 0
+  });
+  stats.completed = stats.success + stats.noProduct + stats.failed;
+  return stats;
+}
+
+function getAiStatusLabel(fileCount, stats) {
+  if (!fileCount) return "等待文件";
+  if (state.isAnalyzing || stats.analyzing) return "分析中";
+  if (!state.files.some(item => item.parseStatus === "success")) return "等待解析";
+  if (stats.pending) return "等待分析";
+  return "分析完成";
 }
 
 function renderParseStatus() {
@@ -378,11 +429,25 @@ function renderParseStatus() {
 
     const message = document.createElement("p");
     message.textContent = `提示：${item.parseMessage}`;
-    card.append(header, fields, message);
+    const aiStatus = document.createElement("p");
+    aiStatus.textContent = `AI分析：${formatAiStatus(item)}`;
+    card.append(header, fields, message, aiStatus);
     fragment.appendChild(card);
   });
 
   dom.parseStatusList.appendChild(fragment);
+}
+
+function formatAiStatus(item) {
+  const labels = {
+    pending: item.parseStatus === "success" ? "等待深度分析" : "等待Word解析完成",
+    analyzing: "正在分析",
+    success: "分析成功",
+    no_product: "未识别核心产品",
+    failed: "分析失败"
+  };
+  const label = labels[item.aiStatus] || "等待深度分析";
+  return item.aiMessage ? `${label}（${item.aiMessage}）` : label;
 }
 
 function formatParsedField(item, fieldKey) {
@@ -518,6 +583,10 @@ function renderSectorLibrary({ entries, allEntries, sectorOrder, matchElement, l
 }
 
 async function startDocumentParsing() {
+  if (state.isAnalyzing) {
+    setTaskMessage("AI分析任务正在进行，请等待当前批次完成。", "warning");
+    return;
+  }
   if (state.isParsing) {
     setTaskMessage("当前文件正在解析，请勿重复提交。", "warning");
     return;
@@ -544,6 +613,7 @@ async function startDocumentParsing() {
     item.parsedFields = emptyParsedFields();
     item.parseMessage = "正在通过本地Python服务解析";
     item.parseResult = null;
+    resetFileAiState(item, "等待Word解析完成");
   });
   renderFileList();
   updateTaskStatus();
@@ -591,6 +661,7 @@ function applyDocumentResult(item, document) {
   if (!document) {
     item.parseStatus = "failed";
     item.parseMessage = "解析服务未返回该文件的结果。";
+    resetFileAiState(item, "等待Word解析成功");
     return;
   }
 
@@ -599,6 +670,7 @@ function applyDocumentResult(item, document) {
   if (item.parseStatus === "failed") {
     item.parsedFields = emptyParsedFields();
     item.parseMessage = document.error || "文件解析失败。";
+    resetFileAiState(item, "等待Word解析成功");
     return;
   }
 
@@ -611,6 +683,7 @@ function applyDocumentResult(item, document) {
   };
   const recognizedCount = Object.values(item.parsedFields).filter(Boolean).length;
   item.parseMessage = `提取${document.paragraph_count || 0}个普通段落，识别${recognizedCount}/4个目标字段`;
+  resetFileAiState(item, "AI分析服务尚未接入");
 }
 
 function emptyParsedFields() {
@@ -622,6 +695,24 @@ function emptyParsedFields() {
   };
 }
 
+function createInitialAiState() {
+  return {
+    aiStatus: "pending",
+    aiMessage: "等待Word解析完成",
+    aiResult: null
+  };
+}
+
+function resetFileAiState(item, message = "等待AI分析") {
+  item.aiStatus = "pending";
+  item.aiMessage = message;
+  item.aiResult = null;
+}
+
+function getPendingAnalysisFiles() {
+  return state.files.filter(item => item.parseStatus === "success" && item.aiStatus === "pending");
+}
+
 async function readJsonResponse(response) {
   try {
     return await response.json();
@@ -631,17 +722,25 @@ async function readJsonResponse(response) {
 }
 
 function startDeepAnalysis() {
+  if (state.isAnalyzing) {
+    setTaskMessage("当前已有AI分析任务正在进行，请等待本批次完成。", "warning");
+    return;
+  }
   if (!state.files.length) {
     setTaskMessage("请先添加Word任务书。", "warning");
     return;
   }
 
-  const parsedCount = state.files.filter(item => item.parseStatus === "success").length;
-  if (!parsedCount) {
+  const pendingFiles = getPendingAnalysisFiles();
+  if (!state.files.some(item => item.parseStatus === "success")) {
     setTaskMessage("请先点击“开始解析”并完成Word解析。", "warning");
     return;
   }
-  setTaskMessage(`已准备${parsedCount}份解析成功的任务书，AI深度分析服务尚未接入。`, "warning");
+  if (!pendingFiles.length) {
+    setTaskMessage("当前没有新的待分析任务书，已完成或正在处理的文件不会重复提交。", "warning");
+    return;
+  }
+  setTaskMessage(`已准备${pendingFiles.length}份待分析任务书；后续将按并发${AI_CONCURRENCY_LIMIT}逐份处理，AI服务尚未接入。`, "warning");
 }
 
 async function showExampleGraph() {
@@ -669,8 +768,8 @@ async function showExampleGraph() {
 }
 
 function clearCurrentTask() {
-  if (state.isParsing) {
-    setTaskMessage("文件正在解析，暂时不能清空当前任务。", "warning");
+  if (state.isParsing || state.isAnalyzing) {
+    setTaskMessage(state.isParsing ? "文件正在解析，暂时不能清空当前任务。" : "AI分析任务正在进行，暂时不能清空当前任务。", "warning");
     return;
   }
   if (!window.confirm("确认清空当前任务吗？已选文件和当前图谱状态将被清除。")) return;
