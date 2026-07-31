@@ -1,4 +1,6 @@
 Flask
 flask-cors
+openai
 pdfplumber
+pydantic
 python-docx

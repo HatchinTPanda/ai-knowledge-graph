@@ -22,8 +22,8 @@
     </div>
 
     <div class="version-block">
-      <span class="version-badge">V0.5A Word解析</span>
-      <span class="api-badge">AI API：未接入</span>
+      <span class="version-badge">V0.5B 受控AI分析</span>
+      <span id="aiApiBadge" class="api-badge">AI API：未检查</span>
     </div>
   </header>
 
@@ -92,11 +92,12 @@
             <div class="parse-metrics">
               <span>待分析 <b id="aiPendingCount">0</b></span>
               <span>分析中 <b id="aiAnalyzingCount">0</b></span>
-              <span>成功 <b id="aiSuccessCount">0</b></span>
-              <span>无产品 <b id="aiNoProductCount">0</b></span>
+              <span>可用/部分 <b id="aiSuccessCount">0</b></span>
+              <span>不入图 <b id="aiNoProductCount">0</b></span>
               <span>失败 <b id="aiFailureCount">0</b></span>
             </div>
           </div>
+          <button id="exportAiResultsButton" class="secondary" type="button" disabled>导出AI结果JSON</button>
           <p id="taskMessage" class="task-message" role="status" aria-live="polite">等待添加Word任务书。</p>
         </div>
 
@@ -219,6 +220,23 @@
         <span>解析失败 <b id="parseDrawerFailure">0</b></span>
       </div>
 
+      <section id="aiPerformanceSummary" class="ai-performance-summary" hidden>
+        <div class="ai-performance-heading">
+          <strong>AI性能监测</strong>
+          <span>统计当前浏览器会话中已返回性能数据的任务书</span>
+        </div>
+        <div class="ai-performance-summary-grid">
+          <span>已监测文件 <b id="aiPerfDocumentCount">0</b></span>
+          <span>平均总耗时 <b id="aiPerfAverageTotal">—</b></span>
+          <span>API调用 <b id="aiPerfAttemptCount">0</b></span>
+          <span>发生重试 <b id="aiPerfRetryCount">0</b></span>
+          <span>输入Token <b id="aiPerfPromptTokens">—</b></span>
+          <span>输出Token <b id="aiPerfCompletionTokens">—</b></span>
+          <span>缓存命中 <b id="aiPerfCacheHitTokens">—</b></span>
+          <span>缓存未命中 <b id="aiPerfCacheMissTokens">—</b></span>
+        </div>
+      </section>
+
       <div id="parseStatusList" class="parse-status-list"></div>
 
       <div class="modal-footer">
@@ -231,7 +249,7 @@
     <div class="modal-shell field-detail-shell">
       <div class="modal-header">
         <div>
-          <h2>解析字段详情</h2>
+          <h2 id="fieldDetailTitle">解析字段详情</h2>
           <p id="fieldDetailFileName">—</p>
         </div>
         <button class="icon-button" type="button" data-close-dialog="fieldDetailDialog" aria-label="关闭解析字段详情">×</button>

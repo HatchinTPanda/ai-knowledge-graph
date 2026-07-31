@@ -4,6 +4,9 @@ const MAX_FILES = 50;
 const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
 const AI_CONCURRENCY_LIMIT = 2;
 const DOCUMENT_PARSE_URL = "http://127.0.0.1:5000/api/documents/parse";
+const AI_HEALTH_URL = "http://127.0.0.1:5000/api/ai/health";
+const DOCUMENT_ANALYZE_URL = "http://127.0.0.1:5000/api/documents/analyze";
+const AI_EXPORT_FILE_NAME = "ai_analysis_results_v0_5.json";
 const AI_READ_VIEW_URL = "./data/terminology/ai_read_view_v0_3.json";
 const SAMPLE_DATA_URL = "./data.json";
 
@@ -34,6 +37,7 @@ const GRAPH_VIEW_CONFIG = {
 const state = {
   files: [],
   apiStatus: "未连接",
+  aiServiceStatus: "未检查",
   isParsing: false,
   isAnalyzing: false,
   graphStatus: "等待生成",
@@ -61,6 +65,7 @@ function initializeApp() {
     fileManagerButton: document.getElementById("fileManagerButton"),
     startParsingButton: document.getElementById("startParsingButton"),
     deepAnalysisButton: document.getElementById("deepAnalysisButton"),
+    exportAiResultsButton: document.getElementById("exportAiResultsButton"),
     parseStatusButton: document.getElementById("parseStatusButton"),
     clearTaskButton: document.getElementById("clearTaskButton"),
     clearFilesButton: document.getElementById("clearFilesButton"),
@@ -85,12 +90,23 @@ function initializeApp() {
     aiSuccessCount: document.getElementById("aiSuccessCount"),
     aiNoProductCount: document.getElementById("aiNoProductCount"),
     aiFailureCount: document.getElementById("aiFailureCount"),
+    aiApiBadge: document.getElementById("aiApiBadge"),
     parseDrawerTotal: document.getElementById("parseDrawerTotal"),
     parseDrawerPending: document.getElementById("parseDrawerPending"),
     parseDrawerSuccess: document.getElementById("parseDrawerSuccess"),
     parseDrawerFailure: document.getElementById("parseDrawerFailure"),
+    aiPerformanceSummary: document.getElementById("aiPerformanceSummary"),
+    aiPerfDocumentCount: document.getElementById("aiPerfDocumentCount"),
+    aiPerfAverageTotal: document.getElementById("aiPerfAverageTotal"),
+    aiPerfAttemptCount: document.getElementById("aiPerfAttemptCount"),
+    aiPerfRetryCount: document.getElementById("aiPerfRetryCount"),
+    aiPerfPromptTokens: document.getElementById("aiPerfPromptTokens"),
+    aiPerfCompletionTokens: document.getElementById("aiPerfCompletionTokens"),
+    aiPerfCacheHitTokens: document.getElementById("aiPerfCacheHitTokens"),
+    aiPerfCacheMissTokens: document.getElementById("aiPerfCacheMissTokens"),
     parseStatusList: document.getElementById("parseStatusList"),
     fieldDetailFileName: document.getElementById("fieldDetailFileName"),
+    fieldDetailTitle: document.getElementById("fieldDetailTitle"),
     fieldDetailName: document.getElementById("fieldDetailName"),
     fieldDetailContent: document.getElementById("fieldDetailContent"),
     apiStatus: document.getElementById("apiStatus"),
@@ -125,6 +141,7 @@ function initializeApp() {
   dom.startParsingButton.addEventListener("click", startDocumentParsing);
   dom.parseStatusButton.addEventListener("click", openParseStatus);
   dom.deepAnalysisButton.addEventListener("click", startDeepAnalysis);
+  dom.exportAiResultsButton.addEventListener("click", exportAiResults);
   dom.clearTaskButton.addEventListener("click", clearCurrentTask);
   dom.clearFilesButton.addEventListener("click", clearAllFiles);
   dom.sampleGraphButton.addEventListener("click", showExampleGraph);
@@ -295,6 +312,7 @@ function updateTaskStatus() {
   dom.selectedFileCount.textContent = fileCount;
   dom.pendingFileCount.textContent = parseStats.pending;
   dom.apiStatus.textContent = state.apiStatus;
+  dom.aiApiBadge.textContent = `AI API：${state.aiServiceStatus}`;
   dom.graphStatus.textContent = state.graphStatus;
   dom.fileSummaryTitle.textContent = `已添加 ${fileCount} 份任务书`;
   dom.fileSummaryDetail.textContent = state.isParsing
@@ -310,8 +328,8 @@ function updateTaskStatus() {
   dom.aiProgressText.textContent = `已完成 ${aiStats.completed}/${aiStats.total}`;
   dom.aiPendingCount.textContent = aiStats.pending;
   dom.aiAnalyzingCount.textContent = aiStats.analyzing;
-  dom.aiSuccessCount.textContent = aiStats.success;
-  dom.aiNoProductCount.textContent = aiStats.noProduct;
+  dom.aiSuccessCount.textContent = aiStats.success + aiStats.partial;
+  dom.aiNoProductCount.textContent = aiStats.noProduct + aiStats.coreReview;
   dom.aiFailureCount.textContent = aiStats.failed;
   const taskLocked = state.isParsing || state.isAnalyzing;
   dom.startParsingButton.disabled = taskLocked;
@@ -319,6 +337,9 @@ function updateTaskStatus() {
   dom.addWordButton.disabled = taskLocked;
   dom.clearFilesButton.disabled = taskLocked;
   dom.clearTaskButton.disabled = taskLocked;
+  dom.exportAiResultsButton.disabled = taskLocked || !state.files.some(item =>
+    ["success", "partial_success", "no_product", "core_product_review", "failed"].includes(item.aiStatus)
+  );
 
   const parseDialog = document.getElementById("parseStatusDialog");
   if (parseDialog.open) renderParseStatus();
@@ -344,7 +365,9 @@ function getAiStats() {
   const stats = state.files.reduce((current, item) => {
     if (item.aiStatus === "analyzing") current.analyzing += 1;
     else if (item.aiStatus === "success") current.success += 1;
+    else if (item.aiStatus === "partial_success") current.partial += 1;
     else if (item.aiStatus === "no_product") current.noProduct += 1;
+    else if (item.aiStatus === "core_product_review") current.coreReview += 1;
     else if (item.aiStatus === "failed") current.failed += 1;
     else current.pending += 1;
     return current;
@@ -353,11 +376,13 @@ function getAiStats() {
     pending: 0,
     analyzing: 0,
     success: 0,
+    partial: 0,
     noProduct: 0,
+    coreReview: 0,
     failed: 0,
     completed: 0
   });
-  stats.completed = stats.success + stats.noProduct + stats.failed;
+  stats.completed = stats.success + stats.partial + stats.noProduct + stats.coreReview + stats.failed;
   return stats;
 }
 
@@ -375,6 +400,7 @@ function renderParseStatus() {
   dom.parseDrawerPending.textContent = stats.pending;
   dom.parseDrawerSuccess.textContent = stats.success;
   dom.parseDrawerFailure.textContent = stats.failed;
+  renderAiPerformanceSummary();
   dom.parseStatusList.replaceChildren();
 
   if (!state.files.length) {
@@ -429,13 +455,87 @@ function renderParseStatus() {
 
     const message = document.createElement("p");
     message.textContent = `提示：${item.parseMessage}`;
-    const aiStatus = document.createElement("p");
+    const aiRow = document.createElement("div");
+    aiRow.className = "parsed-field-row";
+    const aiStatus = document.createElement("span");
     aiStatus.textContent = `AI分析：${formatAiStatus(item)}`;
-    card.append(header, fields, message, aiStatus);
+    aiRow.appendChild(aiStatus);
+    if (item.aiResult) {
+      const aiDetailButton = document.createElement("button");
+      aiDetailButton.type = "button";
+      aiDetailButton.className = "field-detail-button";
+      aiDetailButton.textContent = "查看AI结果";
+      aiDetailButton.addEventListener("click", () => openAiResultDetail(item));
+      aiRow.appendChild(aiDetailButton);
+    }
+    card.append(header, fields, message, aiRow);
+    const performance = getAiPerformance(item);
+    if (performance) card.appendChild(createAiPerformanceCard(performance));
     fragment.appendChild(card);
   });
 
   dom.parseStatusList.appendChild(fragment);
+}
+
+function renderAiPerformanceSummary() {
+  const records = state.files.map(getAiPerformance).filter(Boolean);
+  dom.aiPerformanceSummary.hidden = !records.length;
+  if (!records.length) return;
+
+  const totalElapsed = records.reduce((sum, item) => sum + (Number(item.total_elapsed_ms) || 0), 0);
+  dom.aiPerfDocumentCount.textContent = records.length;
+  dom.aiPerfAverageTotal.textContent = formatDurationMs(totalElapsed / records.length);
+  dom.aiPerfAttemptCount.textContent = records.reduce((sum, item) => sum + (Number(item.attempt_count) || 0), 0);
+  dom.aiPerfRetryCount.textContent = records.filter(item => item.retried).length;
+  dom.aiPerfPromptTokens.textContent = formatAggregateToken(records, "prompt_tokens");
+  dom.aiPerfCompletionTokens.textContent = formatAggregateToken(records, "completion_tokens");
+  dom.aiPerfCacheHitTokens.textContent = formatAggregateToken(records, "cache_hit_tokens");
+  dom.aiPerfCacheMissTokens.textContent = formatAggregateToken(records, "cache_miss_tokens");
+}
+
+function createAiPerformanceCard(performance) {
+  const container = document.createElement("div");
+  container.className = "ai-performance-card";
+  const tokenUsage = performance.token_usage || {};
+  const timing = document.createElement("p");
+  timing.textContent = [
+    `总耗时 ${formatDurationMs(performance.total_elapsed_ms)}`,
+    `API ${formatDurationMs(performance.api_elapsed_ms)}`,
+    `本地校验 ${formatDurationMs(performance.validation_elapsed_ms)}`,
+    `实际调用 ${performance.attempt_count || 0}次`,
+    `重试 ${performance.retried ? "是" : "否"}`
+  ].join(" ｜ ");
+  const tokens = document.createElement("p");
+  tokens.textContent = [
+    `输入Token ${formatTokenValue(tokenUsage.prompt_tokens)}`,
+    `输出Token ${formatTokenValue(tokenUsage.completion_tokens)}`,
+    `缓存命中 ${formatTokenValue(tokenUsage.cache_hit_tokens)}`,
+    `缓存未命中 ${formatTokenValue(tokenUsage.cache_miss_tokens)}`
+  ].join(" ｜ ");
+  container.append(timing, tokens);
+  return container;
+}
+
+function getAiPerformance(item) {
+  return item.aiPerformance || item.aiResult?.performance || null;
+}
+
+function formatDurationMs(value) {
+  const milliseconds = Number(value);
+  if (!Number.isFinite(milliseconds)) return "—";
+  if (milliseconds >= 1000) return `${(milliseconds / 1000).toFixed(2)}秒`;
+  return `${milliseconds.toFixed(2)}毫秒`;
+}
+
+function formatTokenValue(value) {
+  return Number.isInteger(value) ? value.toLocaleString("zh-CN") : "未返回";
+}
+
+function formatAggregateToken(records, fieldName) {
+  const values = records
+    .map(item => item.token_usage?.[fieldName])
+    .filter(Number.isInteger);
+  return values.length ? values.reduce((sum, value) => sum + value, 0).toLocaleString("zh-CN") : "未返回";
 }
 
 function formatAiStatus(item) {
@@ -443,7 +543,9 @@ function formatAiStatus(item) {
     pending: item.parseStatus === "success" ? "等待深度分析" : "等待Word解析完成",
     analyzing: "正在分析",
     success: "分析成功",
+    partial_success: "部分通过",
     no_product: "未识别核心产品",
+    core_product_review: "核心产品待复核",
     failed: "分析失败"
   };
   const label = labels[item.aiStatus] || "等待深度分析";
@@ -467,10 +569,141 @@ function canShowFieldDetail(item, fieldKey, contentKey) {
 function openFieldDetail(item, fieldLabel, contentKey) {
   const content = item.parseResult?.content?.[contentKey]?.trim();
   if (!content) return;
+  dom.fieldDetailTitle.textContent = "解析字段详情";
   dom.fieldDetailFileName.textContent = item.file.name;
   dom.fieldDetailName.textContent = fieldLabel;
   dom.fieldDetailContent.textContent = content;
   openDialog("fieldDetailDialog");
+}
+
+function openAiResultDetail(item) {
+  if (!item.aiResult) return;
+  dom.fieldDetailTitle.textContent = "AI分析结果";
+  dom.fieldDetailFileName.textContent = item.file.name;
+  const detailNames = {
+    no_product: "未识别核心产品",
+    core_product_review: "核心产品待复核",
+    partial_success: "受控AI分析结果（部分通过）"
+  };
+  dom.fieldDetailName.textContent = detailNames[item.aiStatus] || "受控AI分析结果";
+  dom.fieldDetailContent.textContent = formatAiAnalysisResult(item);
+  openDialog("fieldDetailDialog");
+}
+
+function formatAiAnalysisResult(item) {
+  const payload = item.aiResult || {};
+  const analysis = payload.analysis || {};
+  const lines = [
+    `来源任务书：${item.file.name}`,
+    `分析状态：${formatAiResultStatus(item.aiStatus)}`,
+    `模型：${payload.model || "—"}`,
+    `术语库版本：${analysis.terminology_version || "—"}`,
+    ""
+  ];
+
+  appendAiPerformanceLines(lines, getAiPerformance(item));
+
+  if (analysis.core_product_issue) {
+    lines.push(
+      "核心产品：待人工复核",
+      `未通过原因：${analysis.core_product_issue}`,
+      "该任务书及其技术结果暂不进入图谱。",
+      ""
+    );
+  }
+
+  const product = analysis.core_product;
+  if (!product && !analysis.core_product_issue) {
+    lines.push("核心产品：未识别", "该任务书不进入正式图谱。", "");
+  } else {
+    lines.push(`核心产品正式名称：${product.full_name}`, `图谱显示名称：${product.display_name}`);
+    appendEvidenceLines(lines, product.evidence);
+    lines.push("");
+  }
+
+  appendTechnologyResultLines(lines, "关键领域技术（入图）", analysis.key_field_technologies);
+  appendTechnologyResultLines(lines, "共性前沿技术（入图）", analysis.frontier_technologies);
+  appendTechnologyResultLines(
+    lines,
+    "关键领域技术（候选）",
+    analysis.review_candidates?.key_field_technologies
+  );
+  appendTechnologyResultLines(
+    lines,
+    "共性前沿技术（候选）",
+    analysis.review_candidates?.frontier_technologies
+  );
+  appendRejectedCandidateLines(lines, analysis.rejected_candidates);
+  return lines.join("\n").trim();
+}
+
+function formatAiResultStatus(status) {
+  const labels = {
+    success: "分析成功",
+    partial_success: "部分通过",
+    no_product: "未识别核心产品",
+    core_product_review: "核心产品待复核",
+    failed: "分析失败"
+  };
+  return labels[status] || status || "—";
+}
+
+function appendRejectedCandidateLines(lines, rejectedCandidates) {
+  const records = Array.isArray(rejectedCandidates) ? rejectedCandidates : [];
+  lines.push(`校验拒绝的技术候选：${records.length}项`);
+  if (!records.length) {
+    lines.push("- 无", "");
+    return;
+  }
+  records.forEach((item, index) => {
+    const category = item.category === "frontier" ? "共性前沿技术" : "关键领域技术";
+    lines.push(`${index + 1}. ${category}第${item.candidate_index}项：${item.reason}`);
+  });
+  lines.push("");
+}
+
+function appendAiPerformanceLines(lines, performance) {
+  if (!performance) return;
+  const tokenUsage = performance.token_usage || {};
+  lines.push(
+    "AI性能监测：",
+    `总耗时：${formatDurationMs(performance.total_elapsed_ms)}`,
+    `API耗时：${formatDurationMs(performance.api_elapsed_ms)}`,
+    `本地校验耗时：${formatDurationMs(performance.validation_elapsed_ms)}`,
+    `实际API调用：${performance.attempt_count || 0}次`,
+    `是否重试：${performance.retried ? "是" : "否"}`,
+    `输入Token：${formatTokenValue(tokenUsage.prompt_tokens)}`,
+    `输出Token：${formatTokenValue(tokenUsage.completion_tokens)}`,
+    `缓存命中Token：${formatTokenValue(tokenUsage.cache_hit_tokens)}`,
+    `缓存未命中Token：${formatTokenValue(tokenUsage.cache_miss_tokens)}`,
+    ""
+  );
+}
+
+function appendTechnologyResultLines(lines, title, technologies) {
+  const records = Array.isArray(technologies) ? technologies : [];
+  lines.push(`${title}：${records.length}项`);
+  if (!records.length) {
+    lines.push("- 无", "");
+    return;
+  }
+  records.forEach((technology, index) => {
+    lines.push(
+      `${index + 1}. ${technology.technology_name}`,
+      `   sector：${technology.sector}`,
+      `   匹配分数：${technology.match_score}`,
+      `   处理结论：${technology.decision_reason}`
+    );
+    appendEvidenceLines(lines, technology.evidence, "   ");
+  });
+  lines.push("");
+}
+
+function appendEvidenceLines(lines, evidenceItems, prefix = "") {
+  const records = Array.isArray(evidenceItems) ? evidenceItems : [];
+  records.forEach((evidence, index) => {
+    lines.push(`${prefix}证据${index + 1} [${evidence.section}]：${evidence.text}`);
+  });
 }
 
 async function loadKeyFieldTechnologies() {
@@ -600,7 +833,13 @@ async function startDocumentParsing() {
     return;
   }
 
-  const totalBytes = state.files.reduce((sum, item) => sum + item.file.size, 0);
+  const parseTargets = state.files.filter(item => ["pending", "failed"].includes(item.parseStatus));
+  if (!parseTargets.length) {
+    setTaskMessage("当前没有新的待解析文件，已解析成功的文件不会重复提交。", "warning");
+    return;
+  }
+
+  const totalBytes = parseTargets.reduce((sum, item) => sum + item.file.size, 0);
   if (totalBytes > MAX_UPLOAD_BYTES) {
     setTaskMessage("本次上传总大小超过200MB限制。", "warning");
     return;
@@ -608,7 +847,7 @@ async function startDocumentParsing() {
 
   state.isParsing = true;
   state.apiStatus = "连接中";
-  state.files.forEach(item => {
+  parseTargets.forEach(item => {
     item.parseStatus = "parsing";
     item.parsedFields = emptyParsedFields();
     item.parseMessage = "正在通过本地Python服务解析";
@@ -618,10 +857,10 @@ async function startDocumentParsing() {
   renderFileList();
   updateTaskStatus();
   renderParseStatus();
-  setTaskMessage(`正在解析${state.files.length}份Word任务书，请稍候。`);
+  setTaskMessage(`正在解析${parseTargets.length}份Word任务书，请稍候。`);
 
   const formData = new FormData();
-  state.files.forEach(item => formData.append("files", item.file, item.file.name));
+  parseTargets.forEach(item => formData.append("files", item.file, item.file.name));
 
   try {
     const response = await fetch(DOCUMENT_PARSE_URL, { method: "POST", body: formData });
@@ -634,7 +873,7 @@ async function startDocumentParsing() {
     const documentsByName = new Map(
       payload.documents.map(document => [document.file_name.toLocaleLowerCase("zh-CN"), document])
     );
-    state.files.forEach(item => applyDocumentResult(
+    parseTargets.forEach(item => applyDocumentResult(
       item,
       documentsByName.get(item.file.name.toLocaleLowerCase("zh-CN"))
     ));
@@ -643,7 +882,7 @@ async function startDocumentParsing() {
   } catch (error) {
     console.error(error);
     state.apiStatus = "连接失败";
-    state.files.forEach(item => {
+    parseTargets.forEach(item => {
       if (item.parseStatus !== "parsing") return;
       item.parseStatus = "failed";
       item.parseMessage = error.message || "无法连接本地解析服务。";
@@ -699,7 +938,8 @@ function createInitialAiState() {
   return {
     aiStatus: "pending",
     aiMessage: "等待Word解析完成",
-    aiResult: null
+    aiResult: null,
+    aiPerformance: null
   };
 }
 
@@ -707,6 +947,7 @@ function resetFileAiState(item, message = "等待AI分析") {
   item.aiStatus = "pending";
   item.aiMessage = message;
   item.aiResult = null;
+  item.aiPerformance = null;
 }
 
 function getPendingAnalysisFiles() {
@@ -721,7 +962,7 @@ async function readJsonResponse(response) {
   }
 }
 
-function startDeepAnalysis() {
+async function startDeepAnalysis() {
   if (state.isAnalyzing) {
     setTaskMessage("当前已有AI分析任务正在进行，请等待本批次完成。", "warning");
     return;
@@ -740,7 +981,169 @@ function startDeepAnalysis() {
     setTaskMessage("当前没有新的待分析任务书，已完成或正在处理的文件不会重复提交。", "warning");
     return;
   }
-  setTaskMessage(`已准备${pendingFiles.length}份待分析任务书；后续将按并发${AI_CONCURRENCY_LIMIT}逐份处理，AI服务尚未接入。`, "warning");
+  if (state.directFileMode) {
+    setTaskMessage("请使用VS Code的Live Server打开index.html后再启动深度解读。", "warning");
+    return;
+  }
+
+  state.isAnalyzing = true;
+  state.aiServiceStatus = "检查中";
+  renderFileList();
+  updateTaskStatus();
+  setTaskMessage("正在检查DeepSeek后端和受控词库状态。", "normal");
+
+  try {
+    const health = await checkAiHealth();
+    if (health.status !== "ready") {
+      const reason = health.api_key_configured === false
+        ? "后端尚未配置DEEPSEEK_API_KEY。"
+        : health.terminology_loaded === false
+          ? "V0.3受控词库加载失败。"
+          : "AI后端尚未就绪。";
+      throw new Error(reason);
+    }
+    state.aiServiceStatus = "已就绪";
+    updateTaskStatus();
+    setTaskMessage(`正在按并发${AI_CONCURRENCY_LIMIT}分析${pendingFiles.length}份任务书。`);
+    await runAnalysisQueue(pendingFiles);
+
+    const completedThisBatch = pendingFiles.filter(item =>
+      ["success", "partial_success", "no_product", "core_product_review", "failed"].includes(item.aiStatus)
+    ).length;
+    const successThisBatch = pendingFiles.filter(item => item.aiStatus === "success").length;
+    const partialThisBatch = pendingFiles.filter(item => item.aiStatus === "partial_success").length;
+    const noProductThisBatch = pendingFiles.filter(item => item.aiStatus === "no_product").length;
+    const reviewThisBatch = pendingFiles.filter(item => item.aiStatus === "core_product_review").length;
+    const failedThisBatch = pendingFiles.filter(item => item.aiStatus === "failed").length;
+    setTaskMessage(
+      `本批次完成${completedThisBatch}/${pendingFiles.length}份：成功${successThisBatch}份，部分通过${partialThisBatch}份，未识别核心产品${noProductThisBatch}份，核心产品待复核${reviewThisBatch}份，失败${failedThisBatch}份。`,
+      failedThisBatch || reviewThisBatch ? "warning" : "normal"
+    );
+  } catch (error) {
+    console.error(error);
+    state.aiServiceStatus = "不可用";
+    setTaskMessage(`无法启动深度解读：${error.message || "AI后端连接失败。"}`, "warning");
+  } finally {
+    state.isAnalyzing = false;
+    renderFileList();
+    updateTaskStatus();
+    renderParseStatus();
+  }
+}
+
+async function checkAiHealth() {
+  const response = await fetch(AI_HEALTH_URL, { method: "GET" });
+  const payload = await readJsonResponse(response);
+  if (!response.ok) throw new Error(payload.error || `AI健康检查返回HTTP ${response.status}`);
+  return payload;
+}
+
+async function runAnalysisQueue(items) {
+  let nextIndex = 0;
+  async function worker() {
+    while (nextIndex < items.length) {
+      const item = items[nextIndex];
+      nextIndex += 1;
+      await analyzeSingleDocument(item);
+    }
+  }
+  const workerCount = Math.min(AI_CONCURRENCY_LIMIT, items.length);
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+}
+
+async function analyzeSingleDocument(item) {
+  const analysisText = item.parseResult?.analysis_text?.trim();
+  if (!analysisText) {
+    item.aiStatus = "failed";
+    item.aiMessage = "解析结果中没有可供AI分析的analysis_text";
+    item.aiResult = null;
+    updateTaskStatus();
+    renderParseStatus();
+    return;
+  }
+
+  item.aiStatus = "analyzing";
+  item.aiMessage = "正在调用DeepSeek并执行本地受控校验";
+  item.aiResult = null;
+  item.aiPerformance = null;
+  updateTaskStatus();
+  renderParseStatus();
+
+  let payload = {};
+  try {
+    const response = await fetch(DOCUMENT_ANALYZE_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        document_id: item.id,
+        file_name: item.file.name,
+        analysis_text: analysisText
+      })
+    });
+    payload = await readJsonResponse(response);
+    item.aiPerformance = payload.performance || null;
+    if (!response.ok) throw new Error(payload.error || `AI分析接口返回HTTP ${response.status}`);
+    if (!["success", "partial_success", "no_product", "core_product_review"].includes(payload.status) || !payload.analysis) {
+      throw new Error("AI分析接口返回的数据结构不完整。");
+    }
+    item.aiStatus = payload.status;
+    const resultMessages = {
+      success: "AI分析和本地校验完成",
+      partial_success: `部分技术候选未通过校验，其余有效结果已保留`,
+      no_product: "未识别到符合规则的核心产品",
+      core_product_review: "核心产品未通过证据校验，等待人工复核"
+    };
+    item.aiMessage = resultMessages[payload.status];
+    item.aiResult = payload;
+  } catch (error) {
+    console.error(error);
+    item.aiStatus = "failed";
+    item.aiMessage = error.message || "AI分析失败";
+    item.aiResult = null;
+  } finally {
+    updateTaskStatus();
+    renderParseStatus();
+  }
+}
+
+function exportAiResults() {
+  const completed = state.files.filter(item =>
+    ["success", "partial_success", "no_product", "core_product_review", "failed"].includes(item.aiStatus)
+  );
+  if (!completed.length) {
+    setTaskMessage("当前没有可导出的AI分析结果。", "warning");
+    return;
+  }
+
+  const successfulResult = completed.find(item => item.aiResult)?.aiResult;
+  const exportPayload = {
+    metadata: {
+      version: "V0.5B",
+      model: successfulResult?.model || "deepseek-v4-flash",
+      terminology_version: successfulResult?.analysis?.terminology_version || "V0.3",
+      exported_at: new Date().toISOString(),
+      analysis_text_included: false
+    },
+    documents: completed.map(item => ({
+      document_id: item.id,
+      file_name: item.file.name,
+      ai_status: item.aiStatus,
+      ai_message: item.aiMessage,
+      model: item.aiResult?.model || null,
+      analysis: item.aiResult?.analysis || null,
+      performance: getAiPerformance(item)
+    }))
+  };
+  const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = AI_EXPORT_FILE_NAME;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  setTaskMessage(`已导出${completed.length}份任务书的AI结果，文件不包含analysis_text。`);
 }
 
 async function showExampleGraph() {
@@ -777,6 +1180,7 @@ function clearCurrentTask() {
   state.files = [];
   state.mode = "empty";
   state.apiStatus = "未连接";
+  state.aiServiceStatus = "未检查";
   state.graphStatus = "等待生成";
   state.graphData = null;
   state.activeGraphView = GRAPH_VIEW_KEY;

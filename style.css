@@ -892,6 +892,51 @@ summary:focus-visible {
   overflow: auto;
 }
 
+.ai-performance-summary {
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 8px;
+  background: rgba(8, 25, 42, 0.78);
+}
+
+.ai-performance-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  color: #bae6fd;
+  font-size: 10px;
+}
+
+.ai-performance-heading span {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.ai-performance-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ai-performance-summary-grid span {
+  padding: 7px 5px;
+  border-radius: 6px;
+  background: #111f31;
+  color: var(--muted);
+  font-size: 9px;
+  text-align: center;
+}
+
+.ai-performance-summary-grid b {
+  display: block;
+  margin-top: 3px;
+  color: #e2e8f0;
+  font-size: 11px;
+}
+
 .parse-file-card {
   padding: 11px;
   border: 1px solid var(--line);
@@ -1015,6 +1060,25 @@ summary:focus-visible {
   margin: 8px 0 0;
   color: var(--muted);
   font-size: 9px;
+}
+
+.ai-performance-card {
+  margin-top: 8px;
+  padding: 7px 8px;
+  border-left: 2px solid rgba(56, 189, 248, 0.65);
+  border-radius: 5px;
+  background: rgba(6, 15, 25, 0.64);
+}
+
+.ai-performance-card p {
+  margin: 0;
+  color: #b8c7d8;
+  line-height: 1.6;
+}
+
+.ai-performance-card p + p {
+  margin-top: 3px;
+  color: var(--muted);
 }
 
 .file-row,

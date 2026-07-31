@@ -1,17 +1,26 @@
-"""Minimal local Flask service for V0.5A Word ordinary-paragraph parsing."""
+"""Local Flask service for V0.5A parsing and V0.5B controlled AI analysis."""
 
 from __future__ import annotations
 
+import json
+import os
 from pathlib import Path
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+from pydantic import ValidationError
 from werkzeug.exceptions import RequestEntityTooLarge
 
 try:
+    from .ai_analyzer import AIAnalysisError, AIConfigurationError, DEEPSEEK_MODEL, analyze_document
+    from .ai_models import AnalyzeDocumentRequest, AnalyzeDocumentResponse
     from .docx_parser import parse_docx_stream
+    from .terminology_validator import TerminologyValidationError, get_terminology_catalog
 except ImportError:  # Direct execution: python backend/app.py
+    from ai_analyzer import AIAnalysisError, AIConfigurationError, DEEPSEEK_MODEL, analyze_document
+    from ai_models import AnalyzeDocumentRequest, AnalyzeDocumentResponse
     from docx_parser import parse_docx_stream
+    from terminology_validator import TerminologyValidationError, get_terminology_catalog
 
 
 MAX_FILES = 50
@@ -34,6 +43,33 @@ CORS(
 @app.get("/api/health")
 def health() -> tuple[object, int]:
     return jsonify({"status": "ok", "service": "document-ingestion-v05"}), 200
+
+
+@app.get("/api/ai/health")
+def ai_health() -> tuple[object, int]:
+    key_configured = bool(os.getenv("DEEPSEEK_API_KEY", "").strip())
+    terminology_loaded = False
+    terminology_version = None
+    try:
+        catalog = get_terminology_catalog()
+        terminology_loaded = True
+        terminology_version = catalog.version
+    except (OSError, ValueError, json.JSONDecodeError):
+        app.logger.warning("Controlled terminology loading failed", exc_info=True)
+
+    ready = key_configured and terminology_loaded
+    return (
+        jsonify(
+            {
+                "status": "ready" if ready else "not_ready",
+                "api_key_configured": key_configured,
+                "model": DEEPSEEK_MODEL,
+                "terminology_loaded": terminology_loaded,
+                "terminology_version": terminology_version,
+            }
+        ),
+        200,
+    )
 
 
 @app.post("/api/documents/parse")
@@ -85,6 +121,53 @@ def parse_documents() -> tuple[object, int]:
     )
 
 
+@app.post("/api/documents/analyze")
+def analyze_parsed_document() -> tuple[object, int]:
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return _error_response("请求体必须是JSON对象。", 400)
+
+    try:
+        analysis_request = AnalyzeDocumentRequest.model_validate(payload)
+    except ValidationError as error:
+        return _error_response(f"分析请求字段无效：{_first_validation_message(error)}", 400)
+
+    try:
+        catalog = get_terminology_catalog()
+        analysis_run = analyze_document(analysis_request.analysis_text, catalog=catalog)
+    except AIConfigurationError as error:
+        return _error_response(str(error), 503)
+    except (AIAnalysisError, TerminologyValidationError) as error:
+        app.logger.warning("AI analysis failed for %s: %s", analysis_request.file_name, error)
+        performance = getattr(error, "performance", None)
+        return _error_response(
+            str(error),
+            502,
+            performance=performance.model_dump(mode="json") if performance else None,
+        )
+    except (OSError, ValueError):
+        app.logger.warning("Local AI analysis configuration failed", exc_info=True)
+        return _error_response("AI分析本地配置或受控词库加载失败。", 500)
+
+    if analysis_run.analysis.core_product_issue:
+        status = "core_product_review"
+    elif analysis_run.analysis.core_product is None:
+        status = "no_product"
+    elif analysis_run.analysis.rejected_candidates:
+        status = "partial_success"
+    else:
+        status = "success"
+    response = AnalyzeDocumentResponse(
+        status=status,
+        document_id=analysis_request.document_id,
+        file_name=analysis_request.file_name,
+        model=DEEPSEEK_MODEL,
+        analysis=analysis_run.analysis,
+        performance=analysis_run.performance,
+    )
+    return jsonify(response.model_dump(mode="json")), 200
+
+
 @app.errorhandler(RequestEntityTooLarge)
 def request_too_large(_error: RequestEntityTooLarge) -> tuple[object, int]:
     return _error_response("本次上传总大小超过200MB限制。", 413)
@@ -99,8 +182,19 @@ def _failed_document(document_id: str, file_name: str, error: str) -> dict[str, 
     }
 
 
-def _error_response(message: str, status_code: int) -> tuple[object, int]:
-    return jsonify({"status": "error", "error": message}), status_code
+def _error_response(
+    message: str,
+    status_code: int,
+    **details: object,
+) -> tuple[object, int]:
+    payload = {"status": "error", "error": message}
+    payload.update({key: value for key, value in details.items() if value is not None})
+    return jsonify(payload), status_code
+
+
+def _first_validation_message(error: ValidationError) -> str:
+    details = error.errors(include_input=False)
+    return str(details[0].get("msg") or "字段校验失败") if details else "字段校验失败"
 
 
 if __name__ == "__main__":
