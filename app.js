@@ -14,6 +14,12 @@ const KEY_TECHNOLOGY_SECTOR_ORDER = ["人工智能", "物联网", "工业互联�
 const FRONTIER_SECTOR_ORDER = ["工业化", "绿碳化", "数智化"];
 const GRAPH_VIEW_KEY = "keyField";
 const GRAPH_VIEW_FRONTIER = "frontier";
+const GRAPH_ELIGIBLE_AI_STATUSES = new Set(["success", "partial_success"]);
+const EVIDENCE_SECTION_LABELS = {
+  assessment_targets: "考核指标及技术经济效益",
+  technical_route: "技术路线",
+  research_purpose: "研究目的及国内外水平"
+};
 const BASE_GRAPH_VIEWBOX = { x: 0, y: 0, width: 960, height: 820 };
 const GRAPH_VIEW_CONFIG = {
   [GRAPH_VIEW_KEY]: {
@@ -278,6 +284,7 @@ function removeFile(fileId) {
     return;
   }
   state.files = state.files.filter(item => item.id !== fileId);
+  refreshRealGraphFromState();
   renderFileList();
   updateTaskStatus();
   setTaskMessage(`已删除文件，当前保留${state.files.length}份任务书。`);
@@ -290,6 +297,7 @@ function clearAllFiles() {
   }
   state.files = [];
   dom.fileInput.value = "";
+  refreshRealGraphFromState();
   renderFileList();
   updateTaskStatus();
   setTaskMessage("已清空全部已选文件。");
@@ -1006,6 +1014,7 @@ async function startDeepAnalysis() {
     updateTaskStatus();
     setTaskMessage(`正在按并发${AI_CONCURRENCY_LIMIT}分析${pendingFiles.length}份任务书。`);
     await runAnalysisQueue(pendingFiles);
+    const graphSummary = refreshRealGraphFromState();
 
     const completedThisBatch = pendingFiles.filter(item =>
       ["success", "partial_success", "no_product", "core_product_review", "failed"].includes(item.aiStatus)
@@ -1016,7 +1025,7 @@ async function startDeepAnalysis() {
     const reviewThisBatch = pendingFiles.filter(item => item.aiStatus === "core_product_review").length;
     const failedThisBatch = pendingFiles.filter(item => item.aiStatus === "failed").length;
     setTaskMessage(
-      `本批次完成${completedThisBatch}/${pendingFiles.length}份：成功${successThisBatch}份，部分通过${partialThisBatch}份，未识别核心产品${noProductThisBatch}份，核心产品待复核${reviewThisBatch}份，失败${failedThisBatch}份。`,
+      `本批次完成${completedThisBatch}/${pendingFiles.length}份：成功${successThisBatch}份，部分通过${partialThisBatch}份，未识别核心产品${noProductThisBatch}份，核心产品待复核${reviewThisBatch}份，失败${failedThisBatch}份；图谱汇总${graphSummary.productCount}个核心产品。`,
       failedThisBatch || reviewThisBatch ? "warning" : "normal"
     );
   } catch (error) {
@@ -1146,7 +1155,156 @@ function exportAiResults() {
   setTaskMessage(`已导出${completed.length}份任务书的AI结果，文件不包含analysis_text。`);
 }
 
+function buildRealGraphData(files) {
+  const coreProducts = [];
+  const keyFieldTechnologies = new Map();
+  const frontierTechnologies = new Map();
+  const keyRelations = [];
+  const frontierRelations = [];
+  const relationKeys = {
+    keyField: new Set(),
+    frontier: new Set()
+  };
+
+  files.forEach(item => {
+    if (!GRAPH_ELIGIBLE_AI_STATUSES.has(item.aiStatus)) return;
+    const payload = item.aiResult;
+    const analysis = payload?.analysis;
+    const product = analysis?.core_product;
+    if (!payload || !analysis || !product) return;
+
+    const productId = payload.document_id || item.id;
+    const sourceFile = payload.file_name || item.file.name;
+    coreProducts.push({
+      product_id: productId,
+      name: product.display_name,
+      full_name: product.full_name,
+      desc: `来源任务书：${sourceFile}`,
+      source_file: sourceFile,
+      analysis_status: item.aiStatus,
+      evidence: cloneEvidence(product.evidence),
+      review_candidates: analysis.review_candidates || {
+        key_field_technologies: [],
+        frontier_technologies: []
+      },
+      rejected_candidates: Array.isArray(analysis.rejected_candidates)
+        ? analysis.rejected_candidates.map(candidate => ({ ...candidate }))
+        : []
+    });
+
+    collectGraphTechnologies({
+      productId,
+      sourceFile,
+      technologies: analysis.key_field_technologies,
+      technologyMap: keyFieldTechnologies,
+      relations: keyRelations,
+      relationSet: relationKeys.keyField
+    });
+    collectGraphTechnologies({
+      productId,
+      sourceFile,
+      technologies: analysis.frontier_technologies,
+      technologyMap: frontierTechnologies,
+      relations: frontierRelations,
+      relationSet: relationKeys.frontier
+    });
+  });
+
+  return {
+    metadata: {
+      mode: "real",
+      source_document_count: coreProducts.length,
+      generated_at: new Date().toISOString()
+    },
+    core_products: coreProducts,
+    key_field_technologies: [...keyFieldTechnologies.values()],
+    frontier_technologies: [...frontierTechnologies.values()],
+    product_key_technology_relations: keyRelations,
+    product_frontier_relations: frontierRelations
+  };
+}
+
+function collectGraphTechnologies({
+  productId,
+  sourceFile,
+  technologies,
+  technologyMap,
+  relations,
+  relationSet
+}) {
+  const records = Array.isArray(technologies) ? technologies : [];
+  records.forEach(technology => {
+    if (!technology?.technology_name || !technology?.sector) return;
+    const technologyKey = technologyGraphKey(technology);
+    if (!technologyMap.has(technologyKey)) {
+      technologyMap.set(technologyKey, {
+        number: technology.number,
+        technology_name: technology.technology_name,
+        sector: technology.sector
+      });
+    }
+
+    const relationKey = `${productId}::${technologyKey}`;
+    if (relationSet.has(relationKey)) return;
+    relationSet.add(relationKey);
+    relations.push({
+      product_id: productId,
+      technology_key: technologyKey,
+      source_file: sourceFile,
+      evidence: cloneEvidence(technology.evidence),
+      match_score: technology.match_score,
+      decision_reason: technology.decision_reason
+    });
+  });
+}
+
+function cloneEvidence(evidenceItems) {
+  return Array.isArray(evidenceItems)
+    ? evidenceItems.map(item => ({ text: item.text, section: item.section }))
+    : [];
+}
+
+function refreshRealGraphFromState() {
+  const graphData = buildRealGraphData(state.files);
+  const productCount = graphData.core_products.length;
+  if (productCount) {
+    state.mode = "real";
+    state.graphStatus = "真实结果";
+    state.graphData = graphData;
+    renderActiveGraph();
+    updateTaskStatus();
+    return { productCount };
+  }
+
+  if (state.mode !== "example") {
+    const hasCompletedAnalysis = state.files.some(item =>
+      ["success", "partial_success", "no_product", "core_product_review", "failed"].includes(item.aiStatus)
+    );
+    state.mode = "empty";
+    state.graphData = null;
+    state.graphStatus = !state.files.length
+      ? "等待生成"
+      : hasCompletedAnalysis ? "无可入图结果" : "等待分析";
+    renderEmptyResults(
+      hasCompletedAnalysis ? "任务分析结果 · 暂无可入图成果" : "空状态"
+    );
+    updateTaskStatus();
+  }
+  return { productCount: 0 };
+}
+
+function hasRealGraphResults() {
+  return state.files.some(item =>
+    GRAPH_ELIGIBLE_AI_STATUSES.has(item.aiStatus)
+      && Boolean(item.aiResult?.analysis?.core_product)
+  );
+}
+
 async function showExampleGraph() {
+  if (hasRealGraphResults()) {
+    setTaskMessage("当前已有真实任务书分析图谱。为避免示例与真实数据混淆，请清空当前任务后再查看示例图谱。", "warning");
+    return;
+  }
   if (state.directFileMode) {
     dom.graphDescription.textContent = "示例数据加载失败：请使用VS Code的Live Server打开页面";
     setTaskMessage("示例图谱无法在本地文件模式下加载，请使用Live Server打开index.html，并确认地址以http://开头。", "warning");
@@ -1260,7 +1418,10 @@ function renderActiveGraph() {
   drawRadialGraph({ products, technologies, relations, config });
   dom.graphEmptyState.hidden = true;
   dom.exampleNotice.hidden = state.mode !== "example";
-  dom.graphDescription.textContent = `${config.title}视图 · 核心产品与受控技术知识库的二维关联视图`;
+  const realDocumentCount = data?.metadata?.source_document_count || products.length;
+  dom.graphDescription.textContent = state.mode === "real"
+    ? `当前展示${realDocumentCount}份可入图任务书分析结果 · ${config.title}视图`
+    : `${config.title}视图 · 核心产品与受控技术知识库的二维关联视图`;
   dom.displayMode.textContent = `${state.mode === "example" ? "示例图谱" : "任务分析结果"} · ${config.title}`;
   dom.detailBox.textContent = "点击核心产品或技术节点查看关联信息。";
   dom.jsonBox.textContent = JSON.stringify({
@@ -1431,21 +1592,145 @@ function makeGraphNode(position, { type, color, viewTitle }) {
 }
 
 function showProductDetail(product) {
-  const title = document.createElement("b");
-  title.textContent = product.name;
-  const text = document.createElement("span");
-  text.textContent = product.desc || "暂无说明";
-  dom.detailBox.replaceChildren(title, document.createElement("br"), text);
+  const content = createNodeDetailHeader(product.name, "核心产品");
+  if (product.full_name && product.full_name !== product.name) {
+    appendDetailText(content, "正式名称", product.full_name);
+  }
+  if (product.source_file) appendDetailText(content, "来源任务书", product.source_file);
+  if (!product.source_file && product.desc) appendDetailText(content, "说明", product.desc);
+  appendEvidenceDetails(content, "核心产品认定证据", product.evidence);
+
+  appendTechnologyTags(
+    content,
+    "关键领域技术",
+    getProductTechnologies(product.product_id, "key_field_technologies", "product_key_technology_relations")
+  );
+  appendTechnologyTags(
+    content,
+    "共性前沿技术",
+    getProductTechnologies(product.product_id, "frontier_technologies", "product_frontier_relations")
+  );
+  dom.detailBox.replaceChildren(content);
 }
 
 function showTechnologyDetail(technology, viewTitle) {
-  const title = document.createElement("b");
-  title.textContent = technology.technology_name;
+  const content = createNodeDetailHeader(technology.technology_name, viewTitle);
   const sector = document.createElement("span");
-  sector.textContent = `sector：${technology.sector}`;
-  const view = document.createElement("span");
-  view.textContent = `当前所属视图：${viewTitle}`;
-  dom.detailBox.replaceChildren(title, document.createElement("br"), sector, document.createElement("br"), view);
+  sector.className = "node-sector-badge";
+  sector.textContent = technology.sector;
+  content.appendChild(sector);
+
+  const products = new Map((state.graphData?.core_products || []).map(item => [item.product_id, item]));
+  const relations = getActiveRelations().filter(
+    item => item.technology_key === technologyGraphKey(technology)
+  );
+  const section = document.createElement("section");
+  section.className = "node-detail-section";
+  const heading = document.createElement("h4");
+  heading.textContent = `关联核心产品（${relations.length}）`;
+  section.appendChild(heading);
+
+  relations.forEach(relation => {
+    const product = products.get(relation.product_id);
+    if (!product) return;
+    const card = document.createElement("article");
+    card.className = "related-product-card";
+    const productName = document.createElement("strong");
+    productName.textContent = product.name;
+    card.appendChild(productName);
+    const sourceFile = relation.source_file || product.source_file;
+    if (sourceFile) {
+      const source = document.createElement("small");
+      source.textContent = sourceFile;
+      card.appendChild(source);
+    }
+    appendEvidenceDetails(card, "关系证据", relation.evidence);
+    section.appendChild(card);
+  });
+
+  if (!relations.length) {
+    const empty = document.createElement("p");
+    empty.className = "node-detail-empty";
+    empty.textContent = "暂无关联核心产品。";
+    section.appendChild(empty);
+  }
+  content.appendChild(section);
+  dom.detailBox.replaceChildren(content);
+}
+
+function createNodeDetailHeader(titleText, typeText) {
+  const content = document.createElement("div");
+  content.className = "node-detail-content";
+  const type = document.createElement("span");
+  type.className = "node-detail-type";
+  type.textContent = typeText;
+  const title = document.createElement("h3");
+  title.textContent = titleText;
+  content.append(type, title);
+  return content;
+}
+
+function appendDetailText(container, label, value) {
+  const row = document.createElement("p");
+  row.className = "node-detail-meta";
+  const labelElement = document.createElement("span");
+  labelElement.textContent = `${label}：`;
+  const valueElement = document.createElement("strong");
+  valueElement.textContent = value;
+  row.append(labelElement, valueElement);
+  container.appendChild(row);
+}
+
+function appendEvidenceDetails(container, label, evidenceItems) {
+  const evidence = Array.isArray(evidenceItems)
+    ? evidenceItems.filter(item => item?.text)
+    : [];
+  if (!evidence.length) return;
+
+  const details = document.createElement("details");
+  details.className = "node-evidence-details";
+  const summary = document.createElement("summary");
+  summary.textContent = `${label}（${evidence.length}）`;
+  details.appendChild(summary);
+  evidence.forEach(item => {
+    const evidenceItem = document.createElement("div");
+    evidenceItem.className = "node-evidence-item";
+    const section = document.createElement("span");
+    section.textContent = EVIDENCE_SECTION_LABELS[item.section] || item.section || "原文";
+    const quote = document.createElement("blockquote");
+    quote.textContent = item.text;
+    evidenceItem.append(section, quote);
+    details.appendChild(evidenceItem);
+  });
+  container.appendChild(details);
+}
+
+function getProductTechnologies(productId, technologyCollectionKey, relationCollectionKey) {
+  const technologies = new Map(
+    (state.graphData?.[technologyCollectionKey] || []).map(item => [technologyGraphKey(item), item])
+  );
+  return (state.graphData?.[relationCollectionKey] || [])
+    .filter(item => item.product_id === productId)
+    .map(item => technologies.get(item.technology_key))
+    .filter(Boolean);
+}
+
+function appendTechnologyTags(container, titleText, technologies) {
+  if (!technologies.length) return;
+  const section = document.createElement("section");
+  section.className = "node-detail-section";
+  const heading = document.createElement("h4");
+  heading.textContent = `${titleText}（${technologies.length}）`;
+  const tags = document.createElement("div");
+  tags.className = "node-technology-tags";
+  technologies.forEach(technology => {
+    const tag = document.createElement("span");
+    tag.textContent = technology.technology_name;
+    tag.title = `${technology.sector}｜${technology.technology_name}`;
+    tags.appendChild(tag);
+  });
+  section.append(heading, tags);
+  container.appendChild(section);
 }
 
 function highlightProduct(productId) {

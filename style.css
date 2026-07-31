@@ -721,11 +721,147 @@ summary:focus-visible {
 
 .detail {
   min-height: 120px;
+  max-height: 430px;
   margin-top: 10px;
   padding: 12px;
+  overflow: auto;
   color: #c5d3e2;
   font-size: 12px;
   line-height: 1.7;
+}
+
+.node-detail-content h3 {
+  margin: 2px 0 8px;
+  color: #f1f5f9;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.node-detail-type {
+  color: #7dd3fc;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.node-detail-meta {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 5px;
+  margin: 5px 0;
+}
+
+.node-detail-meta span {
+  color: var(--muted);
+}
+
+.node-detail-meta strong {
+  color: #dbeafe;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.node-sector-badge {
+  display: inline-block;
+  margin-bottom: 7px;
+  padding: 2px 7px;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 999px;
+  background: rgba(14, 116, 144, 0.18);
+  color: #bae6fd;
+  font-size: 10px;
+}
+
+.node-detail-section {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.node-detail-section h4 {
+  margin: 0 0 6px;
+  color: #cbd5e1;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.node-technology-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.node-technology-tags span {
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #17283c;
+  color: #dbeafe;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.node-evidence-details {
+  margin-top: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 6px;
+  background: rgba(15, 30, 47, 0.58);
+  overflow: hidden;
+}
+
+.node-evidence-details summary {
+  padding: 5px 7px;
+  color: #bae6fd;
+  cursor: pointer;
+  font-size: 10px;
+}
+
+.node-evidence-item {
+  padding: 6px 7px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.node-evidence-item span {
+  color: #7dd3fc;
+  font-size: 9px;
+}
+
+.node-evidence-item blockquote {
+  margin: 3px 0 0;
+  color: #cbd5e1;
+  font-size: 10px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.related-product-card {
+  margin-top: 6px;
+  padding: 7px;
+  border-radius: 7px;
+  background: rgba(15, 31, 49, 0.8);
+}
+
+.related-product-card > strong,
+.related-product-card > small {
+  display: block;
+}
+
+.related-product-card > strong {
+  color: #e2e8f0;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.related-product-card > small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.node-detail-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
 }
 
 .json-details {
