@@ -257,6 +257,8 @@ def test_core_product_original_validation_still_applies() -> None:
     )
     assert no_product_result.core_product is None
     assert no_product_result.engineering_technologies == []
+    assert no_product_result.frontier_technologies == []
+    assert no_product_result.engineering_frontier_mappings == []
 
 
 def test_analyzer_accepts_v07_payload_without_real_api_call() -> None:
@@ -376,6 +378,81 @@ def test_deepseek_client_is_reused(monkeypatch: pytest.MonkeyPatch) -> None:
     assert len(created_clients) == 1
 
 
+def test_analyze_endpoint_adds_deterministic_frontiers_for_p004(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    app_module = importlib.import_module("backend.app")
+    analysis_run = AIAnalysisRun(
+        analysis=_validate([_engineering("P004")]),
+        performance=AIAnalysisPerformance(
+            total_elapsed_ms=1,
+            api_elapsed_ms=0.5,
+            validation_elapsed_ms=0.2,
+            attempt_count=1,
+            retried=False,
+            token_usage=TokenUsage(),
+        ),
+    )
+    monkeypatch.setattr(
+        app_module,
+        "analyze_document",
+        lambda *_args, **_kwargs: analysis_run,
+    )
+
+    response = app_module.app.test_client().post(
+        "/api/documents/analyze",
+        json={
+            "document_id": "doc-001",
+            "file_name": "任务书.docx",
+            "analysis_text": ANALYSIS_TEXT,
+        },
+    )
+
+    assert response.status_code == 200
+    analysis = response.json["analysis"]
+    assert [item["frontier_id"] for item in analysis["frontier_technologies"]] == [
+        "Q007",
+        "Q013",
+        "Q018",
+    ]
+    assert set(analysis["frontier_technologies"][0]) == {
+        "frontier_id",
+        "name",
+        "category",
+        "reference_scenario",
+        "authority_score",
+    }
+    assert analysis["engineering_frontier_mappings"] == [
+        {"mapping_id": "M0016", "engineering_id": "P004", "frontier_id": "Q007"},
+        {"mapping_id": "M0017", "engineering_id": "P004", "frontier_id": "Q013"},
+        {"mapping_id": "M0019", "engineering_id": "P004", "frontier_id": "Q018"},
+    ]
+
+
+def test_deterministic_mapping_handles_p001_shared_q_and_empty_p() -> None:
+    app_module = importlib.import_module("backend.app")
+
+    p001 = app_module._resolve_analysis_frontiers(_validate([_engineering("P001")]))
+    assert [item.frontier_id for item in p001.frontier_technologies] == [
+        "Q011",
+        "Q012",
+    ]
+
+    shared = app_module._resolve_analysis_frontiers(
+        _validate([_engineering("P004"), _engineering("P005")])
+    )
+    assert [item.frontier_id for item in shared.frontier_technologies].count("Q018") == 1
+    assert [
+        (mapping.engineering_id, mapping.frontier_id)
+        for mapping in shared.engineering_frontier_mappings
+        if mapping.frontier_id == "Q018"
+    ] == [("P004", "Q018"), ("P005", "Q018")]
+
+    empty = app_module._resolve_analysis_frontiers(_validate([]))
+    assert empty.frontier_technologies == []
+    assert empty.engineering_frontier_mappings == []
+
+
 def test_analyze_endpoint_reports_partial_success(monkeypatch: pytest.MonkeyPatch) -> None:
     app_module = importlib.import_module("backend.app")
     analysis = _validate([_engineering("P999")])
@@ -406,6 +483,8 @@ def test_analyze_endpoint_reports_partial_success(monkeypatch: pytest.MonkeyPatc
     assert response.status_code == 200
     assert response.json["status"] == "partial_success"
     assert response.json["analysis"]["engineering_technologies"] == []
+    assert response.json["analysis"]["frontier_technologies"] == []
+    assert response.json["analysis"]["engineering_frontier_mappings"] == []
     assert response.json["analysis"]["rejected_candidates"][0]["reason"]
 
 

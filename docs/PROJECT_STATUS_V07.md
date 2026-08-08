@@ -148,3 +148,13 @@ V0.7拟将图谱关系调整为三层结构：
 - 当前后台已切换为V0.7的`engineering_technologies`结果结构；三层P→Q API及前端适配尚未完成，属于V0.7开发过程中的中间状态。
 - P到Q的正式API整合尚未开始。
 - 下一任务为三层API整合。
+
+## 13. V0.7任务4完成状态
+
+- 后端已完成核心产品、工程专业技术P和共性前沿技术Q的三层结果整合。
+- 核心产品→P来自AI识别和Python校验，P→Q来自V1.1人工确认的固定强关联。
+- API的`analysis`已包含`engineering_technologies`、`frontier_technologies`和`engineering_frontier_mappings`。
+- Q节点按ID去重，所有有效P-Q关系完整保留。
+- 核心产品→P的`match_score`不用于P→Q关系。
+- 当前尚未修改前端。
+- 下一任务为三层图谱前端基础接入。

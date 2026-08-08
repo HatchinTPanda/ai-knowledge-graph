@@ -86,10 +86,26 @@ class RejectedCandidate(StrictModel):
     reason: ShortText
 
 
+class FrontierTechnology(StrictModel):
+    frontier_id: ShortText
+    name: ShortText
+    category: ShortText
+    reference_scenario: str
+    authority_score: float
+
+
+class EngineeringFrontierMapping(StrictModel):
+    mapping_id: ShortText
+    engineering_id: ShortText
+    frontier_id: ShortText
+
+
 class ValidatedAnalysis(StrictModel):
     terminology_version: ShortText
     core_product: CoreProduct | None
     engineering_technologies: list[EngineeringTechnology] = Field(default_factory=list, max_length=3)
+    frontier_technologies: list[FrontierTechnology] = Field(default_factory=list)
+    engineering_frontier_mappings: list[EngineeringFrontierMapping] = Field(default_factory=list)
     rejected_candidates: list[RejectedCandidate] = Field(default_factory=list)
     core_product_issue: str | None = None
     engineering_technology_issue: str | None = None

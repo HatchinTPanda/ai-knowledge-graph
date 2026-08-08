@@ -13,13 +13,27 @@ from werkzeug.exceptions import RequestEntityTooLarge
 
 try:
     from .ai_analyzer import AIAnalysisError, AIConfigurationError, DEEPSEEK_MODEL, analyze_document
-    from .ai_models import AnalyzeDocumentRequest, AnalyzeDocumentResponse
+    from .ai_models import (
+        AnalyzeDocumentRequest,
+        AnalyzeDocumentResponse,
+        EngineeringFrontierMapping,
+        FrontierTechnology,
+        ValidatedAnalysis,
+    )
     from .docx_parser import parse_docx_stream
+    from .terminology_repository import get_v11_terminology_repository
     from .terminology_validator import TerminologyValidationError, get_terminology_catalog
 except ImportError:  # Direct execution: python backend/app.py
     from ai_analyzer import AIAnalysisError, AIConfigurationError, DEEPSEEK_MODEL, analyze_document
-    from ai_models import AnalyzeDocumentRequest, AnalyzeDocumentResponse
+    from ai_models import (
+        AnalyzeDocumentRequest,
+        AnalyzeDocumentResponse,
+        EngineeringFrontierMapping,
+        FrontierTechnology,
+        ValidatedAnalysis,
+    )
     from docx_parser import parse_docx_stream
+    from terminology_repository import get_v11_terminology_repository
     from terminology_validator import TerminologyValidationError, get_terminology_catalog
 
 
@@ -135,6 +149,7 @@ def analyze_parsed_document() -> tuple[object, int]:
     try:
         catalog = get_terminology_catalog()
         analysis_run = analyze_document(analysis_request.analysis_text, catalog=catalog)
+        analysis = _resolve_analysis_frontiers(analysis_run.analysis)
     except AIConfigurationError as error:
         return _error_response(str(error), 503)
     except (AIAnalysisError, TerminologyValidationError) as error:
@@ -149,11 +164,11 @@ def analyze_parsed_document() -> tuple[object, int]:
         app.logger.warning("Local AI analysis configuration failed", exc_info=True)
         return _error_response("AI分析本地配置或受控词库加载失败。", 500)
 
-    if analysis_run.analysis.core_product_issue:
+    if analysis.core_product_issue:
         status = "core_product_review"
-    elif analysis_run.analysis.core_product is None:
+    elif analysis.core_product is None:
         status = "no_product"
-    elif analysis_run.analysis.rejected_candidates:
+    elif analysis.rejected_candidates:
         status = "partial_success"
     else:
         status = "success"
@@ -162,10 +177,34 @@ def analyze_parsed_document() -> tuple[object, int]:
         document_id=analysis_request.document_id,
         file_name=analysis_request.file_name,
         model=DEEPSEEK_MODEL,
-        analysis=analysis_run.analysis,
+        analysis=analysis,
         performance=analysis_run.performance,
     )
     return jsonify(response.model_dump(mode="json")), 200
+
+
+def _resolve_analysis_frontiers(analysis: ValidatedAnalysis) -> ValidatedAnalysis:
+    engineering_ids = [
+        technology.engineering_id for technology in analysis.engineering_technologies
+    ]
+    if not engineering_ids:
+        return analysis
+
+    resolution = get_v11_terminology_repository().resolve_engineering_frontiers(
+        engineering_ids
+    )
+    return analysis.model_copy(
+        update={
+            "frontier_technologies": [
+                FrontierTechnology.model_validate(item)
+                for item in resolution["frontier_technologies"]
+            ],
+            "engineering_frontier_mappings": [
+                EngineeringFrontierMapping.model_validate(item)
+                for item in resolution["mappings"]
+            ],
+        }
+    )
 
 
 @app.errorhandler(RequestEntityTooLarge)
