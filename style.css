@@ -1333,6 +1333,29 @@ summary:focus-visible {
   padding: 8px 10px;
 }
 
+.term-entry-button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.term-entry-button:hover,
+.term-entry-button:focus-visible {
+  background: transparent;
+}
+
+.term-entry-detail {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+}
+
+.term-entry-detail .node-detail-meta {
+  margin: 4px 0 0;
+}
+
 @media (min-width: 2200px) {
   .screen-layout {
     grid-template-columns: 360px minmax(900px, 1fr) 340px;

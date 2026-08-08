@@ -11,7 +11,7 @@
   <header class="topbar">
     <div class="brand-block">
       <h1>产品技术全链路生态图</h1>
-      <p>汇总科研项目任务书，呈现核心产品、关键领域技术与共性科学前沿技术的关联布局。</p>
+      <p>汇总科研项目任务书，呈现核心产品、工程专业技术与共性前沿技术的三层关联。</p>
     </div>
 
     <div class="task-status" aria-label="当前任务状态">
@@ -22,7 +22,7 @@
     </div>
 
     <div class="version-block">
-      <span class="version-badge">V0.6B 节点追溯闭环</span>
+      <span class="version-badge">V0.7 三层数据接入</span>
       <span id="aiApiBadge" class="api-badge">AI API：未检查</span>
     </div>
   </header>
@@ -115,14 +115,13 @@
 
         <div class="button-stack">
           <button id="domainLibraryButton" class="library-button" type="button">
-            <span>关键领域技术库</span>
+            <span>工程专业技术库</span>
             <b id="domainLibraryCount">加载中…</b>
           </button>
           <button id="frontierLibraryButton" class="library-button" type="button">
-            <span>共性科学前沿技术库</span>
+            <span>共性前沿技术库</span>
             <b id="frontierLibraryCount">加载中…</b>
           </button>
-          <button id="sampleGraphButton" class="sample-button" type="button">查看示例图谱</button>
         </div>
       </section>
     </aside>
@@ -131,20 +130,13 @@
       <div class="graph-toolbar">
         <div>
           <h2>产品技术生态图</h2>
-          <p id="graphDescription">核心产品与受控技术知识库的二维关联视图</p>
-        </div>
-        <div class="graph-view-switch" role="group" aria-label="图谱视图切换">
-          <button id="keyTechnologyViewButton" class="graph-view-button active" type="button" aria-pressed="true">关键领域技术</button>
-          <button id="frontierViewButton" class="graph-view-button" type="button" aria-pressed="false">共性前沿技术</button>
+          <p id="graphDescription">核心产品—工程专业技术—共性前沿技术三层关联视图</p>
         </div>
         <div class="result-counts" aria-label="当前图谱节点统计">
           <span class="product-count">核心产品 <b id="mProduct">0</b></span>
-          <span class="technology-count"><span id="technologyCountLabel">关键领域细分技术</span> <b id="mTechnology">0</b></span>
+          <span class="technology-count">工程专业技术 <b id="mEngineering">0</b></span>
+          <span class="technology-count">共性前沿技术 <b id="mFrontier">0</b></span>
         </div>
-      </div>
-
-      <div id="exampleNotice" class="example-notice" hidden>
-        当前为示例数据，非上传任务书分析结果。
       </div>
 
       <div class="chart-stage">
@@ -154,7 +146,7 @@
           <strong>尚未生成技术生态图</strong>
           <span>添加任务书并启动深度解读后，将在此呈现汇总结果。</span>
         </div>
-        <svg id="kgSvg" viewBox="0 0 960 820" preserveAspectRatio="xMidYMid meet" aria-label="二维二层径向产品技术生态图"></svg>
+        <svg id="kgSvg" viewBox="0 0 960 820" preserveAspectRatio="xMidYMid meet" aria-label="核心产品、工程专业技术与共性前沿技术三层径向图"></svg>
       </div>
     </section>
 
@@ -266,13 +258,13 @@
     <div class="drawer-shell">
       <div class="modal-header">
         <div>
-          <h2>关键领域技术库</h2>
-          <p>按六大关键技术体系分组，只读。</p>
+          <h2>工程专业技术库</h2>
+          <p>按数智化、工业化、绿碳化分组，只读。</p>
         </div>
-        <button class="icon-button" type="button" data-close-dialog="domainLibraryDialog" aria-label="关闭关键领域技术库">×</button>
+        <button class="icon-button" type="button" data-close-dialog="domainLibraryDialog" aria-label="关闭工程专业技术库">×</button>
       </div>
       <label class="search-label" for="domainSearch">关键词搜索</label>
-      <input id="domainSearch" class="search-input" type="search" placeholder="输入关键领域细分技术名称" />
+      <input id="domainSearch" class="search-input" type="search" placeholder="输入工程专业技术名称" />
       <p id="domainMatchCount" class="match-count">正在加载…</p>
       <div id="domainLibraryList" class="term-list"></div>
       <div class="modal-footer">
@@ -285,13 +277,13 @@
     <div class="drawer-shell">
       <div class="modal-header">
         <div>
-          <h2>共性科学前沿技术库</h2>
+          <h2>共性前沿技术库</h2>
           <p>按工业化、绿碳化、数智化分组，只读。</p>
         </div>
-        <button class="icon-button" type="button" data-close-dialog="frontierLibraryDialog" aria-label="关闭共性科学前沿技术库">×</button>
+        <button class="icon-button" type="button" data-close-dialog="frontierLibraryDialog" aria-label="关闭共性前沿技术库">×</button>
       </div>
       <label class="search-label" for="frontierSearch">关键词搜索</label>
-      <input id="frontierSearch" class="search-input" type="search" placeholder="输入共性科学前沿技术名称" />
+      <input id="frontierSearch" class="search-input" type="search" placeholder="输入共性前沿技术名称" />
       <p id="frontierMatchCount" class="match-count">正在加载…</p>
       <div id="frontierLibraryList" class="term-list grouped-list"></div>
       <div class="modal-footer">

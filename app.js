@@ -6,14 +6,10 @@ const AI_CONCURRENCY_LIMIT = 2;
 const DOCUMENT_PARSE_URL = "http://127.0.0.1:5000/api/documents/parse";
 const AI_HEALTH_URL = "http://127.0.0.1:5000/api/ai/health";
 const DOCUMENT_ANALYZE_URL = "http://127.0.0.1:5000/api/documents/analyze";
-const AI_EXPORT_FILE_NAME = "ai_analysis_results_v0_5.json";
-const AI_READ_VIEW_URL = "./data/terminology/ai_read_view_v0_3.json";
-const SAMPLE_DATA_URL = "./data.json";
+const AI_EXPORT_FILE_NAME = "ai_analysis_results_v0_7.json";
+const AI_READ_VIEW_URL = "./data/terminology/ai_read_view_v1_1.json";
 
-const KEY_TECHNOLOGY_SECTOR_ORDER = ["人工智能", "物联网", "工业互联网", "元宇宙", "区块链", "绿色技术"];
-const FRONTIER_SECTOR_ORDER = ["工业化", "绿碳化", "数智化"];
-const GRAPH_VIEW_KEY = "keyField";
-const GRAPH_VIEW_FRONTIER = "frontier";
+const TECHNOLOGY_CATEGORY_ORDER = ["数智化", "工业化", "绿碳化"];
 const GRAPH_ELIGIBLE_AI_STATUSES = new Set(["success", "partial_success"]);
 const EVIDENCE_SECTION_LABELS = {
   assessment_targets: "考核指标及技术经济效益",
@@ -21,23 +17,9 @@ const EVIDENCE_SECTION_LABELS = {
   research_purpose: "研究目的及国内外水平"
 };
 const BASE_GRAPH_VIEWBOX = { x: 0, y: 0, width: 960, height: 820 };
-const GRAPH_VIEW_CONFIG = {
-  [GRAPH_VIEW_KEY]: {
-    title: "关键领域技术",
-    technologyLabel: "关键领域细分技术",
-    collectionKey: "key_field_technologies",
-    relationKey: "product_key_technology_relations",
-    sectors: KEY_TECHNOLOGY_SECTOR_ORDER,
-    colors: ["#38bdf8", "#22d3ee", "#818cf8", "#c084fc", "#f59e0b", "#34d399"]
-  },
-  [GRAPH_VIEW_FRONTIER]: {
-    title: "共性前沿技术",
-    technologyLabel: "共性前沿技术",
-    collectionKey: "frontier_technologies",
-    relationKey: "product_frontier_relations",
-    sectors: FRONTIER_SECTOR_ORDER,
-    colors: ["#38bdf8", "#34d399", "#818cf8"]
-  }
+const GRAPH_CONFIG = {
+  categories: TECHNOLOGY_CATEGORY_ORDER,
+  colors: ["#38bdf8", "#818cf8", "#34d399"]
 };
 
 const state = {
@@ -49,11 +31,9 @@ const state = {
   graphStatus: "等待生成",
   mode: "empty",
   directFileMode: window.location.protocol === "file:",
-  sampleData: null,
   terminologyPromise: null,
-  keyFieldTechnologies: [],
+  engineeringTechnologies: [],
   frontierTechnologies: [],
-  activeGraphView: GRAPH_VIEW_KEY,
   graphData: null,
   graphViewBox: { ...BASE_GRAPH_VIEWBOX },
   graphPan: null,
@@ -75,7 +55,6 @@ function initializeApp() {
     parseStatusButton: document.getElementById("parseStatusButton"),
     clearTaskButton: document.getElementById("clearTaskButton"),
     clearFilesButton: document.getElementById("clearFilesButton"),
-    sampleGraphButton: document.getElementById("sampleGraphButton"),
     domainLibraryButton: document.getElementById("domainLibraryButton"),
     frontierLibraryButton: document.getElementById("frontierLibraryButton"),
     taskMessage: document.getElementById("taskMessage"),
@@ -126,13 +105,10 @@ function initializeApp() {
     domainLibraryList: document.getElementById("domainLibraryList"),
     frontierLibraryList: document.getElementById("frontierLibraryList"),
     runtimeWarning: document.getElementById("runtimeWarning"),
-    exampleNotice: document.getElementById("exampleNotice"),
     graphEmptyState: document.getElementById("graphEmptyState"),
     graphDescription: document.getElementById("graphDescription"),
-    keyTechnologyViewButton: document.getElementById("keyTechnologyViewButton"),
-    frontierViewButton: document.getElementById("frontierViewButton"),
-    technologyCountLabel: document.getElementById("technologyCountLabel"),
-    mTechnology: document.getElementById("mTechnology"),
+    mEngineering: document.getElementById("mEngineering"),
+    mFrontier: document.getElementById("mFrontier"),
     graphLegend: document.getElementById("graphLegend"),
     graphSectorLegend: document.getElementById("graphSectorLegend"),
     displayMode: document.getElementById("displayMode"),
@@ -150,13 +126,10 @@ function initializeApp() {
   dom.exportAiResultsButton.addEventListener("click", exportAiResults);
   dom.clearTaskButton.addEventListener("click", clearCurrentTask);
   dom.clearFilesButton.addEventListener("click", clearAllFiles);
-  dom.sampleGraphButton.addEventListener("click", showExampleGraph);
-  dom.domainLibraryButton.addEventListener("click", loadKeyFieldTechnologies);
+  dom.domainLibraryButton.addEventListener("click", loadEngineeringTechnologies);
   dom.frontierLibraryButton.addEventListener("click", loadFrontierTerms);
-  dom.domainSearch.addEventListener("input", () => filterKnowledgeEntries("domain", dom.domainSearch.value));
+  dom.domainSearch.addEventListener("input", () => filterKnowledgeEntries("engineering", dom.domainSearch.value));
   dom.frontierSearch.addEventListener("input", () => filterKnowledgeEntries("frontier", dom.frontierSearch.value));
-  dom.keyTechnologyViewButton.addEventListener("click", () => switchGraphView(GRAPH_VIEW_KEY));
-  dom.frontierViewButton.addEventListener("click", () => switchGraphView(GRAPH_VIEW_FRONTIER));
   dom.kgSvg.addEventListener("click", handleGraphCanvasClick);
   dom.kgSvg.addEventListener("wheel", handleGraphWheel, { passive: false });
   dom.kgSvg.addEventListener("pointerdown", handleGraphPointerDown);
@@ -621,26 +594,21 @@ function formatAiAnalysisResult(item) {
   }
 
   const product = analysis.core_product;
-  if (!product && !analysis.core_product_issue) {
-    lines.push("核心产品：未识别", "该任务书不进入正式图谱。", "");
+  if (!product) {
+    if (!analysis.core_product_issue) {
+      lines.push("核心产品：未识别", "该任务书不进入正式图谱。", "");
+    }
   } else {
     lines.push(`核心产品正式名称：${product.full_name}`, `图谱显示名称：${product.display_name}`);
     appendEvidenceLines(lines, product.evidence);
     lines.push("");
   }
 
-  appendTechnologyResultLines(lines, "关键领域技术（入图）", analysis.key_field_technologies);
-  appendTechnologyResultLines(lines, "共性前沿技术（入图）", analysis.frontier_technologies);
-  appendTechnologyResultLines(
-    lines,
-    "关键领域技术（候选）",
-    analysis.review_candidates?.key_field_technologies
-  );
-  appendTechnologyResultLines(
-    lines,
-    "共性前沿技术（候选）",
-    analysis.review_candidates?.frontier_technologies
-  );
+  appendEngineeringResultLines(lines, analysis.engineering_technologies);
+  appendFrontierResultLines(lines, analysis.frontier_technologies);
+  if (analysis.engineering_technology_issue) {
+    lines.push(`工程专业技术说明：${analysis.engineering_technology_issue}`, "");
+  }
   appendRejectedCandidateLines(lines, analysis.rejected_candidates);
   return lines.join("\n").trim();
 }
@@ -664,8 +632,7 @@ function appendRejectedCandidateLines(lines, rejectedCandidates) {
     return;
   }
   records.forEach((item, index) => {
-    const category = item.category === "frontier" ? "共性前沿技术" : "关键领域技术";
-    lines.push(`${index + 1}. ${category}第${item.candidate_index}项：${item.reason}`);
+    lines.push(`${index + 1}. 工程专业技术第${item.candidate_index}项：${item.reason}`);
   });
   lines.push("");
 }
@@ -688,9 +655,9 @@ function appendAiPerformanceLines(lines, performance) {
   );
 }
 
-function appendTechnologyResultLines(lines, title, technologies) {
+function appendEngineeringResultLines(lines, technologies) {
   const records = Array.isArray(technologies) ? technologies : [];
-  lines.push(`${title}：${records.length}项`);
+  lines.push(`工程专业技术：${records.length}项`);
   if (!records.length) {
     lines.push("- 无", "");
     return;
@@ -698,11 +665,30 @@ function appendTechnologyResultLines(lines, title, technologies) {
   records.forEach((technology, index) => {
     lines.push(
       `${index + 1}. ${technology.technology_name}`,
-      `   sector：${technology.sector}`,
-      `   匹配分数：${technology.match_score}`,
+      `   编号：${technology.engineering_id}`,
+      `   分类：${technology.category}`,
       `   处理结论：${technology.decision_reason}`
     );
     appendEvidenceLines(lines, technology.evidence, "   ");
+  });
+  lines.push("");
+}
+
+function appendFrontierResultLines(lines, technologies) {
+  const records = Array.isArray(technologies) ? technologies : [];
+  lines.push(`共性前沿技术：${records.length}项`);
+  if (!records.length) {
+    lines.push("- 无", "");
+    return;
+  }
+  records.forEach((technology, index) => {
+    lines.push(
+      `${index + 1}. ${technology.name}`,
+      `   编号：${technology.frontier_id}`,
+      `   分类：${technology.category}`,
+      "   来源：《全球工程前沿2025》",
+      `   权威得分：${technology.authority_score}`
+    );
   });
   lines.push("");
 }
@@ -714,7 +700,7 @@ function appendEvidenceLines(lines, evidenceItems, prefix = "") {
   });
 }
 
-async function loadKeyFieldTechnologies() {
+async function loadEngineeringTechnologies() {
   openDialog("domainLibraryDialog");
   dom.domainSearch.value = "";
   dom.domainMatchCount.textContent = "正在加载…";
@@ -722,7 +708,7 @@ async function loadKeyFieldTechnologies() {
 
   try {
     await ensureControlledTerminology();
-    renderKeyTechnologyLibrary(state.keyFieldTechnologies);
+    renderEngineeringLibrary(state.engineeringTechnologies);
   } catch (error) {
     showKnowledgeLoadFailure("domain", error);
   }
@@ -744,10 +730,10 @@ async function loadFrontierTerms() {
 
 function showKnowledgeLoadFailure(kind, error) {
   console.error(error);
-  const isDomain = kind === "domain";
+  const isDomain = kind === "engineering";
   const matchElement = isDomain ? dom.domainMatchCount : dom.frontierMatchCount;
   const listElement = isDomain ? dom.domainLibraryList : dom.frontierLibraryList;
-  const baseMessage = isDomain ? "关键领域技术库加载失败。" : "共性科学前沿技术库加载失败。";
+  const baseMessage = isDomain ? "工程专业技术库加载失败。" : "共性前沿技术库加载失败。";
   const runtimeHelp = state.directFileMode
     ? "请使用VS Code的Live Server打开index.html，并确认浏览器地址以http://开头。"
     : "请检查受控术语JSON是否可访问。";
@@ -758,24 +744,25 @@ function showKnowledgeLoadFailure(kind, error) {
 function filterKnowledgeEntries(kind, query) {
   const keyword = query.trim().toLowerCase();
 
-  if (kind === "domain") {
-    const matches = state.keyFieldTechnologies.filter(item => item.technology_name.toLowerCase().includes(keyword));
-    renderKeyTechnologyLibrary(matches);
+  if (kind === "engineering") {
+    const matches = state.engineeringTechnologies.filter(item => item.name.toLowerCase().includes(keyword));
+    renderEngineeringLibrary(matches);
     return;
   }
 
-  const matches = state.frontierTechnologies.filter(item => item.technology_name.toLowerCase().includes(keyword));
+  const matches = state.frontierTechnologies.filter(item => item.name.toLowerCase().includes(keyword));
   renderFrontierLibrary(matches);
 }
 
-function renderKeyTechnologyLibrary(entries) {
+function renderEngineeringLibrary(entries) {
   renderSectorLibrary({
     entries,
-    allEntries: state.keyFieldTechnologies,
-    sectorOrder: KEY_TECHNOLOGY_SECTOR_ORDER,
+    allEntries: state.engineeringTechnologies,
+    categoryOrder: TECHNOLOGY_CATEGORY_ORDER,
     matchElement: dom.domainMatchCount,
     listElement: dom.domainLibraryList,
-    emptyMessage: "没有匹配的关键领域细分技术。"
+    emptyMessage: "没有匹配的工程专业技术。",
+    kind: "engineering"
   });
 }
 
@@ -783,14 +770,15 @@ function renderFrontierLibrary(entries) {
   renderSectorLibrary({
     entries,
     allEntries: state.frontierTechnologies,
-    sectorOrder: FRONTIER_SECTOR_ORDER,
+    categoryOrder: TECHNOLOGY_CATEGORY_ORDER,
     matchElement: dom.frontierMatchCount,
     listElement: dom.frontierLibraryList,
-    emptyMessage: "没有匹配的共性科学前沿技术。"
+    emptyMessage: "没有匹配的共性前沿技术。",
+    kind: "frontier"
   });
 }
 
-function renderSectorLibrary({ entries, allEntries, sectorOrder, matchElement, listElement, emptyMessage }) {
+function renderSectorLibrary({ entries, allEntries, categoryOrder, matchElement, listElement, emptyMessage, kind }) {
   matchElement.textContent = `匹配 ${entries.length} / ${allEntries.length} 项`;
   listElement.replaceChildren();
 
@@ -802,21 +790,41 @@ function renderSectorLibrary({ entries, allEntries, sectorOrder, matchElement, l
     return;
   }
 
-  sectorOrder.forEach(sector => {
-    const items = entries.filter(item => item.sector === sector);
+  categoryOrder.forEach(category => {
+    const items = entries.filter(item => item.category === category);
     if (!items.length) return;
     const group = document.createElement("section");
     group.className = "term-group";
     const heading = document.createElement("h3");
-    heading.textContent = `${sector}（${items.length}）`;
+    heading.textContent = `${category}（${items.length}）`;
     group.appendChild(heading);
 
     items.forEach(item => {
       const entry = document.createElement("div");
       entry.className = "term-item compact-term";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "term-entry-button";
+      button.setAttribute("aria-expanded", "false");
       const title = document.createElement("strong");
-      title.textContent = item.technology_name;
-      entry.appendChild(title);
+      title.textContent = item.name;
+      button.appendChild(title);
+
+      const detail = document.createElement("div");
+      detail.className = "term-entry-detail";
+      detail.hidden = true;
+      appendDetailText(detail, "分类", item.category);
+      if (kind === "engineering") {
+        appendDetailText(detail, "技术说明/依据", item.basis || "—");
+      } else {
+        appendDetailText(detail, "来源", "《全球工程前沿2025》");
+        appendDetailText(detail, "权威得分", String(item.authority_score ?? "—"));
+      }
+      button.addEventListener("click", () => {
+        detail.hidden = !detail.hidden;
+        button.setAttribute("aria-expanded", String(!detail.hidden));
+      });
+      entry.append(button, detail);
       group.appendChild(entry);
     });
     listElement.appendChild(group);
@@ -1006,7 +1014,7 @@ async function startDeepAnalysis() {
       const reason = health.api_key_configured === false
         ? "后端尚未配置DEEPSEEK_API_KEY。"
         : health.terminology_loaded === false
-          ? "V0.3受控词库加载失败。"
+          ? "V1.1受控词库加载失败。"
           : "AI后端尚未就绪。";
       throw new Error(reason);
     }
@@ -1127,9 +1135,9 @@ function exportAiResults() {
   const successfulResult = completed.find(item => item.aiResult)?.aiResult;
   const exportPayload = {
     metadata: {
-      version: "V0.5B",
+      version: "V0.7",
       model: successfulResult?.model || "deepseek-v4-flash",
-      terminology_version: successfulResult?.analysis?.terminology_version || "V0.3",
+      terminology_version: successfulResult?.analysis?.terminology_version || "V1.1",
       exported_at: new Date().toISOString(),
       analysis_text_included: false
     },
@@ -1157,14 +1165,12 @@ function exportAiResults() {
 
 function buildRealGraphData(files) {
   const coreProducts = [];
-  const keyFieldTechnologies = new Map();
+  const engineeringTechnologies = new Map();
   const frontierTechnologies = new Map();
-  const keyRelations = [];
-  const frontierRelations = [];
-  const relationKeys = {
-    keyField: new Set(),
-    frontier: new Set()
-  };
+  const productEngineeringRelations = [];
+  const engineeringFrontierMappings = [];
+  const productEngineeringKeys = new Set();
+  const engineeringFrontierKeys = new Set();
 
   files.forEach(item => {
     if (!GRAPH_ELIGIBLE_AI_STATUSES.has(item.aiStatus)) return;
@@ -1183,30 +1189,53 @@ function buildRealGraphData(files) {
       source_file: sourceFile,
       analysis_status: item.aiStatus,
       evidence: cloneEvidence(product.evidence),
-      review_candidates: analysis.review_candidates || {
-        key_field_technologies: [],
-        frontier_technologies: []
-      },
       rejected_candidates: Array.isArray(analysis.rejected_candidates)
         ? analysis.rejected_candidates.map(candidate => ({ ...candidate }))
         : []
     });
 
-    collectGraphTechnologies({
-      productId,
-      sourceFile,
-      technologies: analysis.key_field_technologies,
-      technologyMap: keyFieldTechnologies,
-      relations: keyRelations,
-      relationSet: relationKeys.keyField
+    const selectedEngineeringIds = new Set();
+    (Array.isArray(analysis.engineering_technologies) ? analysis.engineering_technologies : []).forEach(technology => {
+      if (!technology?.engineering_id || !technology?.technology_name || !technology?.category) return;
+      selectedEngineeringIds.add(technology.engineering_id);
+      if (!engineeringTechnologies.has(technology.engineering_id)) {
+        engineeringTechnologies.set(technology.engineering_id, {
+          engineering_id: technology.engineering_id,
+          technology_name: technology.technology_name,
+          category: technology.category
+        });
+      }
+
+      const relationKey = `${productId}::${technology.engineering_id}`;
+      if (productEngineeringKeys.has(relationKey)) return;
+      productEngineeringKeys.add(relationKey);
+      productEngineeringRelations.push({
+        product_id: productId,
+        engineering_id: technology.engineering_id,
+        source_file: sourceFile,
+        evidence: cloneEvidence(technology.evidence),
+        decision_reason: technology.decision_reason
+      });
     });
-    collectGraphTechnologies({
-      productId,
-      sourceFile,
-      technologies: analysis.frontier_technologies,
-      technologyMap: frontierTechnologies,
-      relations: frontierRelations,
-      relationSet: relationKeys.frontier
+
+    (Array.isArray(analysis.frontier_technologies) ? analysis.frontier_technologies : []).forEach(technology => {
+      if (!technology?.frontier_id || !technology?.name || !technology?.category) return;
+      if (!frontierTechnologies.has(technology.frontier_id)) {
+        frontierTechnologies.set(technology.frontier_id, { ...technology });
+      }
+    });
+
+    (Array.isArray(analysis.engineering_frontier_mappings) ? analysis.engineering_frontier_mappings : []).forEach(mapping => {
+      if (!selectedEngineeringIds.has(mapping?.engineering_id)) return;
+      if (!frontierTechnologies.has(mapping?.frontier_id)) return;
+      const relationKey = `${mapping.engineering_id}::${mapping.frontier_id}`;
+      if (engineeringFrontierKeys.has(relationKey)) return;
+      engineeringFrontierKeys.add(relationKey);
+      engineeringFrontierMappings.push({
+        mapping_id: mapping.mapping_id,
+        engineering_id: mapping.engineering_id,
+        frontier_id: mapping.frontier_id
+      });
     });
   });
 
@@ -1217,45 +1246,11 @@ function buildRealGraphData(files) {
       generated_at: new Date().toISOString()
     },
     core_products: coreProducts,
-    key_field_technologies: [...keyFieldTechnologies.values()],
+    engineering_technologies: [...engineeringTechnologies.values()],
     frontier_technologies: [...frontierTechnologies.values()],
-    product_key_technology_relations: keyRelations,
-    product_frontier_relations: frontierRelations
+    product_engineering_relations: productEngineeringRelations,
+    engineering_frontier_mappings: engineeringFrontierMappings
   };
-}
-
-function collectGraphTechnologies({
-  productId,
-  sourceFile,
-  technologies,
-  technologyMap,
-  relations,
-  relationSet
-}) {
-  const records = Array.isArray(technologies) ? technologies : [];
-  records.forEach(technology => {
-    if (!technology?.technology_name || !technology?.sector) return;
-    const technologyKey = technologyGraphKey(technology);
-    if (!technologyMap.has(technologyKey)) {
-      technologyMap.set(technologyKey, {
-        number: technology.number,
-        technology_name: technology.technology_name,
-        sector: technology.sector
-      });
-    }
-
-    const relationKey = `${productId}::${technologyKey}`;
-    if (relationSet.has(relationKey)) return;
-    relationSet.add(relationKey);
-    relations.push({
-      product_id: productId,
-      technology_key: technologyKey,
-      source_file: sourceFile,
-      evidence: cloneEvidence(technology.evidence),
-      match_score: technology.match_score,
-      decision_reason: technology.decision_reason
-    });
-  });
 }
 
 function cloneEvidence(evidenceItems) {
@@ -1276,56 +1271,19 @@ function refreshRealGraphFromState() {
     return { productCount };
   }
 
-  if (state.mode !== "example") {
-    const hasCompletedAnalysis = state.files.some(item =>
-      ["success", "partial_success", "no_product", "core_product_review", "failed"].includes(item.aiStatus)
-    );
-    state.mode = "empty";
-    state.graphData = null;
-    state.graphStatus = !state.files.length
-      ? "等待生成"
-      : hasCompletedAnalysis ? "无可入图结果" : "等待分析";
-    renderEmptyResults(
-      hasCompletedAnalysis ? "任务分析结果 · 暂无可入图成果" : "空状态"
-    );
-    updateTaskStatus();
-  }
-  return { productCount: 0 };
-}
-
-function hasRealGraphResults() {
-  return state.files.some(item =>
-    GRAPH_ELIGIBLE_AI_STATUSES.has(item.aiStatus)
-      && Boolean(item.aiResult?.analysis?.core_product)
+  const hasCompletedAnalysis = state.files.some(item =>
+    ["success", "partial_success", "no_product", "core_product_review", "failed"].includes(item.aiStatus)
   );
-}
-
-async function showExampleGraph() {
-  if (hasRealGraphResults()) {
-    setTaskMessage("当前已有真实任务书分析图谱。为避免示例与真实数据混淆，请清空当前任务后再查看示例图谱。", "warning");
-    return;
-  }
-  if (state.directFileMode) {
-    dom.graphDescription.textContent = "示例数据加载失败：请使用VS Code的Live Server打开页面";
-    setTaskMessage("示例图谱无法在本地文件模式下加载，请使用Live Server打开index.html，并确认地址以http://开头。", "warning");
-    return;
-  }
-
-  try {
-    const [sample] = await Promise.all([loadExampleData(), ensureControlledTerminology()]);
-    validateExampleGraphData(sample);
-    state.mode = "example";
-    state.graphStatus = "示例模式";
-    state.graphData = sample;
-    state.activeGraphView = GRAPH_VIEW_KEY;
-    renderActiveGraph();
-    updateTaskStatus();
-    setTaskMessage("已加载示例图谱。当前为示例数据，非上传任务书分析结果。");
-  } catch (error) {
-    console.error(error);
-    dom.graphDescription.textContent = "示例图谱加载失败";
-    setTaskMessage("示例图谱加载失败，请检查本地演示服务和示例数据。", "warning");
-  }
+  state.mode = "empty";
+  state.graphData = null;
+  state.graphStatus = !state.files.length
+    ? "等待生成"
+    : hasCompletedAnalysis ? "无可入图结果" : "等待分析";
+  renderEmptyResults(
+    hasCompletedAnalysis ? "任务分析结果 · 暂无可入图成果" : "空状态"
+  );
+  updateTaskStatus();
+  return { productCount: 0 };
 }
 
 function clearCurrentTask() {
@@ -1341,7 +1299,6 @@ function clearCurrentTask() {
   state.aiServiceStatus = "未检查";
   state.graphStatus = "等待生成";
   state.graphData = null;
-  state.activeGraphView = GRAPH_VIEW_KEY;
   dom.fileInput.value = "";
   renderFileList();
   renderEmptyResults();
@@ -1350,55 +1307,31 @@ function clearCurrentTask() {
 }
 
 function renderEmptyResults(modeLabel = "空状态") {
-  updateGraphViewControls();
-  setResultCounts(0, 0);
+  renderGraphLegend();
+  setResultCounts(0, 0, 0);
   dom.kgSvg.replaceChildren();
   resetGraphViewport();
   dom.graphEmptyState.hidden = false;
-  dom.exampleNotice.hidden = true;
-  dom.graphDescription.textContent = `${getActiveGraphConfig().title}视图 · 核心产品与受控技术知识库的二维关联视图`;
+  dom.graphDescription.textContent = "核心产品—工程专业技术—共性前沿技术三层关联视图";
   dom.displayMode.textContent = modeLabel;
   dom.detailBox.textContent = "当前暂无分析结果。";
   dom.jsonBox.textContent = "{}";
 }
 
-function switchGraphView(viewName) {
-  if (!GRAPH_VIEW_CONFIG[viewName]) return;
-  state.activeGraphView = viewName;
-  clearGraphHighlight();
-  if (state.graphData) renderActiveGraph();
-  else renderEmptyResults();
-}
-
-function getActiveGraphConfig() {
-  return GRAPH_VIEW_CONFIG[state.activeGraphView];
-}
-
-function updateGraphViewControls() {
-  const config = getActiveGraphConfig();
-  const isKeyView = state.activeGraphView === GRAPH_VIEW_KEY;
-  dom.keyTechnologyViewButton.classList.toggle("active", isKeyView);
-  dom.keyTechnologyViewButton.setAttribute("aria-pressed", String(isKeyView));
-  dom.frontierViewButton.classList.toggle("active", !isKeyView);
-  dom.frontierViewButton.setAttribute("aria-pressed", String(!isKeyView));
-  dom.technologyCountLabel.textContent = config.technologyLabel;
-  renderGraphLegend(config);
-}
-
-function renderGraphLegend(config) {
+function renderGraphLegend() {
   dom.graphLegend.replaceChildren();
   dom.graphSectorLegend.replaceChildren();
 
-  config.sectors.forEach((sector, index) => {
-    const color = config.colors[index];
+  GRAPH_CONFIG.categories.forEach((category, index) => {
+    const color = GRAPH_CONFIG.colors[index];
     const legend = document.createElement("span");
     const dot = document.createElement("i");
     dot.style.backgroundColor = color;
-    legend.append(dot, document.createTextNode(sector));
+    legend.append(dot, document.createTextNode(category));
     dom.graphLegend.appendChild(legend);
 
     const detailLegend = document.createElement("span");
-    detailLegend.textContent = sector;
+    detailLegend.textContent = category;
     detailLegend.style.setProperty("--legend-color", color);
     dom.graphSectorLegend.appendChild(detailLegend);
   });
@@ -1406,94 +1339,134 @@ function renderGraphLegend(config) {
 
 function renderActiveGraph() {
   const data = state.graphData;
-  const config = getActiveGraphConfig();
   const products = Array.isArray(data?.core_products) ? data.core_products : [];
-  const relations = Array.isArray(data?.[config.relationKey]) ? data[config.relationKey] : [];
-  const relatedTechnologyKeys = new Set(relations.map(item => item.technology_key));
-  const technologies = deduplicateTechnologies(data?.[config.collectionKey] || [])
-    .filter(item => relatedTechnologyKeys.has(technologyGraphKey(item)));
+  const engineeringTechnologies = Array.isArray(data?.engineering_technologies)
+    ? data.engineering_technologies
+    : [];
+  const frontierTechnologies = Array.isArray(data?.frontier_technologies)
+    ? data.frontier_technologies
+    : [];
+  const productEngineeringRelations = Array.isArray(data?.product_engineering_relations)
+    ? data.product_engineering_relations
+    : [];
+  const engineeringFrontierMappings = Array.isArray(data?.engineering_frontier_mappings)
+    ? data.engineering_frontier_mappings
+    : [];
 
-  updateGraphViewControls();
-  setResultCounts(products.length, technologies.length);
-  drawRadialGraph({ products, technologies, relations, config });
+  renderGraphLegend();
+  setResultCounts(products.length, engineeringTechnologies.length, frontierTechnologies.length);
+  drawThreeLayerGraph({
+    products,
+    engineeringTechnologies,
+    frontierTechnologies,
+    productEngineeringRelations,
+    engineeringFrontierMappings
+  });
   dom.graphEmptyState.hidden = true;
-  dom.exampleNotice.hidden = state.mode !== "example";
   const realDocumentCount = data?.metadata?.source_document_count || products.length;
-  dom.graphDescription.textContent = state.mode === "real"
-    ? `当前展示${realDocumentCount}份可入图任务书分析结果 · ${config.title}视图`
-    : `${config.title}视图 · 核心产品与受控技术知识库的二维关联视图`;
-  dom.displayMode.textContent = `${state.mode === "example" ? "示例图谱" : "任务分析结果"} · ${config.title}`;
-  dom.detailBox.textContent = "点击核心产品或技术节点查看关联信息。";
-  dom.jsonBox.textContent = JSON.stringify({
-    mode: state.mode,
-    active_view: state.activeGraphView,
-    core_products: products,
-    technologies,
-    relations
-  }, null, 2);
+  dom.graphDescription.textContent = `当前展示${realDocumentCount}份可入图任务书分析结果 · 三层关联视图`;
+  dom.displayMode.textContent = "任务分析结果 · 三层图谱";
+  dom.detailBox.textContent = "点击核心产品、工程专业技术或共性前沿技术节点查看信息。";
+  dom.jsonBox.textContent = JSON.stringify(data, null, 2);
 }
 
-function setResultCounts(productCount, technologyCount) {
+function setResultCounts(productCount, engineeringCount, frontierCount) {
   document.getElementById("mProduct").textContent = productCount;
-  dom.mTechnology.textContent = technologyCount;
+  dom.mEngineering.textContent = engineeringCount;
+  dom.mFrontier.textContent = frontierCount;
 }
 
-function drawRadialGraph({ products, technologies, relations, config }) {
+function drawThreeLayerGraph({
+  products,
+  engineeringTechnologies,
+  frontierTechnologies,
+  productEngineeringRelations,
+  engineeringFrontierMappings
+}) {
   const svg = dom.kgSvg;
   svg.replaceChildren();
   resetGraphViewport();
 
   const centerX = 480;
   const centerY = 410;
-  drawTechnologySectors(svg, centerX, centerY, config);
+  drawCategorySectors(svg, centerX, centerY);
   svg.append(
-    createSvgElement("circle", { cx: centerX, cy: centerY, r: 125, class: "ring-line product-ring" }),
-    createSvgElement("circle", { cx: centerX, cy: centerY, r: 305, class: "ring-line technology-ring" })
+    createSvgElement("circle", { cx: centerX, cy: centerY, r: 85, class: "ring-line product-ring" }),
+    createSvgElement("circle", { cx: centerX, cy: centerY, r: 225, class: "ring-line technology-ring" }),
+    createSvgElement("circle", { cx: centerX, cy: centerY, r: 350, class: "ring-line technology-ring" })
   );
 
-  const productPositions = createProductPositions(products, centerX, centerY, 125);
-  const technologyPositions = createTechnologyPositions(technologies, centerX, centerY, config);
+  const productPositions = createProductPositions(products, centerX, centerY, products.length === 1 ? 0 : 70);
+  const engineeringPositions = createLayerPositions(engineeringTechnologies, centerX, centerY, 225);
+  const frontierPositions = createLayerPositions(frontierTechnologies, centerX, centerY, 350);
   const productMap = new Map(productPositions.map(position => [position.item.product_id, position]));
-  const technologyMap = new Map(technologyPositions.map(position => [technologyGraphKey(position.item), position]));
+  const engineeringMap = new Map(
+    engineeringPositions.map(position => [position.item.engineering_id, position])
+  );
+  const frontierMap = new Map(
+    frontierPositions.map(position => [position.item.frontier_id, position])
+  );
 
-  relations.forEach((relation, index) => {
+  productEngineeringRelations.forEach((relation, index) => {
     const source = productMap.get(relation.product_id);
-    const target = technologyMap.get(relation.technology_key);
+    const target = engineeringMap.get(relation.engineering_id);
     if (!source || !target) return;
-    svg.appendChild(createRelationshipEdge(source, target, relation, index));
+    svg.appendChild(createRelationshipEdge(
+      source,
+      target,
+      `product:${relation.product_id}->engineering:${relation.engineering_id}`,
+      index
+    ));
+  });
+  engineeringFrontierMappings.forEach((mapping, index) => {
+    const source = engineeringMap.get(mapping.engineering_id);
+    const target = frontierMap.get(mapping.frontier_id);
+    if (!source || !target) return;
+    svg.appendChild(createRelationshipEdge(
+      source,
+      target,
+      `engineering:${mapping.engineering_id}->frontier:${mapping.frontier_id}`,
+      productEngineeringRelations.length + index
+    ));
   });
 
   productPositions.forEach(position => {
     svg.appendChild(makeGraphNode(position, {
       type: "product",
       color: getCss("--product"),
-      viewTitle: config.title
+      viewTitle: "核心产品"
     }));
   });
-  technologyPositions.forEach(position => {
-    const sectorIndex = config.sectors.indexOf(position.item.sector);
+  engineeringPositions.forEach(position => {
     svg.appendChild(makeGraphNode(position, {
-      type: "technology",
-      color: config.colors[sectorIndex],
-      viewTitle: config.title
+      type: "engineering",
+      color: getCategoryColor(position.item.category),
+      viewTitle: "工程专业技术"
+    }));
+  });
+  frontierPositions.forEach(position => {
+    svg.appendChild(makeGraphNode(position, {
+      type: "frontier",
+      color: getCategoryColor(position.item.category),
+      viewTitle: "共性前沿技术"
     }));
   });
 }
 
-function drawTechnologySectors(svg, centerX, centerY, config) {
-  const sectorSize = 360 / config.sectors.length;
-  config.sectors.forEach((sector, index) => {
+function drawCategorySectors(svg, centerX, centerY) {
+  const sectorSize = 360 / GRAPH_CONFIG.categories.length;
+  GRAPH_CONFIG.categories.forEach((category, index) => {
     const start = -90 + index * sectorSize;
     const end = start + sectorSize;
-    const color = config.colors[index];
+    const color = GRAPH_CONFIG.colors[index];
     svg.appendChild(createSvgElement("path", {
-      d: describeAnnularSector(centerX, centerY, 230, 395, start, end),
+      d: describeAnnularSector(centerX, centerY, 165, 395, start, end),
       class: "technology-sector",
       fill: hexToRgba(color, 0.11),
       stroke: hexToRgba(color, 0.42)
     }));
     const labelPosition = polar(centerX, centerY, 368, start + sectorSize / 2);
-    const label = createSvgText(labelPosition.x, labelPosition.y + 5, sector, "sector-label");
+    const label = createSvgText(labelPosition.x, labelPosition.y + 5, category, "sector-label");
     label.setAttribute("fill", color);
     svg.appendChild(label);
   });
@@ -1507,22 +1480,29 @@ function createProductPositions(products, centerX, centerY, radius) {
   });
 }
 
-function createTechnologyPositions(technologies, centerX, centerY, config) {
+function createLayerPositions(technologies, centerX, centerY, radius) {
   const positions = [];
-  const sectorSize = 360 / config.sectors.length;
-  config.sectors.forEach((sector, sectorIndex) => {
-    const sectorItems = technologies.filter(item => item.sector === sector);
+  const sectorSize = 360 / GRAPH_CONFIG.categories.length;
+  GRAPH_CONFIG.categories.forEach((category, sectorIndex) => {
+    const sectorItems = technologies.filter(item => item.category === category);
     const sectorStart = -90 + sectorIndex * sectorSize;
     sectorItems.forEach((item, itemIndex) => {
       const angle = sectorStart + sectorSize * ((itemIndex + 1) / (sectorItems.length + 1));
-      const radius = sectorItems.length > 3 ? 286 + (itemIndex % 2) * 38 : 305;
-      positions.push({ ...polar(centerX, centerY, radius, angle), angle, item });
+      const adjustedRadius = sectorItems.length > 4
+        ? radius + (itemIndex % 2 === 0 ? -16 : 16)
+        : radius;
+      positions.push({ ...polar(centerX, centerY, adjustedRadius, angle), angle, item });
     });
   });
   return positions;
 }
 
-function createRelationshipEdge(source, target, relation, index) {
+function getCategoryColor(category) {
+  const index = GRAPH_CONFIG.categories.indexOf(category);
+  return GRAPH_CONFIG.colors[index >= 0 ? index : 0];
+}
+
+function createRelationshipEdge(source, target, edgeKey, index) {
   const bend = index % 2 === 0 ? 15 : -15;
   const middleX = (source.x + target.x) / 2;
   const middleY = (source.y + target.y) / 2;
@@ -1534,25 +1514,26 @@ function createRelationshipEdge(source, target, relation, index) {
   const edge = createSvgElement("path", {
     d: `M ${source.x} ${source.y} Q ${controlX} ${controlY} ${target.x} ${target.y}`,
     class: "relationship-edge",
-    "data-product-id": relation.product_id,
-    "data-technology-key": relation.technology_key
+    "data-edge-key": edgeKey
   });
   return edge;
 }
 
 function makeGraphNode(position, { type, color, viewTitle }) {
   const isProduct = type === "product";
-  const nodeKey = isProduct ? position.item.product_id : technologyGraphKey(position.item);
-  const fullName = isProduct ? position.item.name : position.item.technology_name;
+  const nodeKey = graphNodeKey(type, position.item);
+  const fullName = isProduct
+    ? position.item.name
+    : type === "engineering" ? position.item.technology_name : position.item.name;
   const group = createSvgElement("g", {
-    class: `node graph-node ${isProduct ? "product-node" : "technology-node"}`,
+    class: `node graph-node ${isProduct ? "product-node" : `technology-node ${type}-node`}`,
     "data-node-type": type,
     "data-node-key": nodeKey
   });
   const circle = createSvgElement("circle", {
     cx: position.x,
     cy: position.y,
-    r: isProduct ? 24 : 17,
+    r: isProduct ? 24 : type === "engineering" ? 18 : 15,
     fill: color,
     class: "node-circle"
   });
@@ -1583,12 +1564,21 @@ function makeGraphNode(position, { type, color, viewTitle }) {
     if (isProduct) {
       highlightProduct(position.item.product_id);
       showProductDetail(position.item);
+    } else if (type === "engineering") {
+      highlightEngineering(position.item.engineering_id);
+      showEngineeringDetail(position.item);
     } else {
-      highlightTechnology(nodeKey);
-      showTechnologyDetail(position.item, viewTitle);
+      highlightFrontier(position.item.frontier_id);
+      showFrontierDetail(position.item);
     }
   });
   return group;
+}
+
+function graphNodeKey(type, item) {
+  if (type === "product") return `product:${item.product_id}`;
+  if (type === "engineering") return `engineering:${item.engineering_id}`;
+  return `frontier:${item.frontier_id}`;
 }
 
 function showProductDetail(product) {
@@ -1602,27 +1592,32 @@ function showProductDetail(product) {
 
   appendTechnologyTags(
     content,
-    "关键领域技术",
-    getProductTechnologies(product.product_id, "key_field_technologies", "product_key_technology_relations")
+    "工程专业技术",
+    getProductEngineeringTechnologies(product.product_id)
   );
   appendTechnologyTags(
     content,
     "共性前沿技术",
-    getProductTechnologies(product.product_id, "frontier_technologies", "product_frontier_relations")
+    getProductFrontierTechnologies(product.product_id)
   );
   dom.detailBox.replaceChildren(content);
 }
 
-function showTechnologyDetail(technology, viewTitle) {
-  const content = createNodeDetailHeader(technology.technology_name, viewTitle);
+function showEngineeringDetail(technology) {
+  const content = createNodeDetailHeader(technology.technology_name, "工程专业技术");
   const sector = document.createElement("span");
   sector.className = "node-sector-badge";
-  sector.textContent = technology.sector;
+  sector.textContent = technology.category;
   content.appendChild(sector);
 
+  const controlled = state.engineeringTechnologies.find(
+    item => item.engineering_id === technology.engineering_id
+  );
+  appendDetailText(content, "技术说明/依据", controlled?.basis || "—");
+
   const products = new Map((state.graphData?.core_products || []).map(item => [item.product_id, item]));
-  const relations = getActiveRelations().filter(
-    item => item.technology_key === technologyGraphKey(technology)
+  const relations = (state.graphData?.product_engineering_relations || []).filter(
+    item => item.engineering_id === technology.engineering_id
   );
   const section = document.createElement("section");
   section.className = "node-detail-section";
@@ -1655,6 +1650,31 @@ function showTechnologyDetail(technology, viewTitle) {
     section.appendChild(empty);
   }
   content.appendChild(section);
+  appendTechnologyTags(
+    content,
+    "关联共性前沿技术",
+    getEngineeringFrontierTechnologies(technology.engineering_id)
+  );
+  dom.detailBox.replaceChildren(content);
+}
+
+function showFrontierDetail(technology) {
+  const content = createNodeDetailHeader(technology.name, "共性前沿技术");
+  const sector = document.createElement("span");
+  sector.className = "node-sector-badge";
+  sector.textContent = technology.category;
+  content.appendChild(sector);
+  appendDetailText(content, "来源", "《全球工程前沿2025》");
+  appendDetailText(content, "权威得分", String(technology.authority_score ?? "—"));
+
+  const engineering = new Map(
+    (state.graphData?.engineering_technologies || []).map(item => [item.engineering_id, item])
+  );
+  const relatedEngineering = (state.graphData?.engineering_frontier_mappings || [])
+    .filter(mapping => mapping.frontier_id === technology.frontier_id)
+    .map(mapping => engineering.get(mapping.engineering_id))
+    .filter(Boolean);
+  appendTechnologyTags(content, "关联工程专业技术", relatedEngineering);
   dom.detailBox.replaceChildren(content);
 }
 
@@ -1705,14 +1725,34 @@ function appendEvidenceDetails(container, label, evidenceItems) {
   container.appendChild(details);
 }
 
-function getProductTechnologies(productId, technologyCollectionKey, relationCollectionKey) {
+function getProductEngineeringTechnologies(productId) {
   const technologies = new Map(
-    (state.graphData?.[technologyCollectionKey] || []).map(item => [technologyGraphKey(item), item])
+    (state.graphData?.engineering_technologies || []).map(item => [item.engineering_id, item])
   );
-  return (state.graphData?.[relationCollectionKey] || [])
+  return (state.graphData?.product_engineering_relations || [])
     .filter(item => item.product_id === productId)
-    .map(item => technologies.get(item.technology_key))
+    .map(item => technologies.get(item.engineering_id))
     .filter(Boolean);
+}
+
+function getEngineeringFrontierTechnologies(engineeringId) {
+  const technologies = new Map(
+    (state.graphData?.frontier_technologies || []).map(item => [item.frontier_id, item])
+  );
+  return (state.graphData?.engineering_frontier_mappings || [])
+    .filter(item => item.engineering_id === engineeringId)
+    .map(item => technologies.get(item.frontier_id))
+    .filter(Boolean);
+}
+
+function getProductFrontierTechnologies(productId) {
+  const unique = new Map();
+  getProductEngineeringTechnologies(productId).forEach(engineering => {
+    getEngineeringFrontierTechnologies(engineering.engineering_id).forEach(frontier => {
+      if (!unique.has(frontier.frontier_id)) unique.set(frontier.frontier_id, frontier);
+    });
+  });
+  return [...unique.values()];
 }
 
 function appendTechnologyTags(container, titleText, technologies) {
@@ -1725,8 +1765,9 @@ function appendTechnologyTags(container, titleText, technologies) {
   tags.className = "node-technology-tags";
   technologies.forEach(technology => {
     const tag = document.createElement("span");
-    tag.textContent = technology.technology_name;
-    tag.title = `${technology.sector}｜${technology.technology_name}`;
+    const name = technology.technology_name || technology.name;
+    tag.textContent = name;
+    tag.title = `${technology.category}｜${name}`;
     tags.appendChild(tag);
   });
   section.append(heading, tags);
@@ -1734,32 +1775,81 @@ function appendTechnologyTags(container, titleText, technologies) {
 }
 
 function highlightProduct(productId) {
-  const relations = getActiveRelations();
-  const technologyKeys = new Set(relations.filter(item => item.product_id === productId).map(item => item.technology_key));
-  applyGraphHighlight(new Set([productId]), technologyKeys);
+  const engineeringIds = new Set(
+    (state.graphData?.product_engineering_relations || [])
+      .filter(item => item.product_id === productId)
+      .map(item => item.engineering_id)
+  );
+  const frontierIds = new Set(
+    (state.graphData?.engineering_frontier_mappings || [])
+      .filter(item => engineeringIds.has(item.engineering_id))
+      .map(item => item.frontier_id)
+  );
+  const nodeKeys = new Set([
+    `product:${productId}`,
+    ...[...engineeringIds].map(id => `engineering:${id}`),
+    ...[...frontierIds].map(id => `frontier:${id}`)
+  ]);
+  applyGraphHighlight(nodeKeys, collectRelatedEdgeKeys(nodeKeys));
 }
 
-function highlightTechnology(technologyKey) {
-  const relations = getActiveRelations();
-  const productIds = new Set(relations.filter(item => item.technology_key === technologyKey).map(item => item.product_id));
-  applyGraphHighlight(productIds, new Set([technologyKey]));
+function highlightEngineering(engineeringId) {
+  const productIds = new Set(
+    (state.graphData?.product_engineering_relations || [])
+      .filter(item => item.engineering_id === engineeringId)
+      .map(item => item.product_id)
+  );
+  const frontierIds = new Set(
+    (state.graphData?.engineering_frontier_mappings || [])
+      .filter(item => item.engineering_id === engineeringId)
+      .map(item => item.frontier_id)
+  );
+  const nodeKeys = new Set([
+    `engineering:${engineeringId}`,
+    ...[...productIds].map(id => `product:${id}`),
+    ...[...frontierIds].map(id => `frontier:${id}`)
+  ]);
+  applyGraphHighlight(nodeKeys, collectRelatedEdgeKeys(nodeKeys));
 }
 
-function getActiveRelations() {
-  const relationKey = getActiveGraphConfig().relationKey;
-  return Array.isArray(state.graphData?.[relationKey]) ? state.graphData[relationKey] : [];
+function highlightFrontier(frontierId) {
+  const engineeringIds = new Set(
+    (state.graphData?.engineering_frontier_mappings || [])
+      .filter(item => item.frontier_id === frontierId)
+      .map(item => item.engineering_id)
+  );
+  const productIds = new Set(
+    (state.graphData?.product_engineering_relations || [])
+      .filter(item => engineeringIds.has(item.engineering_id))
+      .map(item => item.product_id)
+  );
+  const nodeKeys = new Set([
+    `frontier:${frontierId}`,
+    ...[...engineeringIds].map(id => `engineering:${id}`),
+    ...[...productIds].map(id => `product:${id}`)
+  ]);
+  applyGraphHighlight(nodeKeys, collectRelatedEdgeKeys(nodeKeys));
 }
 
-function applyGraphHighlight(productIds, technologyKeys) {
+function collectRelatedEdgeKeys(nodeKeys) {
+  return new Set(
+    [...dom.kgSvg.querySelectorAll(".relationship-edge")]
+      .map(edge => edge.dataset.edgeKey)
+      .filter(edgeKey => {
+        const [source, target] = edgeKey.split("->");
+        return nodeKeys.has(source) && nodeKeys.has(target);
+      })
+  );
+}
+
+function applyGraphHighlight(nodeKeys, edgeKeys) {
   dom.kgSvg.querySelectorAll(".graph-node").forEach(node => {
-    const active = node.dataset.nodeType === "product"
-      ? productIds.has(node.dataset.nodeKey)
-      : technologyKeys.has(node.dataset.nodeKey);
+    const active = nodeKeys.has(node.dataset.nodeKey);
     node.classList.toggle("is-highlighted", active);
     node.classList.toggle("is-muted", !active);
   });
   dom.kgSvg.querySelectorAll(".relationship-edge").forEach(edge => {
-    const active = productIds.has(edge.dataset.productId) && technologyKeys.has(edge.dataset.technologyKey);
+    const active = edgeKeys.has(edge.dataset.edgeKey);
     edge.classList.toggle("is-highlighted", active);
     edge.classList.toggle("is-muted", !active);
   });
@@ -1778,7 +1868,9 @@ function handleGraphCanvasClick(event) {
   }
   if (event.target.closest(".graph-node")) return;
   clearGraphHighlight();
-  if (state.graphData) dom.detailBox.textContent = "点击核心产品或技术节点查看关联信息。";
+  if (state.graphData) {
+    dom.detailBox.textContent = "点击核心产品、工程专业技术或共性前沿技术节点查看信息。";
+  }
 }
 
 function handleGraphWheel(event) {
@@ -1846,58 +1938,6 @@ function applyGraphViewBox() {
   dom.kgSvg.setAttribute("viewBox", `${x} ${y} ${width} ${height}`);
 }
 
-function deduplicateTechnologies(technologies) {
-  const unique = new Map();
-  technologies.forEach(item => {
-    const key = technologyGraphKey(item);
-    if (!unique.has(key)) unique.set(key, item);
-  });
-  return [...unique.values()];
-}
-
-function technologyGraphKey(technology) {
-  return `${technology.sector}::${technology.technology_name}`;
-}
-
-function validateExampleGraphData(data) {
-  const products = Array.isArray(data.core_products) ? data.core_products : [];
-  const productIds = new Set(products.map(item => item.product_id));
-  if (!products.length || productIds.size !== products.length) throw new Error("示例核心产品数据无效。");
-
-  validateExampleTechnologySet(
-    data.key_field_technologies,
-    data.product_key_technology_relations,
-    state.keyFieldTechnologies,
-    KEY_TECHNOLOGY_SECTOR_ORDER,
-    productIds
-  );
-  validateExampleTechnologySet(
-    data.frontier_technologies,
-    data.product_frontier_relations,
-    state.frontierTechnologies,
-    FRONTIER_SECTOR_ORDER,
-    productIds
-  );
-}
-
-function validateExampleTechnologySet(technologies, relations, controlledTerms, allowedSectors, productIds) {
-  if (!Array.isArray(technologies) || !Array.isArray(relations)) throw new Error("示例技术关系结构不完整。");
-  const controlled = new Set(controlledTerms.map(item => `${item.number}::${item.sector}::${item.technology_name}`));
-  const technologyKeys = new Set();
-  technologies.forEach(item => {
-    if (!allowedSectors.includes(item.sector)) throw new Error(`示例技术sector无效：${item.sector}`);
-    if (!controlled.has(`${item.number}::${item.sector}::${item.technology_name}`)) {
-      throw new Error(`示例技术不在V0.3受控词库中：${item.technology_name}`);
-    }
-    technologyKeys.add(technologyGraphKey(item));
-  });
-  relations.forEach(item => {
-    if (!productIds.has(item.product_id) || !technologyKeys.has(item.technology_key)) {
-      throw new Error("示例产品—技术关系引用无效。");
-    }
-  });
-}
-
 function hexToRgba(hex, alpha) {
   const value = hex.replace("#", "");
   const red = Number.parseInt(value.slice(0, 2), 16);
@@ -1908,7 +1948,7 @@ function hexToRgba(hex, alpha) {
 
 async function ensureControlledTerminology() {
   if (state.directFileMode) throw new Error("DIRECT_FILE_MODE");
-  if (state.keyFieldTechnologies.length && state.frontierTechnologies.length) return;
+  if (state.engineeringTechnologies.length && state.frontierTechnologies.length) return;
   if (!state.terminologyPromise) state.terminologyPromise = fetchControlledTerminology();
 
   try {
@@ -1923,32 +1963,24 @@ async function fetchControlledTerminology() {
   const aiResponse = await fetch(AI_READ_VIEW_URL);
   if (!aiResponse.ok) throw new Error(`AI读取视图加载失败：${aiResponse.status}`);
   const aiData = await aiResponse.json();
-  if (!Array.isArray(aiData.key_field_technologies) || !Array.isArray(aiData.frontier_technologies)) {
+  if (!Array.isArray(aiData.engineering_technologies) || !Array.isArray(aiData.frontier_technologies)) {
     throw new Error("AI读取视图数据结构不完整。");
   }
 
-  state.keyFieldTechnologies = aiData.key_field_technologies;
+  state.engineeringTechnologies = aiData.engineering_technologies;
   state.frontierTechnologies = aiData.frontier_technologies;
 }
 
 async function primeKnowledgeCounts() {
   try {
     await ensureControlledTerminology();
-    dom.domainLibraryCount.textContent = `${state.keyFieldTechnologies.length} 项`;
+    dom.domainLibraryCount.textContent = `${state.engineeringTechnologies.length} 项`;
     dom.frontierLibraryCount.textContent = `${state.frontierTechnologies.length} 项`;
   } catch (error) {
     console.error(error);
     dom.domainLibraryCount.textContent = "加载失败";
     dom.frontierLibraryCount.textContent = "加载失败";
   }
-}
-
-async function loadExampleData() {
-  if (state.sampleData) return state.sampleData;
-  const response = await fetch(SAMPLE_DATA_URL);
-  if (!response.ok) throw new Error(`示例数据加载失败：${response.status}`);
-  state.sampleData = await response.json();
-  return state.sampleData;
 }
 
 function formatFileSize(bytes) {
