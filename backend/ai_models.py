@@ -1,4 +1,4 @@
-"""Pydantic contracts for V0.5B AI analysis and validated results."""
+"""Pydantic contracts for V0.7 core-product and engineering analysis."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from typing_extensions import Annotated
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 ProductFullName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=30)]
 ProductDisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=16)]
-EvidenceText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+EvidenceText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
 
 
 class StrictModel(BaseModel):
@@ -28,11 +28,6 @@ class EvidenceSection(str, Enum):
 class RelevanceLevel(str, Enum):
     DIRECT = "direct"
     SUPPORTING = "supporting"
-
-
-class EvidenceLevel(str, Enum):
-    STRONG = "strong"
-    MODERATE = "moderate"
 
 
 class ImplementationLevel(str, Enum):
@@ -56,24 +51,25 @@ class CoreProduct(StrictModel):
     evidence: list[EvidenceItem] = Field(min_length=1, max_length=1)
 
 
-class TechnologyCandidate(StrictModel):
+class EngineeringTechnology(StrictModel):
+    engineering_id: ShortText
     technology_name: ShortText
-    sector: ShortText
+    category: ShortText
     evidence: list[EvidenceItem] = Field(min_length=1, max_length=2)
     relevance_level: RelevanceLevel
-    evidence_level: EvidenceLevel
     implementation_level: ImplementationLevel
     term_fit: TermFit
+    match_score: int = Field(ge=0, le=100)
+    decision_reason: ShortText
 
 
-class RawTechnologyCandidate(BaseModel):
-    # term_id is authoritative; harmless echoed names/sectors are ignored rather than trusted.
+class RawEngineeringCandidate(BaseModel):
+    # engineering_id is authoritative; echoed names or categories are ignored.
     model_config = ConfigDict(extra="ignore", str_strip_whitespace=True)
 
-    term_id: ShortText
+    engineering_id: ShortText
     evidence: list[EvidenceItem] = Field(min_length=1, max_length=2)
     relevance_level: RelevanceLevel
-    evidence_level: EvidenceLevel
     implementation_level: ImplementationLevel
     term_fit: TermFit
 
@@ -81,24 +77,11 @@ class RawTechnologyCandidate(BaseModel):
 class RawAIAnalysis(StrictModel):
     # Keep the envelope strict while validating the product and each candidate independently.
     core_product: Any | None
-    key_field_candidates: list[Any] = Field(default_factory=list)
-    frontier_candidates: list[Any] = Field(default_factory=list)
-
-
-class ScoredTechnology(TechnologyCandidate):
-    number: ShortText
-    technology_key: ShortText
-    match_score: int = Field(ge=0, le=10)
-    decision_reason: ShortText
-
-
-class ReviewCandidates(StrictModel):
-    key_field_technologies: list[ScoredTechnology] = Field(default_factory=list)
-    frontier_technologies: list[ScoredTechnology] = Field(default_factory=list)
+    engineering_candidates: list[Any] = Field(default_factory=list)
 
 
 class RejectedCandidate(StrictModel):
-    category: Literal["key_field", "frontier"]
+    category: Literal["engineering"]
     candidate_index: int = Field(ge=1)
     reason: ShortText
 
@@ -106,11 +89,10 @@ class RejectedCandidate(StrictModel):
 class ValidatedAnalysis(StrictModel):
     terminology_version: ShortText
     core_product: CoreProduct | None
-    key_field_technologies: list[ScoredTechnology] = Field(default_factory=list, max_length=3)
-    frontier_technologies: list[ScoredTechnology] = Field(default_factory=list, max_length=2)
-    review_candidates: ReviewCandidates = Field(default_factory=ReviewCandidates)
+    engineering_technologies: list[EngineeringTechnology] = Field(default_factory=list, max_length=3)
     rejected_candidates: list[RejectedCandidate] = Field(default_factory=list)
     core_product_issue: str | None = None
+    engineering_technology_issue: str | None = None
 
 
 class TokenUsage(StrictModel):

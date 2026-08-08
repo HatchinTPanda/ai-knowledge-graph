@@ -1,55 +1,51 @@
-"""Exact terminology, evidence, scoring, and publication selection for V0.5B."""
+"""V0.7 engineering terminology, evidence validation, and match scoring."""
 
 from __future__ import annotations
 
-import json
 import re
-from dataclasses import dataclass
 from functools import lru_cache
-from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from pydantic import ValidationError
 
 try:
     from .ai_models import (
         CoreProduct,
-        EvidenceLevel,
+        EngineeringTechnology,
         EvidenceItem,
         EvidenceSection,
         ImplementationLevel,
         RawAIAnalysis,
-        RawTechnologyCandidate,
+        RawEngineeringCandidate,
         RejectedCandidate,
         RelevanceLevel,
-        ReviewCandidates,
-        ScoredTechnology,
-        TechnologyCandidate,
         TermFit,
         ValidatedAnalysis,
+    )
+    from .terminology_repository import (
+        TerminologyRepository,
+        get_v11_terminology_repository,
     )
 except ImportError:  # Direct execution support
     from ai_models import (
         CoreProduct,
-        EvidenceLevel,
+        EngineeringTechnology,
         EvidenceItem,
         EvidenceSection,
         ImplementationLevel,
         RawAIAnalysis,
-        RawTechnologyCandidate,
+        RawEngineeringCandidate,
         RejectedCandidate,
         RelevanceLevel,
-        ReviewCandidates,
-        ScoredTechnology,
-        TechnologyCandidate,
         TermFit,
         ValidatedAnalysis,
     )
+    from terminology_repository import (
+        TerminologyRepository,
+        get_v11_terminology_repository,
+    )
 
 
-DEFAULT_TERMINOLOGY_PATH = (
-    Path(__file__).resolve().parents[1] / "data" / "terminology" / "ai_read_view_v0_3.json"
-)
 ANALYSIS_HEADINGS = {
     EvidenceSection.ASSESSMENT_TARGETS: "二、拟达到的考核指标及技术经济效益",
     EvidenceSection.TECHNICAL_ROUTE: "三、技术路线",
@@ -64,89 +60,46 @@ INVALID_PRODUCT_NAMES = {
     "智能平台",
 }
 RELEVANCE_POINTS = {
-    RelevanceLevel.DIRECT: 3,
-    RelevanceLevel.SUPPORTING: 2,
+    RelevanceLevel.DIRECT: 40,
+    RelevanceLevel.SUPPORTING: 28,
 }
-EVIDENCE_POINTS = {
-    EvidenceLevel.STRONG: 3,
-    EvidenceLevel.MODERATE: 2,
+EVIDENCE_SECTION_POINTS = {
+    EvidenceSection.ASSESSMENT_TARGETS: 30,
+    EvidenceSection.TECHNICAL_ROUTE: 27,
+    EvidenceSection.RESEARCH_PURPOSE: 20,
 }
 IMPLEMENTATION_POINTS = {
-    ImplementationLevel.CONCRETE: 2,
-    ImplementationLevel.GENERIC: 1,
+    ImplementationLevel.CONCRETE: 20,
+    ImplementationLevel.GENERIC: 12,
 }
 TERM_FIT_POINTS = {
-    TermFit.EXACT: 2,
-    TermFit.BROAD: 1,
+    TermFit.EXACT: 10,
+    TermFit.BROAD: 6,
 }
-SECTION_PRIORITY = {
-    EvidenceSection.ASSESSMENT_TARGETS: 0,
-    EvidenceSection.TECHNICAL_ROUTE: 1,
-    EvidenceSection.RESEARCH_PURPOSE: 2,
-}
+MAX_ENGINEERING_CANDIDATES = 3
+NO_ENGINEERING_REASON = "未找到具有充分原文证据的工程专业技术"
 
 
 class TerminologyValidationError(ValueError):
-    """Raised when model output is not supported by controlled data or source evidence."""
-
-
-@dataclass(frozen=True)
-class ControlledTerm:
-    term_id: str
-    number: str
-    sector: str
-    technology_name: str
-
-    @property
-    def key(self) -> str:
-        return f"{self.sector}::{self.technology_name}"
+    """Raised when model output is not supported by controlled data or evidence."""
 
 
 class TerminologyCatalog:
-    def __init__(self, source_path: Path = DEFAULT_TERMINOLOGY_PATH) -> None:
-        self.source_path = Path(source_path)
-        payload = json.loads(self.source_path.read_text(encoding="utf-8"))
-        metadata = payload.get("metadata", {})
-        self.version = str(metadata.get("version") or "V0.3")
-        self.key_field_terms, self.key_field_terms_by_id = self._load_terms(
-            payload.get("key_field_technologies"), "关键领域技术", "K"
-        )
-        self.frontier_terms, self.frontier_terms_by_id = self._load_terms(
-            payload.get("frontier_technologies"), "共性前沿技术", "F"
-        )
+    """Small V1.1 engineering whitelist view retained for existing callers."""
 
-    @staticmethod
-    def _load_terms(
-        records: object,
-        label: str,
-        prefix: str,
-    ) -> tuple[dict[str, ControlledTerm], dict[str, ControlledTerm]]:
-        if not isinstance(records, list) or not records:
-            raise TerminologyValidationError(f"{label}受控词表为空或结构无效")
-        terms: dict[str, ControlledTerm] = {}
-        terms_by_id: dict[str, ControlledTerm] = {}
-        for index, record in enumerate(records, start=1):
-            if not isinstance(record, dict):
-                raise TerminologyValidationError(f"{label}包含无效记录")
-            term = ControlledTerm(
-                term_id=f"{prefix}{index:03d}",
-                number=str(record.get("number") or "").strip(),
-                sector=str(record.get("sector") or "").strip(),
-                technology_name=str(record.get("technology_name") or "").strip(),
+    def __init__(self, repository: TerminologyRepository | None = None) -> None:
+        self.repository = repository or get_v11_terminology_repository()
+        self.version = str(self.repository.metadata.get("terminology_version") or "V1.1")
+        self.engineering_terms_by_id = self.repository.engineering_by_id
+
+    def compact_engineering_terms(self) -> str:
+        lines: list[str] = []
+        for term in self.repository.engineering_technologies:
+            basis = " ".join(str(term.get("basis") or "").split())
+            lines.append(
+                f"{term['engineering_id']}｜{term['category']}｜{term['name']}｜{basis}"
             )
-            if not term.number or not term.sector or not term.technology_name:
-                raise TerminologyValidationError(f"{label}包含缺失字段的记录")
-            if term.key in terms:
-                raise TerminologyValidationError(f"{label}存在重复键：{term.key}")
-            terms[term.key] = term
-            terms_by_id[term.term_id] = term
-        return terms, terms_by_id
-
-    def compact_key_field_terms(self) -> str:
-        return _compact_terms(self.key_field_terms.values())
-
-    def compact_frontier_terms(self) -> str:
-        return _compact_terms(self.frontier_terms.values())
+        return "\n".join(lines)
 
 
 @lru_cache(maxsize=1)
@@ -164,11 +117,10 @@ def validate_and_score_analysis(
         return ValidatedAnalysis(
             terminology_version=catalog.version,
             core_product=None,
-            key_field_technologies=[],
-            frontier_technologies=[],
-            review_candidates=ReviewCandidates(),
+            engineering_technologies=[],
             rejected_candidates=[],
             core_product_issue=None,
+            engineering_technology_issue=None,
         )
 
     try:
@@ -178,41 +130,25 @@ def validate_and_score_analysis(
         return ValidatedAnalysis(
             terminology_version=catalog.version,
             core_product=None,
-            key_field_technologies=[],
-            frontier_technologies=[],
-            review_candidates=ReviewCandidates(),
+            engineering_technologies=[],
             rejected_candidates=[],
             core_product_issue=_friendly_validation_reason(error, "核心产品"),
+            engineering_technology_issue=None,
         )
 
-    key_scored, key_rejected = _validate_and_score_candidates(
-        raw.key_field_candidates,
-        catalog.key_field_terms_by_id,
+    scored, rejected = _validate_and_score_engineering_candidates(
+        raw.engineering_candidates,
+        catalog.engineering_terms_by_id,
         sections,
-        category="key_field",
-        limit=6,
     )
-    frontier_scored, frontier_rejected = _validate_and_score_candidates(
-        raw.frontier_candidates,
-        catalog.frontier_terms_by_id,
-        sections,
-        category="frontier",
-        limit=3,
-    )
-
-    key_graph, key_review = _select_key_field_terms(key_scored)
-    frontier_graph, frontier_review = _select_frontier_terms(frontier_scored)
+    selected = sorted(scored, key=lambda item: -item.match_score)[:MAX_ENGINEERING_CANDIDATES]
     return ValidatedAnalysis(
         terminology_version=catalog.version,
         core_product=product,
-        key_field_technologies=key_graph,
-        frontier_technologies=frontier_graph,
-        review_candidates=ReviewCandidates(
-            key_field_technologies=key_review,
-            frontier_technologies=frontier_review,
-        ),
-        rejected_candidates=key_rejected + frontier_rejected,
+        engineering_technologies=selected,
+        rejected_candidates=rejected,
         core_product_issue=None,
+        engineering_technology_issue=NO_ENGINEERING_REASON if not selected else None,
     )
 
 
@@ -222,60 +158,67 @@ def _validate_core_product(product: CoreProduct, sections: dict[EvidenceSection,
     _validate_evidence_items(product.evidence, sections)
 
 
-def _validate_and_score_candidates(
+def _validate_and_score_engineering_candidates(
     candidates: list[Any],
-    controlled_terms: dict[str, ControlledTerm],
+    controlled_terms: dict[str, dict[str, Any]],
     sections: dict[EvidenceSection, str],
-    category: str,
-    limit: int,
-) -> tuple[list[ScoredTechnology], list[RejectedCandidate]]:
+) -> tuple[list[EngineeringTechnology], list[RejectedCandidate]]:
     seen: set[str] = set()
-    scored: list[ScoredTechnology] = []
+    scored: list[EngineeringTechnology] = []
     rejected: list[RejectedCandidate] = []
     for index, payload in enumerate(candidates, start=1):
-        if index > limit:
-            rejected.append(_rejected(category, index, f"超出{limit}项AI候选上限"))
+        if index > MAX_ENGINEERING_CANDIDATES:
+            rejected.append(_rejected(index, "超出3项AI工程专业技术候选上限"))
             continue
         try:
-            raw_candidate = RawTechnologyCandidate.model_validate(payload)
-            if raw_candidate.term_id in seen:
-                raise TerminologyValidationError("AI返回重复技术候选")
-            seen.add(raw_candidate.term_id)
-            term = controlled_terms.get(raw_candidate.term_id)
+            raw_candidate = RawEngineeringCandidate.model_validate(payload)
+            if raw_candidate.engineering_id in seen:
+                raise TerminologyValidationError("AI返回重复工程专业技术候选")
+            seen.add(raw_candidate.engineering_id)
+            term = controlled_terms.get(raw_candidate.engineering_id)
             if term is None:
-                raise TerminologyValidationError("受控技术ID不存在")
-            candidate = TechnologyCandidate(
-                technology_name=term.technology_name,
-                sector=term.sector,
-                evidence=raw_candidate.evidence,
-                relevance_level=raw_candidate.relevance_level,
-                evidence_level=raw_candidate.evidence_level,
-                implementation_level=raw_candidate.implementation_level,
-                term_fit=raw_candidate.term_fit,
-            )
-            _validate_evidence_items(candidate.evidence, sections)
-            if category == "frontier" and not _term_appears_in_source(term, sections) and len(candidate.evidence) < 2:
-                raise TerminologyValidationError("共性前沿技术未在原文直接出现，必须提供两条不同证据")
-            score = _calculate_score(candidate)
+                raise TerminologyValidationError("受控工程专业技术ID不存在")
+            _validate_evidence_items(raw_candidate.evidence, sections)
+            score = _calculate_engineering_score(raw_candidate)
             scored.append(
-                ScoredTechnology(
-                    **candidate.model_dump(),
-                    number=term.number,
-                    technology_key=term.key,
+                EngineeringTechnology(
+                    engineering_id=raw_candidate.engineering_id,
+                    technology_name=term["name"],
+                    category=term["category"],
+                    evidence=raw_candidate.evidence,
+                    relevance_level=raw_candidate.relevance_level,
+                    implementation_level=raw_candidate.implementation_level,
+                    term_fit=raw_candidate.term_fit,
                     match_score=score,
-                    decision_reason=_initial_decision_reason(candidate, score, category),
+                    decision_reason="通过受控ID和原文证据校验，按项目内部匹配评分纳入结果",
                 )
             )
         except (ValidationError, TerminologyValidationError) as error:
-            rejected.append(_rejected(category, index, _friendly_validation_reason(error, "技术候选")))
-    return sorted(scored, key=_score_sort_key), rejected
+            rejected.append(_rejected(index, _friendly_validation_reason(error, "工程专业技术候选")))
+    return scored, rejected
 
 
-def _rejected(category: str, candidate_index: int, reason: str) -> RejectedCandidate:
+def _rejected(candidate_index: int, reason: str) -> RejectedCandidate:
     return RejectedCandidate(
-        category=category,
+        category="engineering",
         candidate_index=candidate_index,
         reason=reason,
+    )
+
+
+def _calculate_engineering_score(candidate: RawEngineeringCandidate) -> int:
+    best_evidence_score = max(
+        EVIDENCE_SECTION_POINTS[item.section] for item in candidate.evidence
+    )
+    evidence_score = min(
+        30,
+        best_evidence_score + (3 if len(candidate.evidence) > 1 else 0),
+    )
+    return (
+        RELEVANCE_POINTS[candidate.relevance_level]
+        + evidence_score
+        + IMPLEMENTATION_POINTS[candidate.implementation_level]
+        + TERM_FIT_POINTS[candidate.term_fit]
     )
 
 
@@ -290,84 +233,13 @@ def _friendly_validation_reason(error: Exception, label: str) -> str:
         error_type = str(first.get("type") or "")
         location = ".".join(str(item) for item in first.get("loc", ()))
         if error_type == "string_too_long" and "evidence" in location:
-            return f"{label}证据超过200字符上限"
+            return f"{label}证据超过160字符上限"
         if error_type == "string_too_long":
             return f"{label}字段超过长度上限"
         if error_type in {"missing", "list_type", "model_type", "dict_type"}:
             return f"{label}缺少必填字段或结构不正确"
         return f"{label}字段不符合约定：{first.get('msg') or '校验失败'}"
     return f"{label}校验失败"
-
-
-def _calculate_score(candidate: TechnologyCandidate) -> int:
-    evidence_points = EVIDENCE_POINTS[candidate.evidence_level]
-    if all(item.section == EvidenceSection.RESEARCH_PURPOSE for item in candidate.evidence):
-        evidence_points = min(evidence_points, 2)
-    return (
-        RELEVANCE_POINTS[candidate.relevance_level]
-        + evidence_points
-        + IMPLEMENTATION_POINTS[candidate.implementation_level]
-        + TERM_FIT_POINTS[candidate.term_fit]
-    )
-
-
-def _initial_decision_reason(candidate: TechnologyCandidate, score: int, category: str) -> str:
-    if category == "key_field" and _passes_key_gate(candidate, score):
-        return "达到关键领域技术入图条件"
-    if category == "frontier" and _passes_frontier_gate(candidate, score):
-        return "达到共性前沿技术入图条件"
-    if score >= 6:
-        return "边界候选，暂不进入图谱"
-    return "匹配不足，丢弃"
-
-
-def _passes_key_gate(candidate: ScoredTechnology | TechnologyCandidate, score: int) -> bool:
-    return score >= 7
-
-
-def _passes_frontier_gate(candidate: ScoredTechnology | TechnologyCandidate, score: int) -> bool:
-    return (
-        score >= 8
-        and candidate.relevance_level == RelevanceLevel.DIRECT
-        and candidate.term_fit == TermFit.EXACT
-    )
-
-
-def _select_key_field_terms(
-    scored: list[ScoredTechnology],
-) -> tuple[list[ScoredTechnology], list[ScoredTechnology]]:
-    eligible = [item for item in scored if _passes_key_gate(item, item.match_score)]
-    graph = [_with_reason(item, "达到阈值并进入关键领域技术图谱") for item in eligible[:3]]
-    overflow = [_with_reason(item, "达到阈值但超出3项入图上限") for item in eligible[3:]]
-    review = overflow + [
-        _with_reason(item, "边界候选，暂不进入图谱")
-        for item in scored
-        if item not in eligible and item.match_score >= 6
-    ]
-    return graph, sorted(review, key=_score_sort_key)
-
-
-def _select_frontier_terms(
-    scored: list[ScoredTechnology],
-) -> tuple[list[ScoredTechnology], list[ScoredTechnology]]:
-    eligible = [item for item in scored if _passes_frontier_gate(item, item.match_score)]
-    graph = [_with_reason(item, "达到严格阈值并进入共性前沿技术图谱") for item in eligible[:2]]
-    overflow = [_with_reason(item, "达到阈值但超出2项入图上限") for item in eligible[2:]]
-    review = overflow + [
-        _with_reason(item, "边界候选，暂不进入图谱")
-        for item in scored
-        if item not in eligible and item.match_score >= 6
-    ]
-    return graph, sorted(review, key=_score_sort_key)
-
-
-def _with_reason(item: ScoredTechnology, reason: str) -> ScoredTechnology:
-    return item.model_copy(update={"decision_reason": reason})
-
-
-def _score_sort_key(item: ScoredTechnology) -> tuple[int, int, str]:
-    section_priority = min(SECTION_PRIORITY[evidence.section] for evidence in item.evidence)
-    return (-item.match_score, section_priority, item.technology_key)
 
 
 def _validate_evidence_items(
@@ -389,14 +261,6 @@ def _validate_evidence_items(
             )
 
 
-def _term_appears_in_source(
-    term: ControlledTerm,
-    sections: dict[EvidenceSection, str],
-) -> bool:
-    full_source = "\n".join(sections.values())
-    return _normalize_whitespace(term.technology_name) in _normalize_whitespace(full_source)
-
-
 def _split_analysis_sections(analysis_text: str) -> dict[EvidenceSection, str]:
     positions: list[tuple[int, EvidenceSection, str]] = []
     for section, heading in ANALYSIS_HEADINGS.items():
@@ -415,7 +279,10 @@ def _split_analysis_sections(analysis_text: str) -> dict[EvidenceSection, str]:
 def format_analysis_sections_for_prompt(analysis_text: str) -> str:
     sections = _split_analysis_sections(analysis_text)
     heading_positions = [analysis_text.find(heading) for heading in ANALYSIS_HEADINGS.values()]
-    first_heading = min((position for position in heading_positions if position >= 0), default=len(analysis_text))
+    first_heading = min(
+        (position for position in heading_positions if position >= 0),
+        default=len(analysis_text),
+    )
     project_block = analysis_text[:first_heading].strip()
     blocks = ["【project_name｜项目名称】", project_block or "（未识别）"]
     for section in (
@@ -434,10 +301,3 @@ def format_analysis_sections_for_prompt(analysis_text: str) -> str:
 
 def _normalize_whitespace(value: str) -> str:
     return re.sub(r"\s+", "", value.strip())
-
-
-def _compact_terms(terms: Iterable[ControlledTerm]) -> str:
-    return "\n".join(
-        f"{term.term_id}｜{term.sector}｜{term.technology_name}"
-        for term in terms
-    )

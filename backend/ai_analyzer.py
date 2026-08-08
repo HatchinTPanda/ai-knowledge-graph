@@ -1,4 +1,4 @@
-"""DeepSeek OpenAI-compatible client and compact V0.5B analysis prompt."""
+"""DeepSeek client and compact V0.7 core-product/engineering prompt."""
 
 from __future__ import annotations
 
@@ -62,28 +62,24 @@ full_name优先采用任务书明确提出的正式成果名称，不得增加�
 display_name用于图谱显示，优先8—14个字符，最多16个字符。必须独立可理解，并保留核心对象、主要功能和产品类型；不得机械截断，不得使用“相关系统”“智能平台”“本项目成果”等模糊名称。
 核心产品返回且只返回1条证据。每条证据只引用一个能够直接支持判断的最短连续原文片段，优先30—120个字符，绝对不得超过160个字符。不得复制整段、整项考核指标或多条并列内容，不得改写、拼接或使用省略号。若正式成果名称位于很长的并列句中，只引用同时包含成果名称和“形成、研制、开发、构建、完成”等承诺动词的最短连续片段。
 
-【技术候选】
-关键领域技术回答“实现核心产品具体采用了什么技术”。只能从关键领域受控词表选择，最多返回6项。优先选择直接支撑产品主要功能，并在考核指标、技术路线或明确拟研究内容中体现的技术。不得因为行业背景、研究现状、应用场景或词语相似而选择。
-共性前沿技术回答“核心产品的总体技术路线明确体现了什么共性前沿技术”。只能从共性前沿受控词表选择，最多返回3项。两类技术必须独立判断，不得根据关键领域技术自动推导共性前沿技术，不建立两个词库之间的映射。
-共性前沿技术名称未在原文直接出现时，必须至少有两条不同的连续原文证据共同体现该技术的核心特征；仅体现工业化、绿碳化或数智化的一般方向，不足以选择具体技术。
-受控词表每行格式为“内部ID｜sector｜technology_name”。每项技术只返回term_id，不得返回、创造或改写technology_name和sector。term_id必须逐字来自对应受控词表；两个词库的ID不得混用。Python将根据ID补齐正式名称和sector。
+【工程专业技术候选】
+回答“形成核心产品具体采用了什么工程专业技术”。只能从给定的P001—P030受控词表选择，最多返回3项。优先选择直接参与核心产品形成、研发、实现或主要功能，并在考核指标、技术路线或明确拟研究内容中体现的技术。不得因为行业背景、研究现状、应用场景或词语相似而选择。
+受控词表每行格式为“engineering_id｜category｜name｜basis”。每项技术只返回engineering_id，不得返回、创造或改写正式名称和分类。engineering_id必须逐字来自受控词表，Python将根据ID补齐正式名称和分类。
 每项技术返回1—2条证据。每条证据只引用一个最短连续原文片段，优先30—120个字符，绝对不得超过160个字符，并标明所属章节。不得复制整段、整项考核指标或多条并列内容，不得改写、拼接或使用省略号。输出前必须确认引用文本可在声明章节中逐字找到。
 候选按匹配强度由高到低排列。不为凑数而选择，可以为空。
 
 【判断标签】
 不要计算总分，只返回标签，由Python计分。返回数组中只允许出现具有实际入选可能的候选。
-relevance_level：direct=直接支撑核心产品主要功能，或明确体现候选共性前沿技术的核心特征；supporting=明确支撑产品的辅助模块或局部功能。
-evidence_level：strong=来自考核指标、技术路线或明确项目承诺；moderate=来自明确拟研究或拟应用内容。
-implementation_level：concrete=有明确方法、模块、工艺、功能或指标；generic=明确拟采用，但实施内容较概括。
+relevance_level：direct=该技术直接参与核心产品形成、研发、实现或主要功能；supporting=属于明确支撑技术，但不是产品最直接的核心实现技术。
+implementation_level：concrete=存在明确研发、开发、建设、部署、应用、测试或集成等实施行为；generic=存在技术关联，但实施描述较原则或概括。
 term_fit：exact=技术对象、功能和方法与候选技术边界准确吻合；broad=总体方向可辩护，但与相邻候选技术存在一定重叠。
 凡只能判断为contextual、none、background或mismatch的技术，不得返回。
 section只能是assessment_targets、technical_route、research_purpose。
 
-若core_product为null，两类候选必须为空。只输出以下结构的合法JSON对象，不得输出Markdown、解释、分数、分析过程或额外字段：
+若core_product为null，engineering_candidates必须为空。只输出以下结构的合法JSON对象，不得输出Markdown、解释、分数、分析过程或额外字段：
 {
   "core_product": {"full_name":"...","display_name":"...","evidence":[{"text":"...","section":"assessment_targets"}]},
-  "key_field_candidates": [{"term_id":"K001","evidence":[{"text":"...","section":"technical_route"}],"relevance_level":"direct","evidence_level":"strong","implementation_level":"concrete","term_fit":"exact"}],
-  "frontier_candidates": []
+  "engineering_candidates": [{"engineering_id":"P004","evidence":[{"text":"...","section":"technical_route"}],"relevance_level":"direct","implementation_level":"concrete","term_fit":"exact"}]
 }"""
 
 
@@ -125,10 +121,8 @@ def build_user_prompt(
     correction: str | None = None,
 ) -> str:
     parts = [
-        "【关键领域技术受控词表：内部ID｜sector｜technology_name】",
-        catalog.compact_key_field_terms(),
-        "【共性前沿技术受控词表：内部ID｜sector｜technology_name】",
-        catalog.compact_frontier_terms(),
+        "【工程专业技术受控词表：engineering_id｜category｜name｜basis】",
+        catalog.compact_engineering_terms(),
         "【本次任务书结构化分析文本】",
         format_analysis_sections_for_prompt(analysis_text),
     ]
