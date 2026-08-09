@@ -1,4 +1,4 @@
-"""V1.1 terminology loading and deterministic engineering-to-frontier mapping."""
+"""V1.2 terminology loading and deterministic engineering-to-frontier mapping."""
 
 from __future__ import annotations
 
@@ -9,16 +9,16 @@ from pathlib import Path
 from typing import Any
 
 
-V11_TERMINOLOGY_PATH = (
+V12_TERMINOLOGY_PATH = (
     Path(__file__).resolve().parents[1]
     / "data"
     / "terminology"
-    / "ai_read_view_v1_1.json"
+    / "ai_read_view_v1_2.json"
 )
 
 
 class TerminologyRepository:
-    """In-memory indexes for the V1.1 AI terminology read view."""
+    """In-memory indexes for the V1.2 AI terminology read view."""
 
     def __init__(
         self,
@@ -184,7 +184,7 @@ def load_terminology_repository(path: str | Path) -> TerminologyRepository:
 
 
 @lru_cache(maxsize=1)
-def get_v11_terminology_repository() -> TerminologyRepository:
-    """Load the formal V1.1 read view once per Python process."""
+def get_v12_terminology_repository() -> TerminologyRepository:
+    """Load the formal V1.2 read view once per Python process."""
 
-    return load_terminology_repository(V11_TERMINOLOGY_PATH)
+    return load_terminology_repository(V12_TERMINOLOGY_PATH)

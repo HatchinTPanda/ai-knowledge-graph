@@ -488,7 +488,7 @@ def test_analyze_endpoint_reports_partial_success(monkeypatch: pytest.MonkeyPatc
     assert response.json["analysis"]["rejected_candidates"][0]["reason"]
 
 
-def test_ai_health_uses_v11_without_external_api(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_ai_health_uses_v12_without_external_api(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     response = app.test_client().get("/api/ai/health")
     assert response.status_code == 200
@@ -497,7 +497,7 @@ def test_ai_health_uses_v11_without_external_api(monkeypatch: pytest.MonkeyPatch
         "api_key_configured": False,
         "model": "deepseek-v4-flash",
         "terminology_loaded": True,
-        "terminology_version": "V1.1",
+        "terminology_version": "V1.2",
     }
 
 

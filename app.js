@@ -7,7 +7,10 @@ const DOCUMENT_PARSE_URL = "http://127.0.0.1:5000/api/documents/parse";
 const AI_HEALTH_URL = "http://127.0.0.1:5000/api/ai/health";
 const DOCUMENT_ANALYZE_URL = "http://127.0.0.1:5000/api/documents/analyze";
 const AI_EXPORT_FILE_NAME = "ai_analysis_results_v0_7.json";
-const AI_READ_VIEW_URL = "./data/terminology/ai_read_view_v1_1.json";
+const AI_READ_VIEW_URL = "./data/terminology/ai_read_view_v1_2.json";
+const GRAPH_VISUAL_ASSETS = {
+  galaxyCore: "./assets/images/graph-galaxy-core-01.png"
+};
 
 const TECHNOLOGY_CATEGORY_ORDER = ["数智化", "工业化", "绿碳化"];
 const GRAPH_ELIGIBLE_AI_STATUSES = new Set(["success", "partial_success"]);
@@ -16,11 +19,126 @@ const EVIDENCE_SECTION_LABELS = {
   technical_route: "技术路线",
   research_purpose: "研究目的及国内外水平"
 };
-const BASE_GRAPH_VIEWBOX = { x: 0, y: 0, width: 960, height: 820 };
+const BASE_GRAPH_VIEWBOX = { x: 0, y: 10, width: 960, height: 800 };
+const GRAPH_CENTER = { x: 480, y: 410 };
+const GRAPH_GEOMETRY = {
+  xScale: 1.4
+};
+const GRAPH_LAYOUT_CONFIG = {
+  engineeringRadius: 205,
+  engineeringRadiusVariance: 75,
+  frontierRadius: 305,
+  frontierRadiusVariance: 60,
+  settleDurationMs: 1350,
+  stopAlpha: 0.028
+};
+const PRODUCT_ORBITAL_BAND = Object.freeze({
+  centerRadius: 73,
+  bandWidth: 14
+});
 const GRAPH_CONFIG = {
   categories: TECHNOLOGY_CATEGORY_ORDER,
-  colors: ["#38bdf8", "#818cf8", "#34d399"]
+  colors: ["#00D7FF", "#966BFF", "#20E6A7"],
+  categoryZones: [
+    { category: TECHNOLOGY_CATEGORY_ORDER[0], startAngle: -90, endAngle: 30, color: "#00D7FF" },
+    { category: TECHNOLOGY_CATEGORY_ORDER[1], startAngle: 30, endAngle: 150, color: "#966BFF" },
+    { category: TECHNOLOGY_CATEGORY_ORDER[2], startAngle: 150, endAngle: 270, color: "#20E6A7" }
+  ],
+  radialZones: {
+    product: {
+      min: PRODUCT_ORBITAL_BAND.centerRadius - PRODUCT_ORBITAL_BAND.bandWidth / 2,
+      max: PRODUCT_ORBITAL_BAND.centerRadius + PRODUCT_ORBITAL_BAND.bandWidth / 2
+    },
+    engineering: { min: 145, max: 250 },
+    frontier: { min: 295, max: 390 }
+  }
 };
+
+const SECTOR_FIELD_LAYOUTS = Object.freeze({
+  "数智化": { cx: 705, cy: 318, rx: 300, ry: 224, rotation: -14, labelAngle: -70, labelRadius: 458 },
+  "工业化": { cx: 486, cy: 602, rx: 382, ry: 218, rotation: -3, labelAngle: 72, labelRadius: 470 },
+  "绿碳化": { cx: 255, cy: 322, rx: 300, ry: 224, rotation: 14, labelAngle: -103, labelRadius: 449 }
+});
+
+const VISUAL_TUNER_STORAGE_KEY = "ai-kg-v07-visual-tuner-v6";
+const BACKGROUND_PRESETS = Object.freeze({
+  "cosmic-a": "./assets/images/graph-bg-cosmic-01.png",
+  "cosmic-b": "./assets/images/graph-bg-cosmic-02.png"
+});
+const VISUAL_TUNER_DEFAULTS = Object.freeze({
+  backgroundPreset: "cosmic-a",
+  backgroundBrightness: 0.88,
+  backgroundSaturation: 0.78,
+  backgroundOpacity: 0.78,
+  backgroundScale: 1.32,
+  backgroundOffsetX: 0,
+  backgroundOffsetY: 36,
+  backgroundBlur: 0,
+  galaxyOpacity: 0.56,
+  galaxyScale: 1.26,
+  graphTilt: 8,
+  graphAspectRatio: 1.86,
+  productRadiusCenter: PRODUCT_ORBITAL_BAND.centerRadius,
+  productBandWidth: PRODUCT_ORBITAL_BAND.bandWidth,
+  engineeringRadiusCenter: 201,
+  engineeringBandWidth: 76,
+  frontierRadiusCenter: 347,
+  frontierBandWidth: 84,
+  edgeCurvature: 1.5,
+  edgeDirection: "counterclockwise",
+  galaxyRotation: 12.5,
+  galaxyOffsetX: 0,
+  galaxyOffsetY: 0,
+  galaxyBrightness: 0.86,
+  galaxySaturation: 1.27,
+  galaxyContrast: 1.29,
+  sectorStrength: 0.88,
+  sectorFeather: 51,
+  sectorScale: 1.5,
+  sectorRotation: 0,
+  sectorRotationDigital: 0,
+  sectorRotationIndustrial: 0,
+  sectorRotationGreen: 0,
+  sectorLabelAngleDigital: SECTOR_FIELD_LAYOUTS["数智化"].labelAngle,
+  sectorLabelRadiusDigital: SECTOR_FIELD_LAYOUTS["数智化"].labelRadius,
+  sectorLabelAngleIndustrial: SECTOR_FIELD_LAYOUTS["工业化"].labelAngle,
+  sectorLabelRadiusIndustrial: SECTOR_FIELD_LAYOUTS["工业化"].labelRadius,
+  sectorLabelAngleGreen: SECTOR_FIELD_LAYOUTS["绿碳化"].labelAngle,
+  sectorLabelRadiusGreen: SECTOR_FIELD_LAYOUTS["绿碳化"].labelRadius,
+  shellOpacity: 0,
+  nodeScale: 1.70,
+  productScale: 1.00,
+  engineeringScale: 1.00,
+  frontierScale: 1.00,
+  nodeGlow: 2.17,
+  engineeringStrokeWidth: 1.62,
+  frontierStrokeWidth: 0.32,
+  labelSize: 14.5,
+  labelStrokeWidth: 2.15,
+  sectorLabelSize: 22,
+  sectorColors: {
+    digital: "#00e5ff",
+    industrial: "#9d72ff",
+    green: "#23efad"
+  },
+  nodeColors: {
+    digital: "#00e5ff",
+    industrial: "#9d72ff",
+    green: "#23efad"
+  },
+  nodeGlowColors: {
+    digital: "#00d9ff",
+    industrial: "#b37cff",
+    green: "#37f5bd"
+  }
+});
+
+let visualSettings = cloneVisualSettings(VISUAL_TUNER_DEFAULTS);
+let appliedGraphTilt = Number(VISUAL_TUNER_DEFAULTS.graphTilt || 0);
+let appliedGraphAspectRatio = Number(VISUAL_TUNER_DEFAULTS.graphAspectRatio || GRAPH_GEOMETRY.xScale);
+let appliedRadialZoneSnapshot = null;
+let customBackgroundObjectUrl = null;
+let customBackgroundFileName = "";
 
 const state = {
   files: [],
@@ -34,10 +152,26 @@ const state = {
   terminologyPromise: null,
   engineeringTechnologies: [],
   frontierTechnologies: [],
+  strongMappings: [],
   graphData: null,
   graphViewBox: { ...BASE_GRAPH_VIEWBOX },
   graphPan: null,
-  graphDidPan: false
+  graphDidPan: false,
+  selectedNodeKey: null,
+  leftDrawerOpen: false,
+  rightDrawerOpen: false,
+  graphLayoutPositions: new Map(),
+  graphSimulation: null,
+  graphSimulationTimer: null,
+  graphSimulationNodes: [],
+  d3WarningShown: false,
+  graphLayoutNodes: [],
+  graphEdgeBindings: [],
+  graphNodeBindings: new Map(),
+  graphPrimaryParentByFrontierId: new Map(),
+  graphPinnedNodes: new Set(),
+  graphNodeDrag: null,
+  suppressNodeClickKey: null
 };
 
 let dom = {};
@@ -114,8 +248,22 @@ function initializeApp() {
     displayMode: document.getElementById("displayMode"),
     kgSvg: document.getElementById("kgSvg"),
     detailBox: document.getElementById("detailBox"),
-    jsonBox: document.getElementById("jsonBox")
+    jsonBox: document.getElementById("jsonBox"),
+    visualTunerToggle: document.getElementById("visualTunerToggle"),
+    visualTunerPanel: document.getElementById("visualTunerPanel"),
+    visualTunerClose: document.getElementById("visualTunerClose"),
+    visualTunerReset: document.getElementById("visualTunerReset"),
+    visualTunerCopy: document.getElementById("visualTunerCopy"),
+    visualTunerStatus: document.getElementById("visualTunerStatus"),
+    cosmicSpaceImageLayer: document.getElementById("cosmicSpaceImageLayer"),
+    customBackgroundButton: document.getElementById("customBackgroundButton"),
+    customBackgroundInput: document.getElementById("customBackgroundInput"),
+    customBackgroundName: document.getElementById("customBackgroundName")
   };
+
+  dom.stage = document.getElementById("knowledgeGraphStage");
+  dom.leftDrawerToggle = document.getElementById("leftDrawerToggle");
+  dom.rightDrawerToggle = document.getElementById("rightDrawerToggle");
 
   dom.addWordButton.addEventListener("click", () => dom.fileInput.click());
   dom.fileInput.addEventListener("change", handleFileSelection);
@@ -130,12 +278,21 @@ function initializeApp() {
   dom.frontierLibraryButton.addEventListener("click", loadFrontierTerms);
   dom.domainSearch.addEventListener("input", () => filterKnowledgeEntries("engineering", dom.domainSearch.value));
   dom.frontierSearch.addEventListener("input", () => filterKnowledgeEntries("frontier", dom.frontierSearch.value));
+  dom.leftDrawerToggle.addEventListener("click", () => {
+    setDrawerState("left", !state.leftDrawerOpen);
+  });
+  dom.rightDrawerToggle.addEventListener("click", () => {
+    setDrawerState("right", !state.rightDrawerOpen);
+  });
   dom.kgSvg.addEventListener("click", handleGraphCanvasClick);
   dom.kgSvg.addEventListener("wheel", handleGraphWheel, { passive: false });
   dom.kgSvg.addEventListener("pointerdown", handleGraphPointerDown);
   dom.kgSvg.addEventListener("pointermove", handleGraphPointerMove);
   dom.kgSvg.addEventListener("pointerup", finishGraphPan);
   dom.kgSvg.addEventListener("pointercancel", finishGraphPan);
+
+  initializeVisualTuner();
+  setDrawerState("right", false);
 
   document.querySelectorAll("[data-close-dialog]").forEach(button => {
     button.addEventListener("click", () => closeDialog(button.dataset.closeDialog));
@@ -152,6 +309,697 @@ function initializeApp() {
   } else {
     primeKnowledgeCounts();
   }
+}
+
+function cloneVisualSettings(source) {
+  return {
+    ...source,
+    sectorColors: { ...source.sectorColors },
+    nodeColors: { ...source.nodeColors },
+    nodeGlowColors: { ...source.nodeGlowColors }
+  };
+}
+
+function getVisualCategoryKey(category) {
+  if (category === "数智化") return "digital";
+  if (category === "工业化") return "industrial";
+  return "green";
+}
+
+function getSectorVisualColor(category) {
+  return visualSettings.sectorColors[getVisualCategoryKey(category)] || "#00e5ff";
+}
+
+function getNodeVisualColor(category) {
+  return visualSettings.nodeColors[getVisualCategoryKey(category)] || "#00e5ff";
+}
+
+function getNodeGlowVisualColor(category) {
+  return visualSettings.nodeGlowColors[getVisualCategoryKey(category)] || getNodeVisualColor(category);
+}
+
+function getSectorRotationOffset(category) {
+  const key = getVisualCategoryKey(category);
+  const individual = key === "digital"
+    ? visualSettings.sectorRotationDigital
+    : key === "industrial"
+      ? visualSettings.sectorRotationIndustrial
+      : visualSettings.sectorRotationGreen;
+  return Number(visualSettings.sectorRotation || 0) + Number(individual || 0);
+}
+
+function loadVisualSettings() {
+  try {
+    const stored = window.localStorage.getItem(VISUAL_TUNER_STORAGE_KEY);
+    if (!stored) return cloneVisualSettings(VISUAL_TUNER_DEFAULTS);
+    const parsed = JSON.parse(stored);
+    const merged = {
+      ...cloneVisualSettings(VISUAL_TUNER_DEFAULTS),
+      ...parsed,
+      sectorColors: { ...VISUAL_TUNER_DEFAULTS.sectorColors, ...(parsed.sectorColors || {}) },
+      nodeColors: { ...VISUAL_TUNER_DEFAULTS.nodeColors, ...(parsed.nodeColors || {}) },
+      nodeGlowColors: { ...VISUAL_TUNER_DEFAULTS.nodeGlowColors, ...(parsed.nodeGlowColors || {}) }
+    };
+    // 自定义图片使用浏览器临时对象URL，刷新后无法自动恢复，退回A预设。
+    if (merged.backgroundPreset === "custom") merged.backgroundPreset = "cosmic-a";
+    return merged;
+  } catch (error) {
+    console.warn("视觉调节参数读取失败，已恢复默认值。", error);
+    return cloneVisualSettings(VISUAL_TUNER_DEFAULTS);
+  }
+}
+
+function saveVisualSettings() {
+  try {
+    window.localStorage.setItem(VISUAL_TUNER_STORAGE_KEY, JSON.stringify(visualSettings));
+  } catch (error) {
+    console.warn("视觉调节参数保存失败。", error);
+  }
+}
+
+function initializeVisualTuner() {
+  if (!dom.visualTunerPanel) return;
+  visualSettings = loadVisualSettings();
+  appliedGraphTilt = Number(visualSettings.graphTilt || 0);
+  appliedGraphAspectRatio = getGraphXScale(visualSettings);
+  appliedRadialZoneSnapshot = getRadialZonesSnapshot(visualSettings);
+
+  dom.visualTunerToggle?.addEventListener("click", () => setVisualTunerOpen(true));
+  dom.visualTunerClose?.addEventListener("click", () => setVisualTunerOpen(false));
+  dom.visualTunerReset?.addEventListener("click", () => {
+    visualSettings = cloneVisualSettings(VISUAL_TUNER_DEFAULTS);
+    syncVisualTunerControls();
+    applyVisualSettings();
+    setVisualTunerStatus("已恢复本版默认视觉参数。");
+  });
+  dom.visualTunerCopy?.addEventListener("click", copyVisualSettings);
+  dom.visualTunerPanel.querySelectorAll("[data-background-preset]").forEach(button => {
+    button.addEventListener("click", () => {
+      visualSettings.backgroundPreset = button.dataset.backgroundPreset;
+      applyVisualSettings();
+      syncBackgroundPresetControls();
+      setVisualTunerStatus(`已切换至${button.textContent.trim()}。`);
+    });
+  });
+  dom.customBackgroundButton?.addEventListener("click", () => dom.customBackgroundInput?.click());
+  dom.customBackgroundInput?.addEventListener("change", handleCustomBackgroundSelection);
+
+  dom.visualTunerPanel.querySelectorAll("[data-edge-direction]").forEach(button => {
+    button.addEventListener("click", () => {
+      visualSettings.edgeDirection = button.dataset.edgeDirection;
+      syncEdgeDirectionControls();
+      applyVisualSettings();
+    });
+  });
+
+  dom.visualTunerPanel.querySelectorAll("[data-visual-key]").forEach(input => {
+    input.addEventListener("input", () => {
+      visualSettings[input.dataset.visualKey] = Number(input.value);
+      updateVisualControlOutput(input.dataset.visualKey);
+      applyVisualSettings();
+    });
+  });
+
+  dom.visualTunerPanel.querySelectorAll("[data-visual-color]").forEach(input => {
+    input.addEventListener("input", () => {
+      visualSettings.sectorColors[input.dataset.visualColor] = input.value;
+      applyVisualSettings();
+    });
+  });
+
+  dom.visualTunerPanel.querySelectorAll("[data-node-color]").forEach(input => {
+    input.addEventListener("input", () => {
+      visualSettings.nodeColors[input.dataset.nodeColor] = input.value;
+      applyVisualSettings();
+    });
+  });
+
+  dom.visualTunerPanel.querySelectorAll("[data-node-glow-color]").forEach(input => {
+    input.addEventListener("input", () => {
+      visualSettings.nodeGlowColors[input.dataset.nodeGlowColor] = input.value;
+      applyVisualSettings();
+    });
+  });
+
+  syncVisualTunerControls();
+  applyVisualSettings({ save: false });
+  setVisualTunerOpen(false);
+}
+
+function setVisualTunerOpen(isOpen) {
+  if (!dom.visualTunerPanel || !dom.visualTunerToggle) return;
+  dom.visualTunerPanel.classList.toggle("is-open", isOpen);
+  dom.visualTunerToggle.hidden = isOpen;
+  dom.visualTunerToggle.setAttribute("aria-expanded", String(isOpen));
+}
+
+function syncVisualTunerControls() {
+  if (!dom.visualTunerPanel) return;
+  dom.visualTunerPanel.querySelectorAll("[data-visual-key]").forEach(input => {
+    const key = input.dataset.visualKey;
+    input.value = String(visualSettings[key]);
+    updateVisualControlOutput(key);
+  });
+  dom.visualTunerPanel.querySelectorAll("[data-visual-color]").forEach(input => {
+    input.value = visualSettings.sectorColors[input.dataset.visualColor];
+  });
+  dom.visualTunerPanel.querySelectorAll("[data-node-color]").forEach(input => {
+    input.value = visualSettings.nodeColors[input.dataset.nodeColor];
+  });
+  dom.visualTunerPanel.querySelectorAll("[data-node-glow-color]").forEach(input => {
+    input.value = visualSettings.nodeGlowColors[input.dataset.nodeGlowColor];
+  });
+  syncBackgroundPresetControls();
+  syncEdgeDirectionControls();
+}
+
+function syncEdgeDirectionControls() {
+  if (!dom.visualTunerPanel) return;
+  dom.visualTunerPanel.querySelectorAll("[data-edge-direction]").forEach(button => {
+    const isActive = button.dataset.edgeDirection === visualSettings.edgeDirection;
+    button.classList.toggle("is-active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  });
+}
+
+function updateVisualControlOutput(key) {
+  const output = dom.visualTunerPanel?.querySelector(`[data-output-for="${key}"]`);
+  if (!output) return;
+  const value = visualSettings[key];
+  const formats = {
+    backgroundBrightness: current => `${current.toFixed(2)}×`,
+    backgroundSaturation: current => `${current.toFixed(2)}×`,
+    backgroundOpacity: current => current.toFixed(2),
+    backgroundScale: current => `${current.toFixed(2)}×`,
+    backgroundOffsetX: current => `${Math.round(current)}px`,
+    backgroundOffsetY: current => `${Math.round(current)}px`,
+    backgroundBlur: current => `${current.toFixed(2)}px`,
+    galaxyOpacity: current => current.toFixed(2),
+    galaxyScale: current => `${current.toFixed(2)}×`,
+    graphTilt: current => `${current.toFixed(1)}°`,
+    graphAspectRatio: current => `${current.toFixed(2)} : 1`,
+    productRadiusCenter: current => `${Math.round(current)}`,
+    productBandWidth: current => `${Math.round(current)}`,
+    engineeringRadiusCenter: current => `${Math.round(current)}`,
+    engineeringBandWidth: current => `${Math.round(current)}`,
+    frontierRadiusCenter: current => `${Math.round(current)}`,
+    frontierBandWidth: current => `${Math.round(current)}`,
+    edgeCurvature: current => `${current.toFixed(2)}×`,
+    galaxyRotation: current => `${current.toFixed(1)}°`,
+    galaxyOffsetX: current => `${Math.round(current)}px`,
+    galaxyOffsetY: current => `${Math.round(current)}px`,
+    galaxyBrightness: current => `${current.toFixed(2)}×`,
+    galaxySaturation: current => `${current.toFixed(2)}×`,
+    galaxyContrast: current => `${current.toFixed(2)}×`,
+    sectorStrength: current => current.toFixed(2),
+    sectorFeather: current => `${Math.round(current)}px`,
+    sectorScale: current => `${current.toFixed(2)}×`,
+    sectorRotation: current => `${current.toFixed(1)}°`,
+    sectorRotationDigital: current => `${current.toFixed(1)}°`,
+    sectorRotationIndustrial: current => `${current.toFixed(1)}°`,
+    sectorRotationGreen: current => `${current.toFixed(1)}°`,
+    sectorLabelAngleDigital: current => `${current.toFixed(1)}°`,
+    sectorLabelRadiusDigital: current => `${Math.round(current)}`,
+    sectorLabelAngleIndustrial: current => `${current.toFixed(1)}°`,
+    sectorLabelRadiusIndustrial: current => `${Math.round(current)}`,
+    sectorLabelAngleGreen: current => `${current.toFixed(1)}°`,
+    sectorLabelRadiusGreen: current => `${Math.round(current)}`,
+    shellOpacity: current => current.toFixed(2),
+    nodeScale: current => `${current.toFixed(2)}×`,
+    productScale: current => `${current.toFixed(2)}×`,
+    engineeringScale: current => `${current.toFixed(2)}×`,
+    frontierScale: current => `${current.toFixed(2)}×`,
+    nodeGlow: current => `${current.toFixed(2)}×`,
+    engineeringStrokeWidth: current => `${current.toFixed(2)}px`,
+    frontierStrokeWidth: current => `${current.toFixed(2)}px`,
+    labelSize: current => `${current.toFixed(1)}px`,
+    labelStrokeWidth: current => `${current.toFixed(2)}px`,
+    sectorLabelSize: current => `${Math.round(current)}px`
+  };
+  output.value = formats[key] ? formats[key](Number(value)) : String(value);
+  output.textContent = output.value;
+}
+
+function applyVisualSettings({ save = true } = {}) {
+  const root = document.documentElement;
+  root.style.setProperty("--visual-bg-brightness", visualSettings.backgroundBrightness);
+  root.style.setProperty("--visual-bg-saturation", visualSettings.backgroundSaturation);
+  root.style.setProperty("--visual-bg-opacity", visualSettings.backgroundOpacity);
+  root.style.setProperty("--visual-bg-scale", visualSettings.backgroundScale);
+  root.style.setProperty("--visual-bg-offset-x", `${visualSettings.backgroundOffsetX}px`);
+  root.style.setProperty("--visual-bg-offset-y", `${visualSettings.backgroundOffsetY}px`);
+  root.style.setProperty("--visual-bg-blur", `${visualSettings.backgroundBlur}px`);
+  root.style.setProperty("--visual-galaxy-opacity", visualSettings.galaxyOpacity);
+  root.style.setProperty("--visual-galaxy-brightness", visualSettings.galaxyBrightness);
+  root.style.setProperty("--visual-galaxy-saturation", visualSettings.galaxySaturation);
+  root.style.setProperty("--visual-galaxy-contrast", visualSettings.galaxyContrast);
+  root.style.setProperty("--visual-sector-strength", visualSettings.sectorStrength);
+  root.style.setProperty("--visual-sector-feather", `${visualSettings.sectorFeather}px`);
+  root.style.setProperty("--visual-sector-scale", visualSettings.sectorScale);
+  root.style.setProperty("--visual-shell-opacity", visualSettings.shellOpacity);
+  root.style.setProperty("--visual-node-label-size", `${visualSettings.labelSize}px`);
+  root.style.setProperty("--visual-label-stroke-width", `${visualSettings.labelStrokeWidth}px`);
+  root.style.setProperty("--visual-engineering-stroke-width", `${visualSettings.engineeringStrokeWidth}px`);
+  root.style.setProperty("--visual-frontier-stroke-width", `${visualSettings.frontierStrokeWidth}px`);
+  root.style.setProperty("--visual-sector-label-size", `${visualSettings.sectorLabelSize}px`);
+  root.style.setProperty("--visual-node-glow-engineering", `${3.4 * visualSettings.nodeGlow}px`);
+  root.style.setProperty("--visual-node-glow-frontier", `${3.2 * visualSettings.nodeGlow}px`);
+  root.style.setProperty("--visual-node-glow-related", `${5 * visualSettings.nodeGlow}px`);
+  root.style.setProperty("--category-digital", visualSettings.nodeColors.digital);
+  root.style.setProperty("--category-industrial", visualSettings.nodeColors.industrial);
+  root.style.setProperty("--category-green", visualSettings.nodeColors.green);
+
+  GRAPH_CONFIG.colors = GRAPH_CONFIG.categories.map(category => getNodeVisualColor(category));
+  applyUnifiedGraphGeometry();
+  applyBackgroundVisual();
+  applyGalaxyVisualTransform();
+  applySectorVisualTransforms();
+  applyTechnologyNodeScale();
+  applyRelationshipEdgePaths();
+  applyLiveCategoryColors();
+  if (dom.graphLegend && dom.graphSectorLegend) renderGraphLegend();
+  if (save) saveVisualSettings();
+}
+
+function applyBackgroundVisual() {
+  if (!dom.cosmicSpaceImageLayer) return;
+  let imageUrl = BACKGROUND_PRESETS[visualSettings.backgroundPreset] || BACKGROUND_PRESETS["cosmic-a"];
+  if (visualSettings.backgroundPreset === "custom" && customBackgroundObjectUrl) {
+    imageUrl = customBackgroundObjectUrl;
+  }
+  dom.cosmicSpaceImageLayer.style.backgroundImage = `url("${imageUrl}")`;
+  syncBackgroundPresetControls();
+}
+
+function syncBackgroundPresetControls() {
+  if (!dom.visualTunerPanel) return;
+  dom.visualTunerPanel.querySelectorAll("[data-background-preset]").forEach(button => {
+    button.classList.toggle("is-active", button.dataset.backgroundPreset === visualSettings.backgroundPreset);
+  });
+  dom.customBackgroundButton?.classList.toggle("is-active", visualSettings.backgroundPreset === "custom");
+  if (dom.customBackgroundName) {
+    dom.customBackgroundName.textContent = customBackgroundFileName
+      ? `当前自定义：${customBackgroundFileName}`
+      : "自定义图片仅在当前页面会话中预览";
+  }
+}
+
+function handleCustomBackgroundSelection(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    setVisualTunerStatus("请选择PNG、JPG、WebP或其他浏览器支持的图片格式。");
+    return;
+  }
+  if (customBackgroundObjectUrl) URL.revokeObjectURL(customBackgroundObjectUrl);
+  customBackgroundObjectUrl = URL.createObjectURL(file);
+  customBackgroundFileName = file.name;
+  visualSettings.backgroundPreset = "custom";
+  applyVisualSettings();
+  syncBackgroundPresetControls();
+  setVisualTunerStatus(`已临时载入背景：${file.name}。刷新页面后需重新选择该文件。`);
+}
+
+function applyGalaxyVisualTransform() {
+  const galaxy = dom.kgSvg?.querySelector(".technology-galaxy-image");
+  if (!galaxy) return;
+  const centerX = GRAPH_CENTER.x;
+  const centerY = GRAPH_CENTER.y;
+  const totalGalaxyRotation = Number(visualSettings.graphTilt || 0) + Number(visualSettings.galaxyRotation || 0);
+  galaxy.setAttribute(
+    "transform",
+    `translate(${visualSettings.galaxyOffsetX} ${visualSettings.galaxyOffsetY}) ` +
+    `translate(${centerX} ${centerY}) rotate(${totalGalaxyRotation}) ` +
+    `scale(${visualSettings.galaxyScale}) translate(${-centerX} ${-centerY})`
+  );
+  const coreShade = dom.kgSvg?.querySelector(".technology-galaxy-core-shade");
+  if (coreShade) {
+    coreShade.setAttribute("transform", `rotate(${totalGalaxyRotation.toFixed(3)} ${centerX} ${centerY})`);
+  }
+}
+
+function rotatePointAround(x, y, centerX, centerY, angleDegrees) {
+  const angle = angleDegrees * Math.PI / 180;
+  const dx = x - centerX;
+  const dy = y - centerY;
+  return {
+    x: centerX + dx * Math.cos(angle) - dy * Math.sin(angle),
+    y: centerY + dx * Math.sin(angle) + dy * Math.cos(angle)
+  };
+}
+
+function getGraphXScale(settings = visualSettings) {
+  return clamp(Number(settings?.graphAspectRatio ?? VISUAL_TUNER_DEFAULTS.graphAspectRatio), 1.05, 2.1);
+}
+
+function getRadialZone(type, settings = visualSettings) {
+  if (type === "product") {
+    const center = Number(settings?.productRadiusCenter ?? VISUAL_TUNER_DEFAULTS.productRadiusCenter);
+    const width = Math.max(8, Number(settings?.productBandWidth ?? VISUAL_TUNER_DEFAULTS.productBandWidth));
+    return {
+      min: Math.max(30, center - width / 2),
+      max: Math.min(150, center + width / 2)
+    };
+  }
+  if (type === "engineering") {
+    const center = Number(settings?.engineeringRadiusCenter ?? VISUAL_TUNER_DEFAULTS.engineeringRadiusCenter);
+    const width = Math.max(20, Number(settings?.engineeringBandWidth ?? VISUAL_TUNER_DEFAULTS.engineeringBandWidth));
+    return { min: Math.max(115, center - width / 2), max: Math.min(285, center + width / 2) };
+  }
+  if (type === "frontier") {
+    const center = Number(settings?.frontierRadiusCenter ?? VISUAL_TUNER_DEFAULTS.frontierRadiusCenter);
+    const width = Math.max(30, Number(settings?.frontierBandWidth ?? VISUAL_TUNER_DEFAULTS.frontierBandWidth));
+    return { min: Math.max(255, center - width / 2), max: Math.min(398, center + width / 2) };
+  }
+  return { ...GRAPH_CONFIG.radialZones.product };
+}
+
+function getRadialZonesSnapshot(settings = visualSettings) {
+  return {
+    product: getRadialZone("product", settings),
+    engineering: getRadialZone("engineering", settings),
+    frontier: getRadialZone("frontier", settings)
+  };
+}
+
+function graphPolarWithGeometry(centerX, centerY, radius, angleDegrees, xScale, tiltDegrees) {
+  const angle = angleDegrees * Math.PI / 180;
+  const unrotated = {
+    x: centerX + radius * xScale * Math.cos(angle),
+    y: centerY + radius * Math.sin(angle)
+  };
+  return rotatePointAround(unrotated.x, unrotated.y, centerX, centerY, tiltDegrees);
+}
+
+function graphPointToLogicalPolarWithGeometry(point, centerX, centerY, xScale, tiltDegrees) {
+  const unrotated = rotatePointAround(point.x, point.y, centerX, centerY, -tiltDegrees);
+  const logicalX = (unrotated.x - centerX) / xScale;
+  const logicalY = unrotated.y - centerY;
+  return {
+    radius: Math.hypot(logicalX, logicalY),
+    angle: Math.atan2(logicalY, logicalX) * 180 / Math.PI
+  };
+}
+
+function mapRadiusBetweenZones(radius, oldZone, newZone) {
+  if (!oldZone || !newZone) return radius;
+  const oldSpan = Math.max(1, oldZone.max - oldZone.min);
+  const t = clamp((radius - oldZone.min) / oldSpan, 0, 1);
+  return newZone.min + t * Math.max(1, newZone.max - newZone.min);
+}
+
+function applyUnifiedGraphGeometry() {
+  const nextTilt = Number(visualSettings.graphTilt || 0);
+  const nextXScale = getGraphXScale();
+  const nextZones = getRadialZonesSnapshot();
+  const previousZones = appliedRadialZoneSnapshot || getRadialZonesSnapshot(VISUAL_TUNER_DEFAULTS);
+  const productZoneChanged = ["min", "max"].some(boundary =>
+    Math.abs(previousZones.product[boundary] - nextZones.product[boundary]) > 1e-6
+  );
+  const geometryChanged = Math.abs(nextTilt - appliedGraphTilt) > 1e-6
+    || Math.abs(nextXScale - appliedGraphAspectRatio) > 1e-6
+    || ["engineering", "frontier"].some(type => {
+      const previous = previousZones[type];
+      const next = nextZones[type];
+      return Math.abs(previous.min - next.min) > 1e-6 || Math.abs(previous.max - next.max) > 1e-6;
+    });
+
+  if (geometryChanged && state.graphLayoutNodes.length) {
+    stopGraphLayoutSimulation();
+    state.graphLayoutNodes.forEach(node => {
+      const oldPolar = graphPointToLogicalPolarWithGeometry(
+        node,
+        GRAPH_CENTER.x,
+        GRAPH_CENTER.y,
+        appliedGraphAspectRatio,
+        appliedGraphTilt
+      );
+      const nextRadius = node.type === "product"
+        ? clamp(oldPolar.radius, nextZones.product.min, nextZones.product.max)
+        : mapRadiusBetweenZones(oldPolar.radius, previousZones[node.type], nextZones[node.type]);
+      const nextPoint = graphPolarWithGeometry(
+        GRAPH_CENTER.x,
+        GRAPH_CENTER.y,
+        nextRadius,
+        oldPolar.angle,
+        nextXScale,
+        nextTilt
+      );
+      node.x = nextPoint.x;
+      node.y = nextPoint.y;
+      node.targetRadius = nextRadius;
+      if (node.fx != null || node.fy != null) {
+        node.fx = nextPoint.x;
+        node.fy = nextPoint.y;
+      }
+    });
+
+    updateGraphLayoutDom(
+      state.graphLayoutNodes,
+      state.graphEdgeBindings,
+      state.graphNodeBindings,
+      GRAPH_CENTER.x,
+      GRAPH_CENTER.y
+    );
+    cacheGraphLayoutPositions(state.graphLayoutNodes);
+  }
+
+  appliedGraphTilt = nextTilt;
+  appliedGraphAspectRatio = nextXScale;
+  appliedRadialZoneSnapshot = nextZones;
+  if (productZoneChanged) applyCurrentProductOrbitalLayout();
+  applyGraphShellGeometry();
+}
+
+function applyCurrentProductOrbitalLayout() {
+  const products = Array.isArray(state.graphData?.core_products) ? state.graphData.core_products : [];
+  const productEngineeringRelations = Array.isArray(state.graphData?.product_engineering_relations)
+    ? state.graphData.product_engineering_relations
+    : [];
+  if (!products.length || !state.graphLayoutNodes.length) return;
+
+  const engineeringPositions = state.graphLayoutNodes
+    .filter(node => node.type === "engineering")
+    .map(node => {
+      const logicalPoint = graphPointToLogicalPolar(node, GRAPH_CENTER.x, GRAPH_CENTER.y);
+      return {
+        x: node.x,
+        y: node.y,
+        angle: logicalPoint.angle,
+        radius: logicalPoint.radius,
+        item: node.item
+      };
+    });
+  const productPositions = computeProductAnchoredLayout({
+    products,
+    productEngineeringRelations,
+    engineeringPositions,
+    centerX: GRAPH_CENTER.x,
+    centerY: GRAPH_CENTER.y
+  });
+  const positionByProductId = new Map(
+    productPositions.map(position => [String(position.item.product_id), position])
+  );
+
+  state.graphLayoutNodes.filter(node => node.type === "product").forEach(node => {
+    const position = positionByProductId.get(String(node.item.product_id));
+    if (!position) return;
+    node.x = position.x;
+    node.y = position.y;
+    node.fx = position.x;
+    node.fy = position.y;
+    node.anchorX = position.x;
+    node.anchorY = position.y;
+    node.targetRadius = position.radius;
+    node.labelAngle = position.angle * Math.PI / 180;
+    const element = state.graphNodeBindings.get(node.id);
+    if (element) updateGraphNodeGeometry(element, node, GRAPH_CENTER.x, GRAPH_CENTER.y);
+  });
+  cacheGraphLayoutPositions(state.graphLayoutNodes);
+  applyRelationshipEdgePaths();
+}
+
+function applyGraphShellGeometry() {
+  if (!dom.kgSvg) return;
+  const tilt = Number(visualSettings.graphTilt || 0);
+  const xScale = getGraphXScale();
+  const transform = `rotate(${tilt.toFixed(3)} ${GRAPH_CENTER.x} ${GRAPH_CENTER.y})`;
+  const shellGeometry = [
+    [".technology-shell-halo", 400, 400],
+    [".technology-shell-rim", 398, 398],
+    [".technology-shell-inner-rim", 393, 394]
+  ];
+  shellGeometry.forEach(([selector, radiusXBase, radiusY]) => {
+    const element = dom.kgSvg.querySelector(selector);
+    if (!element) return;
+    element.setAttribute("rx", (radiusXBase * xScale).toFixed(3));
+    element.setAttribute("ry", Number(radiusY).toFixed(3));
+    element.setAttribute("transform", transform);
+  });
+  dom.kgSvg.querySelectorAll(".orbital-trace[data-logical-radius]").forEach(element => {
+    const radius = Number(element.dataset.logicalRadius);
+    element.setAttribute("rx", (radius * xScale).toFixed(3));
+    element.setAttribute("ry", radius.toFixed(3));
+    element.setAttribute("transform", transform);
+  });
+}
+
+function applyRelationshipEdgePaths() {
+  state.graphEdgeBindings.forEach(({ element, link }) => {
+    if (!element || !link?.source || !link?.target) return;
+    element.setAttribute("d", createOrbitalFlowPath(link.source, link.target, {
+      relationType: link.relationType
+    }));
+  });
+}
+
+function applySectorVisualTransforms() {
+  if (!dom.kgSvg) return;
+  const graphTilt = Number(visualSettings.graphTilt || 0);
+  const aspectFactor = getGraphXScale() / GRAPH_GEOMETRY.xScale;
+  Object.entries(SECTOR_FIELD_LAYOUTS).forEach(([category, layout]) => {
+    const visualOffset = getSectorRotationOffset(category);
+    const totalVisualAngle = graphTilt + visualOffset;
+    const stretchedBaseCenter = {
+      x: GRAPH_CENTER.x + (layout.cx - GRAPH_CENTER.x) * aspectFactor,
+      y: layout.cy
+    };
+    const rotatedCenter = rotatePointAround(stretchedBaseCenter.x, stretchedBaseCenter.y, GRAPH_CENTER.x, GRAPH_CENTER.y, totalVisualAngle);
+    const field = dom.kgSvg.querySelector(`.technology-sector[data-category="${category}"]`);
+    if (field) {
+      field.setAttribute("cx", rotatedCenter.x.toFixed(3));
+      field.setAttribute("cy", rotatedCenter.y.toFixed(3));
+      field.setAttribute("rx", (layout.rx * aspectFactor * visualSettings.sectorScale).toFixed(3));
+      field.setAttribute("ry", (layout.ry * visualSettings.sectorScale).toFixed(3));
+      field.setAttribute("transform", `rotate(${(layout.rotation + totalVisualAngle).toFixed(3)} ${rotatedCenter.x.toFixed(3)} ${rotatedCenter.y.toFixed(3)})`);
+    }
+
+    const labelPoint = getSectorLabelAnchor(category, layout, visualOffset);
+    const { guideStart, guideEnd } = getSectorLabelGuidePoints(labelPoint);
+    const guide = dom.kgSvg.querySelector(`.sector-label-guide[data-category="${category}"]`);
+    if (guide) {
+      guide.setAttribute("x1", guideStart.x.toFixed(3));
+      guide.setAttribute("y1", guideStart.y.toFixed(3));
+      guide.setAttribute("x2", guideEnd.x.toFixed(3));
+      guide.setAttribute("y2", guideEnd.y.toFixed(3));
+    }
+    const dot = dom.kgSvg.querySelector(`.sector-label-dot[data-category="${category}"]`);
+    if (dot) {
+      dot.setAttribute("cx", guideEnd.x.toFixed(3));
+      dot.setAttribute("cy", guideEnd.y.toFixed(3));
+    }
+    const label = dom.kgSvg.querySelector(`.sector-label[data-category="${category}"]`);
+    if (label) {
+      label.setAttribute("x", labelPoint.x.toFixed(3));
+      label.setAttribute("y", labelPoint.y.toFixed(3));
+    }
+  });
+}
+
+function getSectorLabelAnchor(category, layout, visualOffset = 0) {
+  const categoryKey = getVisualCategoryKey(category);
+  const suffix = categoryKey === "digital" ? "Digital" : categoryKey === "industrial" ? "Industrial" : "Green";
+  const labelAngle = Number(visualSettings[`sectorLabelAngle${suffix}`] ?? layout.labelAngle);
+  const labelRadius = Number(visualSettings[`sectorLabelRadius${suffix}`] ?? layout.labelRadius);
+  const rawPoint = graphPolar(
+    GRAPH_CENTER.x,
+    GRAPH_CENTER.y,
+    labelRadius,
+    labelAngle + visualOffset
+  );
+  return {
+    x: clamp(rawPoint.x, BASE_GRAPH_VIEWBOX.x + 80, BASE_GRAPH_VIEWBOX.x + BASE_GRAPH_VIEWBOX.width - 80),
+    y: clamp(rawPoint.y, BASE_GRAPH_VIEWBOX.y + 94, BASE_GRAPH_VIEWBOX.y + BASE_GRAPH_VIEWBOX.height - 36)
+  };
+}
+
+function getSectorLabelGuidePoints(labelPoint) {
+  const deltaX = labelPoint.x - GRAPH_CENTER.x;
+  const deltaY = labelPoint.y - GRAPH_CENTER.y;
+  const distance = Math.max(1, Math.hypot(deltaX, deltaY));
+  const directionX = deltaX / distance;
+  const directionY = deltaY / distance;
+  return {
+    guideStart: {
+      x: labelPoint.x - directionX * 48,
+      y: labelPoint.y - directionY * 48
+    },
+    guideEnd: {
+      x: labelPoint.x - directionX * 25,
+      y: labelPoint.y - directionY * 25
+    }
+  };
+}
+
+function applyTechnologyNodeScale() {
+  if (!dom.kgSvg) return;
+  dom.kgSvg.querySelectorAll(".graph-node circle[data-base-r]").forEach(circle => {
+    const baseRadius = Number(circle.dataset.baseR);
+    if (!Number.isFinite(baseRadius)) return;
+    const node = circle.closest(".graph-node");
+    let scale = 1;
+    if (node?.classList.contains("product-node")) {
+      scale = visualSettings.productScale;
+    } else if (node?.classList.contains("engineering-node")) {
+      scale = visualSettings.nodeScale * visualSettings.engineeringScale;
+    } else if (node?.classList.contains("frontier-node")) {
+      scale = visualSettings.nodeScale * visualSettings.frontierScale;
+    }
+    circle.setAttribute("r", (baseRadius * scale).toFixed(3));
+  });
+  state.graphLayoutNodes.forEach(node => {
+    const group = state.graphNodeBindings.get(node.id);
+    if (group) updateGraphNodeGeometry(group, node, GRAPH_CENTER.x, GRAPH_CENTER.y);
+  });
+}
+
+function applyLiveCategoryColors() {
+  if (!dom.kgSvg) return;
+  dom.kgSvg.querySelectorAll(".graph-node[data-category]").forEach(node => {
+    node.style.setProperty("--node-color", getNodeVisualColor(node.dataset.category));
+    node.style.setProperty("--node-glow-color", getNodeGlowVisualColor(node.dataset.category));
+  });
+  dom.kgSvg.querySelectorAll(".technology-sector[data-category], .technology-sector-gradient[data-category]").forEach(field => {
+    field.style.setProperty("--sector-color", getSectorVisualColor(field.dataset.category));
+  });
+  dom.kgSvg.querySelectorAll(".sector-label[data-category]").forEach(label => {
+    label.setAttribute("fill", getSectorVisualColor(label.dataset.category));
+  });
+  dom.kgSvg.querySelectorAll(".sector-label-guide[data-category]").forEach(guide => {
+    guide.setAttribute("stroke", getSectorVisualColor(guide.dataset.category));
+  });
+  dom.kgSvg.querySelectorAll(".sector-label-dot[data-category]").forEach(dot => {
+    dot.setAttribute("fill", getSectorVisualColor(dot.dataset.category));
+  });
+}
+
+async function copyVisualSettings() {
+  const exportSettings = {
+    ...visualSettings,
+    ...(visualSettings.backgroundPreset === "custom" && customBackgroundFileName
+      ? { customBackgroundName: customBackgroundFileName }
+      : {})
+  };
+  const payload = JSON.stringify(exportSettings, null, 2);
+  try {
+    await navigator.clipboard.writeText(payload);
+    setVisualTunerStatus("当前视觉参数已复制，可直接发给我固化为默认值。");
+  } catch (error) {
+    const textarea = document.createElement("textarea");
+    textarea.value = payload;
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand("copy");
+    textarea.remove();
+    setVisualTunerStatus("当前视觉参数已复制。");
+  }
+}
+
+function setVisualTunerStatus(message) {
+  if (!dom.visualTunerStatus) return;
+  dom.visualTunerStatus.textContent = message;
 }
 
 function handleFileSelection(event) {
@@ -293,7 +1141,8 @@ function updateTaskStatus() {
   dom.selectedFileCount.textContent = fileCount;
   dom.pendingFileCount.textContent = parseStats.pending;
   dom.apiStatus.textContent = state.apiStatus;
-  dom.aiApiBadge.textContent = `AI API：${state.aiServiceStatus}`;
+  dom.aiApiBadge.textContent = `AI SERVICE · ${state.aiServiceStatus}`;
+  dom.aiApiBadge.dataset.state = state.aiServiceStatus;
   dom.graphStatus.textContent = state.graphStatus;
   dom.fileSummaryTitle.textContent = `已添加 ${fileCount} 份任务书`;
   dom.fileSummaryDetail.textContent = state.isParsing
@@ -1014,7 +1863,7 @@ async function startDeepAnalysis() {
       const reason = health.api_key_configured === false
         ? "后端尚未配置DEEPSEEK_API_KEY。"
         : health.terminology_loaded === false
-          ? "V1.1受控词库加载失败。"
+          ? "V1.2受控词库加载失败。"
           : "AI后端尚未就绪。";
       throw new Error(reason);
     }
@@ -1137,7 +1986,7 @@ function exportAiResults() {
     metadata: {
       version: "V0.7",
       model: successfulResult?.model || "deepseek-v4-flash",
-      terminology_version: successfulResult?.analysis?.terminology_version || "V1.1",
+      terminology_version: successfulResult?.analysis?.terminology_version || "V1.2",
       exported_at: new Date().toISOString(),
       analysis_text_included: false
     },
@@ -1165,12 +2014,29 @@ function exportAiResults() {
 
 function buildRealGraphData(files) {
   const coreProducts = [];
-  const engineeringTechnologies = new Map();
-  const frontierTechnologies = new Map();
+  const engineeringTechnologies = new Map(
+    state.engineeringTechnologies.map(technology => [
+      technology.engineering_id,
+      {
+        engineering_id: technology.engineering_id,
+        technology_name: technology.name,
+        category: technology.category,
+        basis: technology.basis,
+        is_active: false
+      }
+    ])
+  );
+  const frontierTechnologies = new Map(
+    state.frontierTechnologies.map(technology => [
+      technology.frontier_id,
+      { ...technology, is_active: false }
+    ])
+  );
   const productEngineeringRelations = [];
-  const engineeringFrontierMappings = [];
   const productEngineeringKeys = new Set();
-  const engineeringFrontierKeys = new Set();
+  const activeEngineeringIds = new Set();
+  const activeFrontierIds = new Set();
+  const activeMappingKeys = new Set();
 
   files.forEach(item => {
     if (!GRAPH_ELIGIBLE_AI_STATUSES.has(item.aiStatus)) return;
@@ -1198,11 +2064,14 @@ function buildRealGraphData(files) {
     (Array.isArray(analysis.engineering_technologies) ? analysis.engineering_technologies : []).forEach(technology => {
       if (!technology?.engineering_id || !technology?.technology_name || !technology?.category) return;
       selectedEngineeringIds.add(technology.engineering_id);
+      activeEngineeringIds.add(technology.engineering_id);
       if (!engineeringTechnologies.has(technology.engineering_id)) {
         engineeringTechnologies.set(technology.engineering_id, {
           engineering_id: technology.engineering_id,
           technology_name: technology.technology_name,
-          category: technology.category
+          category: technology.category,
+          basis: "",
+          is_active: true
         });
       }
 
@@ -1221,7 +2090,7 @@ function buildRealGraphData(files) {
     (Array.isArray(analysis.frontier_technologies) ? analysis.frontier_technologies : []).forEach(technology => {
       if (!technology?.frontier_id || !technology?.name || !technology?.category) return;
       if (!frontierTechnologies.has(technology.frontier_id)) {
-        frontierTechnologies.set(technology.frontier_id, { ...technology });
+        frontierTechnologies.set(technology.frontier_id, { ...technology, is_active: false });
       }
     });
 
@@ -1229,20 +2098,32 @@ function buildRealGraphData(files) {
       if (!selectedEngineeringIds.has(mapping?.engineering_id)) return;
       if (!frontierTechnologies.has(mapping?.frontier_id)) return;
       const relationKey = `${mapping.engineering_id}::${mapping.frontier_id}`;
-      if (engineeringFrontierKeys.has(relationKey)) return;
-      engineeringFrontierKeys.add(relationKey);
-      engineeringFrontierMappings.push({
-        mapping_id: mapping.mapping_id,
-        engineering_id: mapping.engineering_id,
-        frontier_id: mapping.frontier_id
-      });
+      activeMappingKeys.add(relationKey);
+      activeFrontierIds.add(mapping.frontier_id);
     });
   });
 
+  activeEngineeringIds.forEach(engineeringId => {
+    const technology = engineeringTechnologies.get(engineeringId);
+    if (technology) technology.is_active = true;
+  });
+  activeFrontierIds.forEach(frontierId => {
+    const technology = frontierTechnologies.get(frontierId);
+    if (technology) technology.is_active = true;
+  });
+
+  const engineeringFrontierMappings = state.strongMappings.map(mapping => ({
+    ...mapping,
+    is_active: activeMappingKeys.has(`${mapping.engineering_id}::${mapping.frontier_id}`)
+  }));
+
   return {
     metadata: {
-      mode: "real",
+      mode: coreProducts.length ? "real" : "panorama",
       source_document_count: coreProducts.length,
+      panorama_engineering_count: engineeringTechnologies.size,
+      panorama_frontier_count: frontierTechnologies.size,
+      panorama_mapping_count: engineeringFrontierMappings.length,
       generated_at: new Date().toISOString()
     },
     core_products: coreProducts,
@@ -1262,9 +2143,10 @@ function cloneEvidence(evidenceItems) {
 function refreshRealGraphFromState() {
   const graphData = buildRealGraphData(state.files);
   const productCount = graphData.core_products.length;
-  if (productCount) {
-    state.mode = "real";
-    state.graphStatus = "真实结果";
+  const hasPanorama = graphData.engineering_technologies.length && graphData.frontier_technologies.length;
+  if (hasPanorama) {
+    state.mode = productCount ? "real" : "panorama";
+    state.graphStatus = productCount ? "关系点亮" : "技术全景";
     state.graphData = graphData;
     renderActiveGraph();
     updateTaskStatus();
@@ -1297,16 +2179,19 @@ function clearCurrentTask() {
   state.mode = "empty";
   state.apiStatus = "未连接";
   state.aiServiceStatus = "未检查";
-  state.graphStatus = "等待生成";
-  state.graphData = null;
   dom.fileInput.value = "";
   renderFileList();
-  renderEmptyResults();
+  refreshRealGraphFromState();
   updateTaskStatus();
-  setTaskMessage("当前任务已清空。可重新添加Word任务书。");
+  setTaskMessage("当前任务已清空，技术全景继续保留。可重新添加Word任务书。");
 }
 
 function renderEmptyResults(modeLabel = "空状态") {
+  stopGraphLayoutSimulation();
+  state.graphLayoutNodes = [];
+  state.graphEdgeBindings = [];
+  state.graphNodeBindings = new Map();
+  state.graphPrimaryParentByFrontierId = new Map();
   renderGraphLegend();
   setResultCounts(0, 0, 0);
   dom.kgSvg.replaceChildren();
@@ -1322,8 +2207,21 @@ function renderGraphLegend() {
   dom.graphLegend.replaceChildren();
   dom.graphSectorLegend.replaceChildren();
 
-  GRAPH_CONFIG.categories.forEach((category, index) => {
-    const color = GRAPH_CONFIG.colors[index];
+  [
+    ["核心产品", "product"],
+    ["工程专业技术", "engineering"],
+    ["共性前沿技术", "frontier"]
+  ].forEach(([label, type]) => {
+    const legend = document.createElement("span");
+    legend.className = "graph-type-legend";
+    const marker = document.createElement("i");
+    marker.className = `graph-type-marker ${type}`;
+    legend.append(marker, document.createTextNode(label));
+    dom.graphLegend.appendChild(legend);
+  });
+
+  GRAPH_CONFIG.categories.forEach(category => {
+    const color = getCategoryColor(category);
     const legend = document.createElement("span");
     const dot = document.createElement("i");
     dot.style.backgroundColor = color;
@@ -1354,7 +2252,9 @@ function renderActiveGraph() {
     : [];
 
   renderGraphLegend();
-  setResultCounts(products.length, engineeringTechnologies.length, frontierTechnologies.length);
+  const currentStats = computeCurrentGraphStats(data);
+  setResultCounts(currentStats.productCount, currentStats.engineeringCount, currentStats.frontierCount);
+  state.selectedNodeKey = null;
   drawThreeLayerGraph({
     products,
     engineeringTechnologies,
@@ -1364,9 +2264,13 @@ function renderActiveGraph() {
   });
   dom.graphEmptyState.hidden = true;
   const realDocumentCount = data?.metadata?.source_document_count || products.length;
-  dom.graphDescription.textContent = `当前展示${realDocumentCount}份可入图任务书分析结果 · 三层关联视图`;
-  dom.displayMode.textContent = "任务分析结果 · 三层图谱";
-  dom.detailBox.textContent = "点击核心产品、工程专业技术或共性前沿技术节点查看信息。";
+  dom.graphDescription.textContent = products.length
+    ? `已汇总${realDocumentCount}份任务书 · 相关技术链路点亮，其余技术保留为全景背景`
+    : "V1.2技术全景 · 30项工程专业技术、37项共性前沿技术与91条固定强关联";
+  dom.displayMode.textContent = products.length ? "科研产品链路聚焦" : "技术全景预展示";
+  dom.detailBox.textContent = products.length
+    ? "点击节点查看当前科研产品的三层技术链路。"
+    : "当前展示V1.2技术全景。点击工程专业技术或共性前沿技术查看详情。";
   dom.jsonBox.textContent = JSON.stringify(data, null, 2);
 }
 
@@ -1376,6 +2280,33 @@ function setResultCounts(productCount, engineeringCount, frontierCount) {
   dom.mFrontier.textContent = frontierCount;
 }
 
+function computeCurrentGraphStats(data = state.graphData) {
+  const products = Array.isArray(data?.core_products) ? data.core_products : [];
+  if (!products.length) {
+    return { productCount: 0, engineeringCount: 0, frontierCount: 0 };
+  }
+
+  const productIds = new Set(products.map(product => product.product_id).filter(Boolean));
+  const engineeringIds = new Set(
+    (Array.isArray(data?.product_engineering_relations) ? data.product_engineering_relations : [])
+      .filter(relation => productIds.has(relation.product_id))
+      .map(relation => relation.engineering_id)
+      .filter(Boolean)
+  );
+  const frontierIds = new Set(
+    (Array.isArray(data?.engineering_frontier_mappings) ? data.engineering_frontier_mappings : [])
+      .filter(mapping => engineeringIds.has(mapping.engineering_id))
+      .map(mapping => mapping.frontier_id)
+      .filter(Boolean)
+  );
+
+  return {
+    productCount: productIds.size,
+    engineeringCount: engineeringIds.size,
+    frontierCount: frontierIds.size
+  };
+}
+
 function drawThreeLayerGraph({
   products,
   engineeringTechnologies,
@@ -1383,173 +2314,1356 @@ function drawThreeLayerGraph({
   productEngineeringRelations,
   engineeringFrontierMappings
 }) {
+  stopGraphLayoutSimulation();
   const svg = dom.kgSvg;
   svg.replaceChildren();
   resetGraphViewport();
 
-  const centerX = 480;
-  const centerY = 410;
+  const centerX = GRAPH_CENTER.x;
+  const centerY = GRAPH_CENTER.y;
+  const hasProducts = products.length > 0;
+  drawTechnologyGalaxyFoundation(svg, centerX, centerY);
   drawCategorySectors(svg, centerX, centerY);
+  drawTechnologyShell(svg, centerX, centerY);
+  drawOrbitalTraces(svg, centerX, centerY);
+  if (!hasProducts) drawProductLandingZone(svg, centerX, centerY);
+
+  const orbitalLayout = computeOrbitalLayout({
+    engineeringTechnologies,
+    frontierTechnologies,
+    productEngineeringRelations,
+    engineeringFrontierMappings,
+    hasProducts,
+    centerX,
+    centerY
+  });
+  state.graphPrimaryParentByFrontierId = orbitalLayout.primaryParentByFrontierId;
+  const productPositions = computeProductAnchoredLayout({
+    products,
+    productEngineeringRelations,
+    engineeringPositions: orbitalLayout.engineeringPositions,
+    centerX,
+    centerY
+  });
+  const layoutNodes = createGalaxyLayoutNodes(
+    products,
+    engineeringTechnologies,
+    frontierTechnologies,
+    orbitalLayout,
+    productPositions,
+    centerX,
+    centerY
+  );
+  const nodeById = new Map(layoutNodes.map(node => [node.id, node]));
+  const layoutLinks = createGalaxyLayoutLinks(
+    productEngineeringRelations,
+    engineeringFrontierMappings,
+    nodeById,
+    hasProducts,
+    orbitalLayout.primaryParentByFrontierId
+  );
+  applyDefaultGraphLabelVisibility(layoutNodes, hasProducts);
+  const edgeBindings = [];
+  const nodeBindings = new Map();
+  const edgeLayers = createGraphEdgeLayers(svg);
+  const nodeLayers = createGraphNodeLayers(svg);
+
+  layoutLinks.forEach(link => {
+    const edge = createRelationshipEdge(link.source, link.target, link.edgeKey, {
+      relationType: link.relationType,
+      isPrimary: link.isPrimary,
+      isTaskRelation: link.isTaskRelation
+    });
+    const defaultLayer = getDefaultRelationshipEdgeLayer(edgeLayers, link);
+    const activeLayer = link.relationType === "product-engineering"
+      ? edgeLayers.activeProductEngineering
+      : edgeLayers.activeEngineeringFrontier;
+    edgeBindings.push({ element: edge, link, defaultLayer, activeLayer });
+    defaultLayer.appendChild(edge);
+  });
+
+  ["frontier", "engineering", "product"].forEach(type => {
+    layoutNodes.filter(node => node.type === type).forEach(node => {
+      const color = node.type === "product"
+        ? getCss("--product")
+        : getCategoryColor(node.category);
+      const element = makeGraphNode(node, {
+        type: node.type,
+        color,
+        hasProducts
+      });
+      nodeBindings.set(node.id, element);
+      nodeLayers[type].appendChild(element);
+    });
+  });
+
+  state.graphLayoutNodes = layoutNodes;
+  state.graphEdgeBindings = edgeBindings;
+  state.graphNodeBindings = nodeBindings;
+  updateGraphLayoutDom(layoutNodes, edgeBindings, nodeBindings, centerX, centerY);
+  updateVisibleGraphEdges();
+  applyVisualSettings({ save: false });
+  if (isD3LayoutAvailable()) {
+    startGraphLayoutSimulation(layoutNodes, layoutLinks, edgeBindings, nodeBindings, centerX, centerY);
+  }
+}
+
+function createGraphEdgeLayers(svg) {
+  const layers = {
+    backgroundEngineeringFrontier: createSvgElement("g", { class: "graph-edge-layer background-pq-edge-layer" }),
+    taskEngineeringFrontier: createSvgElement("g", { class: "graph-edge-layer task-pq-edge-layer" }),
+    taskProductEngineering: createSvgElement("g", { class: "graph-edge-layer task-product-edge-layer" }),
+    activeEngineeringFrontier: createSvgElement("g", { class: "graph-edge-layer active-pq-edge-layer" }),
+    activeProductEngineering: createSvgElement("g", { class: "graph-edge-layer active-product-edge-layer" })
+  };
   svg.append(
-    createSvgElement("circle", { cx: centerX, cy: centerY, r: 85, class: "ring-line product-ring" }),
-    createSvgElement("circle", { cx: centerX, cy: centerY, r: 225, class: "ring-line technology-ring" }),
-    createSvgElement("circle", { cx: centerX, cy: centerY, r: 350, class: "ring-line technology-ring" })
+    layers.backgroundEngineeringFrontier,
+    layers.taskEngineeringFrontier,
+    layers.taskProductEngineering,
+    layers.activeEngineeringFrontier,
+    layers.activeProductEngineering
   );
+  return layers;
+}
 
-  const productPositions = createProductPositions(products, centerX, centerY, products.length === 1 ? 0 : 70);
-  const engineeringPositions = createLayerPositions(engineeringTechnologies, centerX, centerY, 225);
-  const frontierPositions = createLayerPositions(frontierTechnologies, centerX, centerY, 350);
-  const productMap = new Map(productPositions.map(position => [position.item.product_id, position]));
-  const engineeringMap = new Map(
-    engineeringPositions.map(position => [position.item.engineering_id, position])
+function getDefaultRelationshipEdgeLayer(edgeLayers, link) {
+  if (link.relationType === "product-engineering") return edgeLayers.taskProductEngineering;
+  return getEdgeVisualState(link) === "task"
+    ? edgeLayers.taskEngineeringFrontier
+    : edgeLayers.backgroundEngineeringFrontier;
+}
+
+function createGraphNodeLayers(svg) {
+  const layers = {
+    frontier: createSvgElement("g", { class: "graph-node-layer frontier-node-layer" }),
+    engineering: createSvgElement("g", { class: "graph-node-layer engineering-node-layer" }),
+    product: createSvgElement("g", { class: "graph-node-layer product-node-layer" })
+  };
+  svg.append(layers.frontier, layers.engineering, layers.product);
+  return layers;
+}
+
+function drawTechnologyGalaxyFoundation(svg, centerX, centerY) {
+  const outerRadius = 398;
+  const radiusX = outerRadius * getGraphXScale();
+  const radiusY = outerRadius;
+
+  const galaxy = createSvgElement("image", {
+    href: GRAPH_VISUAL_ASSETS.galaxyCore,
+    x: centerX - radiusX,
+    y: centerY - radiusY,
+    width: radiusX * 2,
+    height: radiusY * 2,
+    preserveAspectRatio: "xMidYMid meet",
+    class: "technology-galaxy-image"
+  });
+
+  const coreShade = createSvgElement("ellipse", {
+    cx: centerX,
+    cy: centerY,
+    rx: 118,
+    ry: 82,
+    class: "technology-galaxy-core-shade"
+  });
+
+  svg.append(galaxy, coreShade);
+  applyGalaxyVisualTransform();
+}
+
+function drawTechnologyShell(svg, centerX, centerY) {
+  const outerRadius = 398;
+  const radiusX = outerRadius * getGraphXScale();
+  const radiusY = outerRadius;
+  svg.append(
+    createSvgElement("ellipse", {
+      cx: centerX,
+      cy: centerY,
+      rx: radiusX + 2,
+      ry: radiusY + 2,
+      class: "technology-shell technology-shell-halo"
+    }),
+    createSvgElement("ellipse", {
+      cx: centerX,
+      cy: centerY,
+      rx: radiusX,
+      ry: radiusY,
+      class: "technology-shell technology-shell-rim"
+    }),
+    createSvgElement("ellipse", {
+      cx: centerX,
+      cy: centerY,
+      rx: Math.max(0, radiusX - 5),
+      ry: Math.max(0, radiusY - 4),
+      class: "technology-shell technology-shell-inner-rim"
+    })
   );
-  const frontierMap = new Map(
-    frontierPositions.map(position => [position.item.frontier_id, position])
+}
+
+function drawProductLandingZone(svg, centerX, centerY) {
+  svg.append(
+    createSvgElement("circle", { cx: centerX, cy: centerY, r: 52, class: "center-disc" }),
+    createSvgText(centerX, centerY - 3, "核心产品", "center-main"),
+    createSvgText(centerX, centerY + 18, "等待任务书识别", "center-sub")
   );
+}
 
-  productEngineeringRelations.forEach((relation, index) => {
-    const source = productMap.get(relation.product_id);
-    const target = engineeringMap.get(relation.engineering_id);
-    if (!source || !target) return;
-    svg.appendChild(createRelationshipEdge(
-      source,
-      target,
-      `product:${relation.product_id}->engineering:${relation.engineering_id}`,
-      index
-    ));
-  });
-  engineeringFrontierMappings.forEach((mapping, index) => {
-    const source = engineeringMap.get(mapping.engineering_id);
-    const target = frontierMap.get(mapping.frontier_id);
-    if (!source || !target) return;
-    svg.appendChild(createRelationshipEdge(
-      source,
-      target,
-      `engineering:${mapping.engineering_id}->frontier:${mapping.frontier_id}`,
-      productEngineeringRelations.length + index
-    ));
-  });
-
-  productPositions.forEach(position => {
-    svg.appendChild(makeGraphNode(position, {
-      type: "product",
-      color: getCss("--product"),
-      viewTitle: "核心产品"
-    }));
-  });
-  engineeringPositions.forEach(position => {
-    svg.appendChild(makeGraphNode(position, {
-      type: "engineering",
-      color: getCategoryColor(position.item.category),
-      viewTitle: "工程专业技术"
-    }));
-  });
-  frontierPositions.forEach(position => {
-    svg.appendChild(makeGraphNode(position, {
-      type: "frontier",
-      color: getCategoryColor(position.item.category),
-      viewTitle: "共性前沿技术"
+function drawOrbitalTraces(svg, centerX, centerY) {
+  [
+    { radius: 125, className: "orbital-trace orbital-trace-inner" },
+    { radius: 272, className: "orbital-trace orbital-trace-separator" }
+  ].forEach(({ radius, className }) => {
+    svg.appendChild(createSvgElement("ellipse", {
+      cx: centerX,
+      cy: centerY,
+      rx: radius * getGraphXScale(),
+      ry: radius,
+      class: className,
+      "data-logical-radius": radius
     }));
   });
 }
 
 function drawCategorySectors(svg, centerX, centerY) {
-  const sectorSize = 360 / GRAPH_CONFIG.categories.length;
-  GRAPH_CONFIG.categories.forEach((category, index) => {
-    const start = -90 + index * sectorSize;
-    const end = start + sectorSize;
-    const color = GRAPH_CONFIG.colors[index];
-    svg.appendChild(createSvgElement("path", {
-      d: describeAnnularSector(centerX, centerY, 165, 395, start, end),
+  const defs = createSvgElement("defs");
+  GRAPH_CONFIG.categoryZones.forEach((zone, index) => {
+    const layout = SECTOR_FIELD_LAYOUTS[zone.category];
+    if (!layout) return;
+    const color = getSectorVisualColor(zone.category);
+    const gradientId = `category-zone-gradient-${index}`;
+    const gradient = createSvgElement("radialGradient", {
+      id: gradientId,
+      cx: "50%",
+      cy: "50%",
+      r: "50%",
+      fx: "50%",
+      fy: "50%",
+      class: "technology-sector-gradient",
+      "data-category": zone.category,
+      style: `--sector-color: ${color}`
+    });
+    gradient.append(
+      createSvgElement("stop", { offset: "0%", class: "technology-sector-stop-core" }),
+      createSvgElement("stop", { offset: "42%", class: "technology-sector-stop-mid" }),
+      createSvgElement("stop", { offset: "72%", class: "technology-sector-stop-edge" }),
+      createSvgElement("stop", { offset: "100%", class: "technology-sector-stop-fade" })
+    );
+    defs.appendChild(gradient);
+
+    const field = createSvgElement("ellipse", {
+      cx: layout.cx,
+      cy: layout.cy,
+      rx: layout.rx,
+      ry: layout.ry,
       class: "technology-sector",
-      fill: hexToRgba(color, 0.11),
-      stroke: hexToRgba(color, 0.42)
+      fill: `url(#${gradientId})`,
+      transform: `rotate(${layout.rotation} ${layout.cx} ${layout.cy})`,
+      "data-category": zone.category,
+      style: `--sector-color: ${color}`
+    });
+    svg.appendChild(field);
+
+    const labelPoint = getSectorLabelAnchor(zone.category, layout);
+    const { guideStart, guideEnd } = getSectorLabelGuidePoints(labelPoint);
+    svg.appendChild(createSvgElement("line", {
+      x1: guideStart.x,
+      y1: guideStart.y,
+      x2: guideEnd.x,
+      y2: guideEnd.y,
+      class: "sector-label-guide",
+      stroke: color,
+      "data-category": zone.category
     }));
-    const labelPosition = polar(centerX, centerY, 368, start + sectorSize / 2);
-    const label = createSvgText(labelPosition.x, labelPosition.y + 5, category, "sector-label");
+    svg.appendChild(createSvgElement("circle", {
+      cx: guideEnd.x,
+      cy: guideEnd.y,
+      r: 2.2,
+      class: "sector-label-dot",
+      fill: color,
+      "data-category": zone.category
+    }));
+
+    const label = createSvgText(labelPoint.x, labelPoint.y, zone.category, "sector-label");
     label.setAttribute("fill", color);
+    label.setAttribute("data-category", zone.category);
     svg.appendChild(label);
   });
+  svg.prepend(defs);
+  applySectorVisualTransforms();
 }
 
-function createProductPositions(products, centerX, centerY, radius) {
+function computeProductAnchoredLayout({
+  products,
+  productEngineeringRelations,
+  engineeringPositions,
+  centerX,
+  centerY
+}) {
   if (!products.length) return [];
-  return products.map((item, index) => {
-    const angle = -90 + (360 / products.length) * index;
-    return { ...polar(centerX, centerY, radius, angle), angle, item };
+
+  const engineeringPositionById = new Map(
+    engineeringPositions.map(position => [String(position.item.engineering_id), position])
+  );
+  const engineeringIdsByProductId = new Map();
+  productEngineeringRelations.forEach(relation => {
+    const productId = String(relation.product_id);
+    const engineeringId = String(relation.engineering_id);
+    if (!engineeringPositionById.has(engineeringId)) return;
+    if (!engineeringIdsByProductId.has(productId)) engineeringIdsByProductId.set(productId, new Set());
+    engineeringIdsByProductId.get(productId).add(engineeringId);
   });
+
+  const stableProducts = [...products].sort((left, right) =>
+    compareStableTechnologyIds(left, right, "product_id")
+  );
+  const descriptors = stableProducts.map((item, index) => {
+    const productId = String(item.product_id);
+    const linkedEngineering = [...(engineeringIdsByProductId.get(productId) || [])]
+      .sort((left, right) => left.localeCompare(right, "zh-CN"))
+      .map(engineeringId => ({
+        engineeringId,
+        position: engineeringPositionById.get(engineeringId)
+      }));
+    const fallbackAngle = -90 + (360 * index) / Math.max(1, stableProducts.length);
+    return {
+      item,
+      productId,
+      linkedEngineering,
+      preferredAngle: computeProductPreferredAngle(
+        linkedEngineering.map(entry => entry.position.angle),
+        fallbackAngle
+      )
+    };
+  }).sort((left, right) => {
+    if (left.linkedEngineering.length !== right.linkedEngineering.length) {
+      return right.linkedEngineering.length - left.linkedEngineering.length;
+    }
+    if (left.preferredAngle !== right.preferredAngle) return left.preferredAngle - right.preferredAngle;
+    return left.productId.localeCompare(right.productId, "zh-CN");
+  });
+
+  const productZone = getRadialZone("product");
+  const productRadii = [productZone.min, productZone.max];
+  const angleOffsets = [0, -8, 8, -16, 16, -24, 24];
+  const placedProducts = [];
+
+  descriptors.forEach(descriptor => {
+    let bestCandidate = null;
+    productRadii.forEach((radius, laneIndex) => {
+      angleOffsets.forEach((angleOffset, offsetIndex) => {
+        const angle = descriptor.preferredAngle + angleOffset;
+        const point = graphPolar(centerX, centerY, radius, angle);
+        const relationshipCost = computeProductRelationshipDistanceCost(
+          point,
+          descriptor.linkedEngineering
+        );
+        const crossingPenalty = computeProductEdgeCrossingPenalty(
+          point,
+          descriptor.linkedEngineering,
+          placedProducts
+        );
+        const collisionPenalty = computeProductCollisionPenalty(point, placedProducts);
+        const deviationPenalty = angularDistanceDegrees(angle, descriptor.preferredAngle) * 1.6;
+        const radialLanePenalty = laneIndex === 0 ? 0 : 42;
+        const score = relationshipCost
+          + crossingPenalty
+          + collisionPenalty
+          + deviationPenalty
+          + radialLanePenalty;
+        const candidate = {
+          ...point,
+          angle,
+          radius,
+          radialLane: laneIndex,
+          score,
+          stableOrder: laneIndex * angleOffsets.length + offsetIndex
+        };
+        if (
+          !bestCandidate
+          || candidate.score < bestCandidate.score
+          || (candidate.score === bestCandidate.score && candidate.stableOrder < bestCandidate.stableOrder)
+        ) {
+          bestCandidate = candidate;
+        }
+      });
+    });
+
+    const position = {
+      ...bestCandidate,
+      preferredAngle: descriptor.preferredAngle,
+      item: descriptor.item
+    };
+    placedProducts.push({
+      productId: descriptor.productId,
+      position,
+      linkedEngineering: descriptor.linkedEngineering
+    });
+  });
+
+  return placedProducts.map(entry => entry.position);
 }
 
-function createLayerPositions(technologies, centerX, centerY, radius) {
+function computeProductPreferredAngle(angles, fallbackAngle) {
+  if (!angles.length) return fallbackAngle;
+  const vector = angles.reduce((sum, angle) => {
+    const radians = angle * Math.PI / 180;
+    sum.x += Math.cos(radians);
+    sum.y += Math.sin(radians);
+    return sum;
+  }, { x: 0, y: 0 });
+  const coherence = Math.hypot(vector.x, vector.y) / angles.length;
+  if (coherence >= 0.18) return Math.atan2(vector.y, vector.x) * 180 / Math.PI;
+
+  return [...angles].sort((left, right) => {
+    const leftCost = angles.reduce((sum, angle) => sum + angularDistanceDegrees(left, angle), 0);
+    const rightCost = angles.reduce((sum, angle) => sum + angularDistanceDegrees(right, angle), 0);
+    if (leftCost !== rightCost) return leftCost - rightCost;
+    return left - right;
+  })[0];
+}
+
+function computeProductRelationshipDistanceCost(point, linkedEngineering) {
+  if (!linkedEngineering.length) return 0;
+  const totalDistance = linkedEngineering.reduce((sum, entry) =>
+    sum + Math.hypot(point.x - entry.position.x, point.y - entry.position.y), 0
+  );
+  return totalDistance / linkedEngineering.length;
+}
+
+function computeProductCollisionPenalty(point, placedProducts) {
+  return placedProducts.reduce((penalty, placed) => {
+    const distance = Math.hypot(
+      point.x - placed.position.x,
+      point.y - placed.position.y
+    );
+    if (distance < 56) return penalty + 6000 + (56 - distance) * 320;
+    if (distance < 78) return penalty + (78 - distance) * 14;
+    return penalty;
+  }, 0);
+}
+
+function computeProductEdgeCrossingPenalty(point, linkedEngineering, placedProducts) {
+  let crossings = 0;
+  linkedEngineering.forEach(currentLink => {
+    placedProducts.forEach(placed => {
+      placed.linkedEngineering.forEach(placedLink => {
+        if (currentLink.engineeringId === placedLink.engineeringId) return;
+        if (lineSegmentsProperlyIntersect(
+          point,
+          currentLink.position,
+          placed.position,
+          placedLink.position
+        )) crossings += 1;
+      });
+    });
+  });
+  return crossings * 95;
+}
+
+function lineSegmentsProperlyIntersect(firstStart, firstEnd, secondStart, secondEnd) {
+  const orientation = (start, end, point) =>
+    (end.x - start.x) * (point.y - start.y) - (end.y - start.y) * (point.x - start.x);
+  const firstSideA = orientation(firstStart, firstEnd, secondStart);
+  const firstSideB = orientation(firstStart, firstEnd, secondEnd);
+  const secondSideA = orientation(secondStart, secondEnd, firstStart);
+  const secondSideB = orientation(secondStart, secondEnd, firstEnd);
+  return firstSideA * firstSideB < 0 && secondSideA * secondSideB < 0;
+}
+
+function createRadiusSteps(zone, count = 4, padding = 6) {
+  const start = zone.min + padding;
+  const end = zone.max - padding;
+  if (count <= 1 || end <= start) return [(zone.min + zone.max) / 2];
+  return Array.from({ length: count }, (_, index) => start + (end - start) * index / (count - 1));
+}
+
+function compareStableTechnologyIds(left, right, idField) {
+  const leftKey = String(left?.[idField] || left?.name || left?.technology_name || "");
+  const rightKey = String(right?.[idField] || right?.name || right?.technology_name || "");
+  return leftKey.localeCompare(rightKey, "zh-CN");
+}
+
+function createEngineeringPositions(technologies, centerX, centerY) {
   const positions = [];
-  const sectorSize = 360 / GRAPH_CONFIG.categories.length;
-  GRAPH_CONFIG.categories.forEach((category, sectorIndex) => {
-    const sectorItems = technologies.filter(item => item.category === category);
-    const sectorStart = -90 + sectorIndex * sectorSize;
-    sectorItems.forEach((item, itemIndex) => {
-      const angle = sectorStart + sectorSize * ((itemIndex + 1) / (sectorItems.length + 1));
-      const adjustedRadius = sectorItems.length > 4
-        ? radius + (itemIndex % 2 === 0 ? -16 : 16)
-        : radius;
-      positions.push({ ...polar(centerX, centerY, adjustedRadius, angle), angle, item });
+  const radialZone = getRadialZone("engineering");
+  const radialCenter = (radialZone.min + radialZone.max) / 2;
+  const radialSpan = radialZone.max - radialZone.min;
+  const radialLaneFactors = [0, -0.22, 0.22, -0.38, 0.38];
+
+  GRAPH_CONFIG.categoryZones.forEach((zone, categoryIndex) => {
+    const sectorItems = technologies
+      .filter(item => item.category === zone.category)
+      .sort((left, right) => compareStableTechnologyIds(left, right, "engineering_id"));
+    const angleStart = zone.startAngle + 8;
+    const angleEnd = zone.endAngle - 8;
+    sectorItems.forEach((item, slotIndex) => {
+      const angle = angleStart + (angleEnd - angleStart) * ((slotIndex + 1) / (sectorItems.length + 1));
+      const laneIndex = (slotIndex + categoryIndex * 2) % radialLaneFactors.length;
+      const radius = clamp(
+        radialCenter + radialLaneFactors[laneIndex] * radialSpan,
+        radialZone.min + 3,
+        radialZone.max - 3
+      );
+      positions.push({
+        ...graphPolar(centerX, centerY, radius, angle),
+        angle,
+        radius,
+        slotIndex,
+        radialLane: laneIndex,
+        item
+      });
     });
   });
   return positions;
 }
 
-function getCategoryColor(category) {
-  const index = GRAPH_CONFIG.categories.indexOf(category);
-  return GRAPH_CONFIG.colors[index >= 0 ? index : 0];
+function getMappingStrengthRank(mapping) {
+  const rawValue = mapping?.relation_strength
+    ?? mapping?.strength
+    ?? mapping?.relation_level
+    ?? mapping?.level
+    ?? "strong";
+  const value = String(rawValue).trim().toLowerCase();
+  if (["强", "strong", "high", "3"].includes(value)) return 3;
+  if (["中", "medium", "middle", "2"].includes(value)) return 2;
+  if (["弱", "weak", "low", "1"].includes(value)) return 1;
+  return 0;
 }
 
-function createRelationshipEdge(source, target, edgeKey, index) {
-  const bend = index % 2 === 0 ? 15 : -15;
-  const middleX = (source.x + target.x) / 2;
-  const middleY = (source.y + target.y) / 2;
-  const deltaX = target.x - source.x;
-  const deltaY = target.y - source.y;
-  const length = Math.hypot(deltaX, deltaY) || 1;
-  const controlX = middleX - (deltaY / length) * bend;
-  const controlY = middleY + (deltaX / length) * bend;
+function angularDistanceDegrees(leftAngle, rightAngle) {
+  return Math.abs(shortestAngleDelta(leftAngle, rightAngle));
+}
+
+function comparePrimaryParentCandidates(left, right) {
+  const fields = ["categoryPenalty", "activePenalty", "strengthPenalty", "distanceBucket", "load", "distance"];
+  for (const field of fields) {
+    if (left[field] !== right[field]) return left[field] - right[field];
+  }
+  return left.engineeringId.localeCompare(right.engineeringId, "zh-CN");
+}
+
+function computePrimaryParents({
+  frontierEntries,
+  engineeringPositions,
+  engineeringFrontierMappings,
+  productEngineeringRelations,
+  hasProducts
+}) {
+  const engineeringPositionById = new Map(
+    engineeringPositions.map(position => [position.item.engineering_id, position])
+  );
+  const activeEngineeringIds = new Set(
+    productEngineeringRelations.map(relation => relation.engineering_id)
+  );
+  const mappingsByFrontierId = new Map();
+  engineeringFrontierMappings.forEach(mapping => {
+    if (!engineeringPositionById.has(mapping.engineering_id)) return;
+    if (!mappingsByFrontierId.has(mapping.frontier_id)) mappingsByFrontierId.set(mapping.frontier_id, []);
+    mappingsByFrontierId.get(mapping.frontier_id).push(mapping);
+  });
+
+  const loadByEngineeringId = new Map();
+  const primaryParentByFrontierId = new Map();
+  const assignmentOrder = [...frontierEntries].sort((left, right) => {
+    const leftCount = mappingsByFrontierId.get(left.item.frontier_id)?.length || 0;
+    const rightCount = mappingsByFrontierId.get(right.item.frontier_id)?.length || 0;
+    if (leftCount !== rightCount) return leftCount - rightCount;
+    return compareStableTechnologyIds(left.item, right.item, "frontier_id");
+  });
+
+  assignmentOrder.forEach(entry => {
+    const zone = getCategoryZone(entry.item.category);
+    const candidates = (mappingsByFrontierId.get(entry.item.frontier_id) || []).map(mapping => {
+      const engineeringPosition = engineeringPositionById.get(mapping.engineering_id);
+      const parentAngleInCategory = clampAngleToZone(
+        engineeringPosition.angle,
+        zone.startAngle + 7,
+        zone.endAngle - 7
+      );
+      const distance = angularDistanceDegrees(entry.intrinsicAngle, parentAngleInCategory);
+      return {
+        mapping,
+        engineeringId: mapping.engineering_id,
+        categoryPenalty: engineeringPosition.item.category === entry.item.category ? 0 : 1,
+        activePenalty: hasProducts && activeEngineeringIds.has(mapping.engineering_id) ? 0 : hasProducts ? 1 : 0,
+        strengthPenalty: -getMappingStrengthRank(mapping),
+        distanceBucket: Math.floor(distance / 7),
+        load: loadByEngineeringId.get(mapping.engineering_id) || 0,
+        distance
+      };
+    });
+    candidates.sort(comparePrimaryParentCandidates);
+    const primary = candidates[0];
+    if (!primary) return;
+    primaryParentByFrontierId.set(entry.item.frontier_id, primary.engineeringId);
+    loadByEngineeringId.set(primary.engineeringId, primary.load + 1);
+  });
+
+  return primaryParentByFrontierId;
+}
+
+function resolveDeterministicCategoryAngles(entries, startAngle, endAngle) {
+  if (!entries.length) return;
+  const span = endAngle - startAngle;
+  const minimumSpacing = clamp((span / Math.max(1, entries.length + 1)) * 0.72, 4.25, 8.5);
+  entries.sort((left, right) => {
+    if (left.desiredAngle !== right.desiredAngle) return left.desiredAngle - right.desiredAngle;
+    return compareStableTechnologyIds(left.item, right.item, "frontier_id");
+  });
+
+  entries.forEach((entry, index) => {
+    const minimum = index === 0 ? startAngle : entries[index - 1].angle + minimumSpacing;
+    entry.angle = Math.max(minimum, clamp(entry.desiredAngle, startAngle, endAngle));
+  });
+  const overflow = entries[entries.length - 1].angle - endAngle;
+  if (overflow > 0) entries.forEach(entry => { entry.angle -= overflow; });
+  for (let index = entries.length - 2; index >= 0; index -= 1) {
+    entries[index].angle = Math.min(entries[index].angle, entries[index + 1].angle - minimumSpacing);
+  }
+  const underflow = startAngle - entries[0].angle;
+  if (underflow > 0) entries.forEach(entry => { entry.angle += underflow; });
+}
+
+function createFrontierPositions({
+  technologies,
+  engineeringPositions,
+  engineeringFrontierMappings,
+  productEngineeringRelations,
+  hasProducts,
+  centerX,
+  centerY
+}) {
+  const engineeringPositionById = new Map(
+    engineeringPositions.map(position => [position.item.engineering_id, position])
+  );
+  const frontierEntries = [];
+  GRAPH_CONFIG.categoryZones.forEach(zone => {
+    const sectorItems = technologies
+      .filter(item => item.category === zone.category)
+      .sort((left, right) => compareStableTechnologyIds(left, right, "frontier_id"));
+    const angleStart = zone.startAngle + 7;
+    const angleEnd = zone.endAngle - 7;
+    sectorItems.forEach((item, slotIndex) => {
+      frontierEntries.push({
+        item,
+        slotIndex,
+        intrinsicAngle: angleStart + (angleEnd - angleStart) * ((slotIndex + 1) / (sectorItems.length + 1))
+      });
+    });
+  });
+
+  const primaryParentByFrontierId = computePrimaryParents({
+    frontierEntries,
+    engineeringPositions,
+    engineeringFrontierMappings,
+    productEngineeringRelations,
+    hasProducts
+  });
+  const radiusSteps = createRadiusSteps(getRadialZone("frontier"), 5, 7);
+  const directionSign = getRelationshipDirectionSign();
+  const positions = [];
+
+  GRAPH_CONFIG.categoryZones.forEach((zone, categoryIndex) => {
+    const angleStart = zone.startAngle + 7;
+    const angleEnd = zone.endAngle - 7;
+    const categoryEntries = frontierEntries.filter(entry => entry.item.category === zone.category);
+    const groups = new Map();
+    categoryEntries.forEach(entry => {
+      const primaryParentId = primaryParentByFrontierId.get(entry.item.frontier_id) || null;
+      const groupKey = primaryParentId || `unparented:${entry.item.frontier_id}`;
+      if (!groups.has(groupKey)) groups.set(groupKey, []);
+      groups.get(groupKey).push({ ...entry, primaryParentId });
+    });
+
+    const orderedGroups = [...groups.entries()].map(([groupKey, entries]) => {
+      entries.sort((left, right) => compareStableTechnologyIds(left.item, right.item, "frontier_id"));
+      const parentPosition = engineeringPositionById.get(entries[0].primaryParentId);
+      const anchorAngle = parentPosition
+        ? clampAngleToZone(parentPosition.angle, angleStart, angleEnd)
+        : entries[0].intrinsicAngle;
+      return { groupKey, entries, anchorAngle };
+    }).sort((left, right) => {
+      if (left.anchorAngle !== right.anchorAngle) return left.anchorAngle - right.anchorAngle;
+      return left.groupKey.localeCompare(right.groupKey, "zh-CN");
+    });
+
+    const pending = [];
+    orderedGroups.forEach((group, groupIndex) => {
+      const localSpacing = clamp(10 - group.entries.length * 0.8, 5.5, 8.5);
+      group.entries.forEach((entry, clusterIndex) => {
+        const centeredIndex = clusterIndex - (group.entries.length - 1) / 2;
+        pending.push({
+          ...entry,
+          groupIndex,
+          clusterIndex,
+          desiredAngle: clamp(
+            group.anchorAngle + directionSign * centeredIndex * localSpacing,
+            angleStart,
+            angleEnd
+          )
+        });
+      });
+    });
+    resolveDeterministicCategoryAngles(pending, angleStart, angleEnd);
+    pending.forEach(entry => {
+      const radiusIndex = (entry.clusterIndex + entry.groupIndex * 2 + categoryIndex) % radiusSteps.length;
+      const radius = radiusSteps[radiusIndex];
+      positions.push({
+        ...graphPolar(centerX, centerY, radius, entry.angle),
+        angle: entry.angle,
+        radius,
+        radialLane: radiusIndex,
+        primaryParentId: entry.primaryParentId,
+        item: entry.item
+      });
+    });
+  });
+
+  return { positions, primaryParentByFrontierId };
+}
+
+function computeOrbitalLayout({
+  engineeringTechnologies,
+  frontierTechnologies,
+  productEngineeringRelations,
+  engineeringFrontierMappings,
+  hasProducts,
+  centerX,
+  centerY
+}) {
+  const engineeringPositions = createEngineeringPositions(engineeringTechnologies, centerX, centerY);
+  const frontierLayout = createFrontierPositions({
+    technologies: frontierTechnologies,
+    engineeringPositions,
+    engineeringFrontierMappings,
+    productEngineeringRelations,
+    hasProducts,
+    centerX,
+    centerY
+  });
+  return {
+    engineeringPositions,
+    frontierPositions: frontierLayout.positions,
+    primaryParentByFrontierId: frontierLayout.primaryParentByFrontierId
+  };
+}
+
+function createEngineeringVisualScale(technologies) {
+  const degreeById = new Map(technologies.map(item => [item.engineering_id, 0]));
+  state.strongMappings.forEach(mapping => {
+    if (!degreeById.has(mapping.engineering_id)) return;
+    degreeById.set(mapping.engineering_id, degreeById.get(mapping.engineering_id) + 1);
+  });
+  const degrees = [...degreeById.values()];
+  const minimum = Math.min(...degrees);
+  const maximum = Math.max(...degrees);
+  const span = maximum - minimum || 1;
+  return new Map(technologies.map(item => {
+    const degree = degreeById.get(item.engineering_id) || 0;
+    const normalized = Math.max(0, Math.min(1, (degree - minimum) / span));
+    return [item.engineering_id, {
+      radius: 5 + Math.sqrt(normalized) * 2,
+      priority: degree,
+      connectionDegree: degree
+    }];
+  }));
+}
+
+function createFrontierVisualScale(technologies) {
+  const validScores = technologies
+    .map(item => Number(item.authority_score))
+    .filter(Number.isFinite)
+    .sort((left, right) => left - right);
+  const lowerBound = quantileSorted(validScores, 0.1);
+  const upperBound = quantileSorted(validScores, 0.9);
+  const span = upperBound - lowerBound || 1;
+  return new Map(technologies.map(item => {
+    const score = Number(item.authority_score);
+    if (!Number.isFinite(score)) {
+      return [item.frontier_id, { radius: 4.1, priority: -Infinity }];
+    }
+    const clipped = Math.max(lowerBound, Math.min(upperBound, score));
+    const normalized = Math.max(0, Math.min(1, (clipped - lowerBound) / span));
+    return [item.frontier_id, {
+      radius: 2.6 + Math.sqrt(normalized) * 3.4,
+      priority: score
+    }];
+  }));
+}
+
+function quantileSorted(values, percentile) {
+  if (!values.length) return 0;
+  const index = (values.length - 1) * percentile;
+  const lower = Math.floor(index);
+  const upper = Math.ceil(index);
+  if (lower === upper) return values[lower];
+  const weight = index - lower;
+  return values[lower] * (1 - weight) + values[upper] * weight;
+}
+
+function applyDefaultGraphLabelVisibility(nodes, hasProducts) {
+  const selectBackgroundLabels = (type, limitPerCategory) => GRAPH_CONFIG.categoryZones.flatMap(zone => nodes
+    .filter(node => node.type === type && node.category === zone.category && !node.item.is_active)
+    .sort((left, right) => right.visualPriority - left.visualPriority)
+    .slice(0, limitPerCategory));
+  const engineeringBackground = selectBackgroundLabels("engineering", 2);
+  const frontierBackground = selectBackgroundLabels("frontier", hasProducts ? 1 : 2);
+  const visibleKeys = new Set([
+    ...engineeringBackground.map(node => node.id),
+    ...frontierBackground.map(node => node.id)
+  ]);
+  nodes.forEach(node => {
+    node.defaultLabelVisible = node.type === "product"
+      || Boolean(node.item.is_active)
+      || visibleKeys.has(node.id);
+  });
+}
+
+function isD3LayoutAvailable() {
+  const d3 = window.d3;
+  return Boolean(
+    d3
+    && typeof d3.forceSimulation === "function"
+    && typeof d3.forceCollide === "function"
+    && typeof d3.forceX === "function"
+    && typeof d3.forceY === "function"
+  );
+}
+
+function createGalaxyLayoutNodes(
+  products,
+  engineeringTechnologies,
+  frontierTechnologies,
+  orbitalLayout,
+  productPositions,
+  centerX,
+  centerY
+) {
+  const engineeringVisuals = createEngineeringVisualScale(engineeringTechnologies);
+  const frontierVisuals = createFrontierVisualScale(frontierTechnologies);
+  const engineeringPositions = orbitalLayout.engineeringPositions;
+  const frontierPositions = orbitalLayout.frontierPositions;
+  const productFallback = new Map(
+    productPositions
+      .map(position => [position.item.product_id, position])
+  );
+  const engineeringFallback = new Map(
+    engineeringPositions
+      .map(position => [position.item.engineering_id, position])
+  );
+  const frontierFallback = new Map(
+    frontierPositions
+      .map(position => [position.item.frontier_id, position])
+  );
+
+  return [
+    ...products.map(item => createGalaxyLayoutNode(
+      "product",
+      item,
+      productFallback.get(item.product_id),
+      centerX,
+      centerY,
+      { radius: 8.2, priority: 1 }
+    )),
+    ...engineeringTechnologies.map(item => createGalaxyLayoutNode(
+      "engineering",
+      item,
+      engineeringFallback.get(item.engineering_id),
+      centerX,
+      centerY,
+      engineeringVisuals.get(item.engineering_id)
+    )),
+    ...frontierTechnologies.map(item => createGalaxyLayoutNode(
+      "frontier",
+      item,
+      frontierFallback.get(item.frontier_id),
+      centerX,
+      centerY,
+      frontierVisuals.get(item.frontier_id)
+    ))
+  ];
+}
+
+function createGalaxyLayoutNode(type, item, fallback, centerX, centerY, visual) {
+  const id = graphNodeKey(type, item);
+  const category = type === "product" ? null : item.category;
+  const cachedPosition = state.graphLayoutPositions.get(id);
+  const hasCachedPosition = Number.isFinite(cachedPosition?.x) && Number.isFinite(cachedPosition?.y);
+  const isPinned = hasCachedPosition && state.graphPinnedNodes.has(id);
+  const validatedCachedPosition = hasCachedPosition
+    ? clampNodeToAllowedZone({ type, category }, cachedPosition, centerX, centerY)
+    : null;
+  if (validatedCachedPosition) {
+    state.graphLayoutPositions.set(id, validatedCachedPosition);
+  }
+  const position = isPinned ? { ...fallback, ...validatedCachedPosition } : fallback;
+  const node = {
+    id,
+    type,
+    category,
+    item,
+    visualRadius: visual.radius,
+    visualPriority: visual.priority,
+    x: position.x,
+    y: position.y,
+    labelAngle: position.angle * Math.PI / 180,
+    primaryParentId: type === "frontier" ? position.primaryParentId || null : null
+  };
+  const radialZone = getRadialZone(type);
+  node.targetRadius = clamp(
+    Number(position.radius ?? ((radialZone.min + radialZone.max) / 2)),
+    radialZone.min,
+    radialZone.max
+  );
+  if (category) {
+    const categoryZone = getCategoryZone(category);
+    const categoryAngle = (categoryZone.startAngle + categoryZone.endAngle) / 2;
+    const categoryAnchor = graphPolar(centerX, centerY, node.targetRadius, categoryAngle);
+    node.categoryAnchorX = categoryAnchor.x;
+    node.categoryAnchorY = categoryAnchor.y;
+  } else {
+    node.categoryAnchorX = centerX;
+    node.categoryAnchorY = centerY;
+  }
+  node.anchorX = node.x;
+  node.anchorY = node.y;
+  if (isPinned || type === "product") {
+    node.fx = position.x;
+    node.fy = position.y;
+  }
+  return node;
+}
+
+function createGalaxyLayoutLinks(
+  productEngineeringRelations,
+  engineeringFrontierMappings,
+  nodeById,
+  hasProducts,
+  primaryParentByFrontierId
+) {
+  const links = [];
+  const taskEngineeringIds = new Set(
+    productEngineeringRelations.map(relation => String(relation.engineering_id))
+  );
+  engineeringFrontierMappings.forEach(mapping => {
+    const source = nodeById.get(`engineering:${mapping.engineering_id}`);
+    const target = nodeById.get(`frontier:${mapping.frontier_id}`);
+    if (!source || !target) return;
+    links.push({
+      source,
+      target,
+      edgeKey: `${source.id}->${target.id}`,
+      relationType: "engineering-frontier",
+      isTaskRelation: hasProducts && taskEngineeringIds.has(String(mapping.engineering_id)),
+      isPrimary: primaryParentByFrontierId.get(mapping.frontier_id) === mapping.engineering_id,
+      hasProducts
+    });
+  });
+  productEngineeringRelations.forEach(relation => {
+    const source = nodeById.get(`product:${relation.product_id}`);
+    const target = nodeById.get(`engineering:${relation.engineering_id}`);
+    if (!source || !target) return;
+    links.push({
+      source,
+      target,
+      edgeKey: `${source.id}->${target.id}`,
+      relationType: "product-engineering",
+      isTaskRelation: true,
+      isPrimary: true,
+      hasProducts
+    });
+  });
+  return links;
+}
+
+function getVisibleGraphEdges(focusedNodeKey = null) {
+  const visibleEdgeKeys = new Set();
+  const bindings = state.graphEdgeBindings;
+  if (!focusedNodeKey) {
+    bindings.forEach(({ link }) => {
+      if (link.relationType === "product-engineering" || link.isPrimary) {
+        visibleEdgeKeys.add(link.edgeKey);
+      }
+    });
+    return visibleEdgeKeys;
+  }
+
+  const [focusedType] = focusedNodeKey.split(":");
+  if (focusedType === "product") {
+    const subgraph = getActiveSubgraphForProduct(focusedNodeKey.slice("product:".length));
+    return new Set([
+      ...subgraph.productEngineeringEdges,
+      ...subgraph.primaryPQEdges,
+      ...subgraph.secondaryPQEdges
+    ]);
+  }
+
+  const relatedEngineeringKeys = new Set();
+  if (focusedType === "engineering") {
+    relatedEngineeringKeys.add(focusedNodeKey);
+  } else if (focusedType === "frontier") {
+    bindings.forEach(({ link }) => {
+      if (link.relationType === "engineering-frontier" && link.target.id === focusedNodeKey) {
+        relatedEngineeringKeys.add(link.source.id);
+      }
+    });
+  }
+
+  bindings.forEach(({ link }) => {
+    if (link.relationType === "product-engineering") {
+      const visible = relatedEngineeringKeys.has(link.target.id);
+      if (visible) visibleEdgeKeys.add(link.edgeKey);
+      return;
+    }
+    const visible = focusedType === "frontier"
+      ? link.target.id === focusedNodeKey
+      : relatedEngineeringKeys.has(link.source.id);
+    if (visible) visibleEdgeKeys.add(link.edgeKey);
+  });
+  return visibleEdgeKeys;
+}
+
+function getActiveSubgraphForProduct(productId) {
+  const normalizedProductId = String(productId);
+  const productEngineeringRelations = state.graphData?.product_engineering_relations || [];
+  const engineeringFrontierMappings = state.graphData?.engineering_frontier_mappings || [];
+  const engineeringIds = new Set(
+    productEngineeringRelations
+      .filter(relation => String(relation.product_id) === normalizedProductId)
+      .map(relation => String(relation.engineering_id))
+  );
+  const productEngineeringEdges = new Set(
+    [...engineeringIds].map(engineeringId => `product:${normalizedProductId}->engineering:${engineeringId}`)
+  );
+  const frontierIds = new Set();
+  const primaryPQEdges = new Set();
+  const secondaryPQEdges = new Set();
+
+  engineeringFrontierMappings.forEach(mapping => {
+    const engineeringId = String(mapping.engineering_id);
+    if (!engineeringIds.has(engineeringId)) return;
+    const frontierId = String(mapping.frontier_id);
+    const edgeKey = `engineering:${engineeringId}->frontier:${frontierId}`;
+    const primaryParentId = state.graphPrimaryParentByFrontierId.get(mapping.frontier_id);
+    frontierIds.add(frontierId);
+    if (String(primaryParentId) === engineeringId) primaryPQEdges.add(edgeKey);
+    else secondaryPQEdges.add(edgeKey);
+  });
+
+  return {
+    products: new Set([`product:${normalizedProductId}`]),
+    engineeringNodes: new Set([...engineeringIds].map(id => `engineering:${id}`)),
+    frontierNodes: new Set([...frontierIds].map(id => `frontier:${id}`)),
+    productEngineeringEdges,
+    primaryPQEdges,
+    secondaryPQEdges
+  };
+}
+
+function updateVisibleGraphEdges(focusedNodeKey = null) {
+  const visibleEdgeKeys = getVisibleGraphEdges(focusedNodeKey);
+  state.graphEdgeBindings.forEach(({ element, link }) => {
+    const isVisible = visibleEdgeKeys.has(link.edgeKey);
+    element.classList.toggle("is-edge-hidden", !isVisible);
+    element.classList.toggle(
+      "is-interaction-visible",
+      Boolean(focusedNodeKey) && isVisible && link.relationType === "engineering-frontier"
+    );
+  });
+}
+
+function startGraphLayoutSimulation(nodes, _links, edgeBindings, nodeBindings, centerX, centerY) {
+  const d3 = window.d3;
+  const simulation = d3.forceSimulation(nodes)
+    .alpha(0.34)
+    .alphaMin(0.025)
+    .alphaDecay(0.085)
+    .velocityDecay(0.52)
+    .force("collide", d3.forceCollide()
+      .radius(node => {
+        if (node.type === "product") return 27;
+        const scale = node.type === "engineering"
+          ? visualSettings.nodeScale * visualSettings.engineeringScale
+          : visualSettings.nodeScale * visualSettings.frontierScale;
+        if (node.type === "engineering") return node.visualRadius * scale + 8;
+        return node.visualRadius * scale + 6;
+      })
+      .strength(0.86)
+      .iterations(2))
+    .force("anchorX", d3.forceX(node => node.anchorX)
+      .strength(node => node.type === "product" ? 0 : 0.22))
+    .force("anchorY", d3.forceY(node => node.anchorY)
+      .strength(node => node.type === "product" ? 0 : 0.22));
+
+  let settled = false;
+  const settle = () => {
+    if (settled) return;
+    settled = true;
+    simulation.stop();
+    updateGraphLayoutDom(nodes, edgeBindings, nodeBindings, centerX, centerY);
+    cacheGraphLayoutPositions(nodes);
+    if (state.graphSimulation === simulation) {
+      state.graphSimulation = null;
+      state.graphSimulationNodes = [];
+      if (state.graphSimulationTimer) window.clearTimeout(state.graphSimulationTimer);
+      state.graphSimulationTimer = null;
+    }
+  };
+
+  simulation.on("tick", () => {
+    updateGraphLayoutDom(nodes, edgeBindings, nodeBindings, centerX, centerY);
+    if (simulation.alpha() < GRAPH_LAYOUT_CONFIG.stopAlpha) settle();
+  });
+  simulation.on("end", settle);
+
+  state.graphSimulation = simulation;
+  state.graphSimulationNodes = nodes;
+  state.graphSimulationTimer = window.setTimeout(settle, GRAPH_LAYOUT_CONFIG.settleDurationMs);
+}
+
+function stopGraphLayoutSimulation() {
+  if (state.graphSimulationTimer) window.clearTimeout(state.graphSimulationTimer);
+  if (state.graphSimulation) {
+    state.graphSimulation.stop();
+    cacheGraphLayoutPositions(state.graphSimulationNodes);
+  }
+  state.graphSimulation = null;
+  state.graphSimulationTimer = null;
+  state.graphSimulationNodes = [];
+}
+
+function cacheGraphLayoutPositions(nodes) {
+  nodes.forEach(node => {
+    if (!Number.isFinite(node.x) || !Number.isFinite(node.y)) return;
+    const position = clampNodeToAllowedZone(node, node, GRAPH_CENTER.x, GRAPH_CENTER.y);
+    node.x = position.x;
+    node.y = position.y;
+    state.graphLayoutPositions.set(node.id, position);
+  });
+}
+
+function updateGraphLayoutDom(nodes, edgeBindings, nodeBindings, centerX, centerY) {
+  nodes.forEach(node => {
+    const position = clampNodeToAllowedZone(node, node, centerX, centerY);
+    node.x = position.x;
+    node.y = position.y;
+    if (node.fx != null) node.fx = position.x;
+    if (node.fy != null) node.fy = position.y;
+    const element = nodeBindings.get(node.id);
+    if (element) updateGraphNodeGeometry(element, node, centerX, centerY);
+  });
+  edgeBindings.forEach(({ element, link }) => {
+    element.setAttribute("d", createOrbitalFlowPath(link.source, link.target, {
+      relationType: link.relationType
+    }));
+  });
+}
+
+function updateGraphNodeGeometry(group, node, centerX, centerY) {
+  const label = group.querySelector(".ring-node-label");
+  group.querySelectorAll(".node-position-circle").forEach(circle => {
+    circle.setAttribute("cx", node.x);
+    circle.setAttribute("cy", node.y);
+  });
+
+  const deltaX = node.x - centerX;
+  const deltaY = node.y - centerY;
+  const angleRadians = Math.hypot(deltaX, deltaY) > 1
+    ? Math.atan2(deltaY, deltaX)
+    : node.labelAngle;
+  const directionX = Math.cos(angleRadians);
+  const directionY = Math.sin(angleRadians);
+  const nodeVisualScale = node.type === "product"
+    ? visualSettings.productScale
+    : node.type === "engineering"
+      ? visualSettings.nodeScale * visualSettings.engineeringScale
+      : visualSettings.nodeScale * visualSettings.frontierScale;
+  const baseLabelDistance = node.type === "product" ? 34 : node.type === "engineering" ? 29 : 25;
+  const labelDistance = baseLabelDistance + Math.max(0, nodeVisualScale - 1) * (node.type === "product" ? 11 : 8);
+  const labelX = node.x + directionX * labelDistance;
+  const lineCount = label.querySelectorAll("tspan").length;
+  let labelY = node.y + directionY * labelDistance + 4;
+  if (directionY < -0.45) labelY -= (lineCount - 1) * 15;
+  const anchor = directionX < -0.22 ? "end" : directionX > 0.22 ? "start" : "middle";
+  label.setAttribute("x", labelX);
+  label.setAttribute("y", labelY);
+  label.setAttribute("text-anchor", anchor);
+  label.querySelectorAll("tspan").forEach(line => line.setAttribute("x", labelX));
+}
+
+function clamp(value, minimum, maximum) {
+  return Math.max(minimum, Math.min(maximum, value));
+}
+
+function clampAngleToZone(angle, startAngle, endAngle) {
+  const centerAngle = (startAngle + endAngle) / 2;
+  let normalized = angle;
+  while (normalized - centerAngle > 180) normalized -= 360;
+  while (normalized - centerAngle < -180) normalized += 360;
+  return clamp(normalized, startAngle, endAngle);
+}
+
+function shortestAngleDelta(startAngle, endAngle) {
+  let delta = endAngle - startAngle;
+  while (delta > 180) delta -= 360;
+  while (delta < -180) delta += 360;
+  return delta;
+}
+
+function getCategoryZone(category) {
+  return GRAPH_CONFIG.categoryZones.find(zone => zone.category === category)
+    || GRAPH_CONFIG.categoryZones[0];
+}
+
+function clampNodeToAllowedZone(node, point, centerX = GRAPH_CENTER.x, centerY = GRAPH_CENTER.y) {
+  const logicalPoint = graphPointToLogicalPolar(point, centerX, centerY);
+  const radialZone = getRadialZone(node.type);
+  const radius = clamp(logicalPoint.radius, radialZone.min, radialZone.max);
+  if (node.type === "product") {
+    return graphPolar(centerX, centerY, radius, logicalPoint.angle);
+  }
+  const categoryZone = getCategoryZone(node.category);
+  const angle = clampAngleToZone(logicalPoint.angle, categoryZone.startAngle, categoryZone.endAngle);
+  return graphPolar(centerX, centerY, radius, angle);
+}
+
+function getCategoryColor(category) {
+  return getNodeVisualColor(category);
+}
+
+function createRelationshipEdge(
+  source,
+  target,
+  edgeKey,
+  { relationType, isPrimary, isTaskRelation }
+) {
+  const visualState = getEdgeVisualState({ relationType, isTaskRelation });
   const edge = createSvgElement("path", {
-    d: `M ${source.x} ${source.y} Q ${controlX} ${controlY} ${target.x} ${target.y}`,
-    class: "relationship-edge",
+    d: createOrbitalFlowPath(source, target, { relationType }),
+    class: [
+      "relationship-edge",
+      `${relationType}-edge`,
+      `is-${visualState}-edge`,
+      relationType === "engineering-frontier" && isPrimary ? "is-primary-edge" : "",
+      relationType === "engineering-frontier" && !isPrimary ? "is-secondary-edge" : ""
+    ].filter(Boolean).join(" "),
     "data-edge-key": edgeKey
   });
   return edge;
 }
 
-function makeGraphNode(position, { type, color, viewTitle }) {
+function getEdgeVisualState(edge, isFocused = false) {
+  if (isFocused) return "active";
+  if (edge.relationType === "product-engineering" || edge.isTaskRelation) return "task";
+  return "background";
+}
+
+function applyEdgeVisualState(element, link, isFocused = false) {
+  const visualState = getEdgeVisualState(link, isFocused);
+  element.classList.remove("is-background-edge", "is-task-edge", "is-active-edge");
+  element.classList.add(`is-${visualState}-edge`);
+}
+
+function getRelationshipDirectionSign() {
+  return visualSettings.edgeDirection === "counterclockwise" ? -1 : 1;
+}
+
+function createOrbitalFlowPath(source, target, { relationType } = {}) {
+  const deltaX = target.x - source.x;
+  const deltaY = target.y - source.y;
+  const distance = Math.hypot(deltaX, deltaY);
+  if (distance < 1) return `M ${source.x} ${source.y} L ${target.x} ${target.y}`;
+
+  const midpoint = {
+    x: (source.x + target.x) / 2,
+    y: (source.y + target.y) / 2
+  };
+  const chordNormal = {
+    x: -deltaY / distance,
+    y: deltaX / distance
+  };
+  const directionSign = getRelationshipDirectionSign();
+  const curvature = clamp(Number(visualSettings.edgeCurvature || 0.72), 0.05, 1.8);
+  const midpointRadius = Math.hypot(
+    midpoint.x - GRAPH_CENTER.x,
+    midpoint.y - GRAPH_CENTER.y
+  );
+  const centerFactor = clamp(1 + (250 - midpointRadius) / 1250, 0.88, 1.12);
+  const isProductEngineering = relationType === "product-engineering";
+  const relationCurvatureMultiplier = isProductEngineering ? 0.70 : 1.20;
+  const relationFactor = 0.20 * relationCurvatureMultiplier;
+  const minimumBend = isProductEngineering ? 12 : 20;
+  const maximumBend = isProductEngineering ? 68 : 118;
+  const signedBend = directionSign * clamp(
+    distance * curvature * relationFactor * centerFactor,
+    minimumBend,
+    maximumBend
+  );
+  const control = {
+    x: midpoint.x + chordNormal.x * signedBend,
+    y: midpoint.y + chordNormal.y * signedBend
+  };
+
+  return `M ${source.x} ${source.y} Q ${control.x} ${control.y} ${target.x} ${target.y}`;
+}
+
+function makeGraphNode(position, { type, color, hasProducts }) {
   const isProduct = type === "product";
   const nodeKey = graphNodeKey(type, position.item);
+  const isActive = isProduct || Boolean(position.item.is_active);
+  const displayRadius = isProduct ? position.visualRadius : position.visualRadius * (isActive ? 1.18 : 1);
   const fullName = isProduct
     ? position.item.name
     : type === "engineering" ? position.item.technology_name : position.item.name;
   const group = createSvgElement("g", {
-    class: `node graph-node ${isProduct ? "product-node" : `technology-node ${type}-node`}`,
+    class: [
+      "node graph-node",
+      isProduct ? "product-node" : `technology-node ${type}-node`,
+      isActive ? "is-related" : "",
+      hasProducts && !isActive ? "is-panorama-muted" : "",
+      !hasProducts && !isProduct ? "panorama-node" : "",
+      position.defaultLabelVisible ? "label-default-visible" : ""
+    ].filter(Boolean).join(" "),
     "data-node-type": type,
-    "data-node-key": nodeKey
+    "data-node-key": nodeKey,
+    "data-category": position.category || "",
+    style: `--node-color: ${color}; --node-glow-color: ${isProduct ? "#d8f7ff" : getNodeGlowVisualColor(position.category)}`
   });
-  const circle = createSvgElement("circle", {
-    cx: position.x,
-    cy: position.y,
-    r: isProduct ? 24 : type === "engineering" ? 18 : 15,
-    fill: color,
-    class: "node-circle"
+  const hitAreaBaseRadius = isProduct ? 25 : Math.max(11, displayRadius + 6);
+  const hitArea = createSvgElement("circle", {
+    cx: 0,
+    cy: 0,
+    r: hitAreaBaseRadius,
+    "data-base-r": hitAreaBaseRadius,
+    class: "node-position-circle node-hit-area"
   });
+  const visualElements = [hitArea];
+  if (isProduct) {
+    visualElements.push(
+      createSvgElement("circle", { cx: 0, cy: 0, r: 22, "data-base-r": 22, class: "node-position-circle product-halo product-halo-outer" }),
+      createSvgElement("circle", { cx: 0, cy: 0, r: 13, "data-base-r": 13, class: "node-position-circle product-ring" }),
+      createSvgElement("circle", { cx: 0, cy: 0, r: position.visualRadius, "data-base-r": position.visualRadius, class: "node-position-circle node-circle product-core" })
+    );
+  } else if (type === "engineering") {
+    visualElements.push(
+      createSvgElement("circle", { cx: 0, cy: 0, r: displayRadius, "data-base-r": displayRadius, class: "node-position-circle node-circle engineering-ring" }),
+      createSvgElement("circle", { cx: 0, cy: 0, r: Math.max(1.5, displayRadius * 0.3), "data-base-r": Math.max(1.5, displayRadius * 0.3), class: "node-position-circle engineering-core" })
+    );
+  } else {
+    visualElements.push(
+      createSvgElement("circle", { cx: 0, cy: 0, r: displayRadius, "data-base-r": displayRadius, class: "node-position-circle node-circle frontier-star" })
+    );
+  }
 
-  const horizontalOffset = position.x < 450 ? -30 : position.x > 510 ? 30 : 0;
-  const verticalOffset = horizontalOffset === 0 ? (position.y < 410 ? 34 : -30) : 5;
-  const anchor = horizontalOffset < 0 ? "end" : horizontalOffset > 0 ? "start" : "middle";
+  const lines = wrapLabel(fullName, isProduct ? 11 : 10);
   const label = createSvgElement("text", {
-    x: position.x + horizontalOffset,
-    y: position.y + verticalOffset,
-    "text-anchor": anchor,
+    x: 0,
+    y: 0,
+    "text-anchor": "middle",
     class: `ring-node-label ${isProduct ? "product-node-label" : "technology-node-label"}`
   });
-  wrapLabel(fullName, isProduct ? 11 : 10).forEach((text, index) => {
+  lines.forEach((text, index) => {
     const line = createSvgElement("tspan", {
-      x: position.x + horizontalOffset,
+      x: 0,
       dy: index === 0 ? 0 : 15
     });
     line.textContent = text;
@@ -1558,9 +3672,19 @@ function makeGraphNode(position, { type, color, viewTitle }) {
 
   const title = createSvgElement("title");
   title.textContent = fullName;
-  group.append(circle, label, title);
+  group.append(...visualElements, label, title);
+  updateGraphNodeGeometry(group, position, GRAPH_CENTER.x, GRAPH_CENTER.y);
+  group.addEventListener("pointerdown", event => startGraphNodeDrag(event, group, position));
+  group.addEventListener("pointermove", event => moveGraphNodeDrag(event));
+  group.addEventListener("pointerup", event => finishGraphNodeDrag(event));
+  group.addEventListener("pointercancel", event => finishGraphNodeDrag(event));
   group.addEventListener("click", event => {
     event.stopPropagation();
+    if (state.suppressNodeClickKey === nodeKey) {
+      state.suppressNodeClickKey = null;
+      return;
+    }
+    state.selectedNodeKey = nodeKey;
     if (isProduct) {
       highlightProduct(position.item.product_id);
       showProductDetail(position.item);
@@ -1572,7 +3696,115 @@ function makeGraphNode(position, { type, color, viewTitle }) {
       showFrontierDetail(position.item);
     }
   });
+  group.addEventListener("mouseenter", () => {
+    if (!state.selectedNodeKey) focusGraphNode(type, position.item);
+  });
+  group.addEventListener("mouseleave", () => {
+    if (!state.selectedNodeKey) clearGraphHighlight();
+  });
   return group;
+}
+
+function startGraphNodeDrag(event, group, node) {
+  if (event.button !== 0 || state.graphNodeDrag) return;
+  event.stopPropagation();
+  state.graphNodeDrag = {
+    pointerId: event.pointerId,
+    startClientX: event.clientX,
+    startClientY: event.clientY,
+    group,
+    node,
+    moved: false
+  };
+  group.setPointerCapture(event.pointerId);
+}
+
+function moveGraphNodeDrag(event) {
+  const drag = state.graphNodeDrag;
+  if (!drag || drag.pointerId !== event.pointerId) return;
+  const distance = Math.hypot(
+    event.clientX - drag.startClientX,
+    event.clientY - drag.startClientY
+  );
+  if (!drag.moved && distance < 4) return;
+  if (!drag.moved) {
+    drag.moved = true;
+    stopGraphLayoutSimulation();
+    drag.group.classList.add("is-dragging");
+  }
+
+  const point = graphClientPointToViewBox(event.clientX, event.clientY);
+  const constrainedPoint = clampNodeToAllowedZone(drag.node, point, GRAPH_CENTER.x, GRAPH_CENTER.y);
+  drag.node.x = constrainedPoint.x;
+  drag.node.y = constrainedPoint.y;
+  drag.node.fx = drag.node.x;
+  drag.node.fy = drag.node.y;
+  state.graphLayoutPositions.set(drag.node.id, { x: drag.node.x, y: drag.node.y });
+  updateGraphNodeGeometry(drag.group, drag.node, GRAPH_CENTER.x, GRAPH_CENTER.y);
+  updateIncidentGraphEdges(drag.node);
+}
+
+function finishGraphNodeDrag(event) {
+  const drag = state.graphNodeDrag;
+  if (!drag || drag.pointerId !== event.pointerId) return;
+  if (drag.group.hasPointerCapture(event.pointerId)) drag.group.releasePointerCapture(event.pointerId);
+  drag.group.classList.remove("is-dragging");
+  if (drag.moved) {
+    state.graphPinnedNodes.add(drag.node.id);
+    state.graphLayoutPositions.set(drag.node.id, { x: drag.node.x, y: drag.node.y });
+    state.suppressNodeClickKey = drag.node.id;
+    window.setTimeout(() => {
+      if (state.suppressNodeClickKey === drag.node.id) state.suppressNodeClickKey = null;
+    }, 250);
+  }
+  state.graphNodeDrag = null;
+}
+
+function graphClientPointToViewBox(clientX, clientY) {
+  const box = dom.kgSvg.getBoundingClientRect();
+  return {
+    x: state.graphViewBox.x + ((clientX - box.left) / box.width) * state.graphViewBox.width,
+    y: state.graphViewBox.y + ((clientY - box.top) / box.height) * state.graphViewBox.height
+  };
+}
+
+function updateIncidentGraphEdges(node) {
+  state.graphEdgeBindings.forEach(({ element, link }) => {
+    if (link.source !== node && link.target !== node) return;
+    element.setAttribute("d", createOrbitalFlowPath(link.source, link.target, {
+      relationType: link.relationType
+    }));
+  });
+}
+
+function resetControlledGraphLayout() {
+  stopGraphLayoutSimulation();
+  state.graphLayoutPositions.clear();
+  state.graphPinnedNodes.clear();
+  if (state.graphData) renderActiveGraph();
+}
+
+function focusGraphNode(type, item) {
+  if (type === "product") highlightProduct(item.product_id);
+  else if (type === "engineering") highlightEngineering(item.engineering_id);
+  else highlightFrontier(item.frontier_id);
+}
+
+function setDrawerState(side, isOpen) {
+  const isLeft = side === "left";
+  const stateKey = isLeft ? "leftDrawerOpen" : "rightDrawerOpen";
+  const toggle = isLeft ? dom.leftDrawerToggle : dom.rightDrawerToggle;
+  const openClass = isLeft ? "left-drawer-open" : "right-drawer-open";
+  const panelName = isLeft ? "任务控制" : "技术链路解读";
+  const icon = toggle.querySelector(".drawer-toggle-icon");
+
+  state[stateKey] = isOpen;
+  dom.stage.classList.toggle(openClass, isOpen);
+  toggle.setAttribute("aria-expanded", String(isOpen));
+  toggle.title = `${isOpen ? "收起" : "展开"}${panelName}`;
+  icon.textContent = isLeft
+    ? (isOpen ? "‹" : "›")
+    : (isOpen ? "›" : "‹");
 }
 
 function graphNodeKey(type, item) {
@@ -1775,22 +4007,23 @@ function appendTechnologyTags(container, titleText, technologies) {
 }
 
 function highlightProduct(productId) {
-  const engineeringIds = new Set(
-    (state.graphData?.product_engineering_relations || [])
-      .filter(item => item.product_id === productId)
-      .map(item => item.engineering_id)
-  );
-  const frontierIds = new Set(
-    (state.graphData?.engineering_frontier_mappings || [])
-      .filter(item => engineeringIds.has(item.engineering_id))
-      .map(item => item.frontier_id)
-  );
+  const subgraph = getActiveSubgraphForProduct(productId);
   const nodeKeys = new Set([
-    `product:${productId}`,
-    ...[...engineeringIds].map(id => `engineering:${id}`),
-    ...[...frontierIds].map(id => `frontier:${id}`)
+    ...subgraph.products,
+    ...subgraph.engineeringNodes,
+    ...subgraph.frontierNodes
   ]);
-  applyGraphHighlight(nodeKeys, collectRelatedEdgeKeys(nodeKeys));
+  const edgeKeys = new Set([
+    ...subgraph.productEngineeringEdges,
+    ...subgraph.primaryPQEdges,
+    ...subgraph.secondaryPQEdges
+  ]);
+  applyGraphHighlight(nodeKeys, edgeKeys, `product:${productId}`, {
+    strongNodeKeys: new Set([...subgraph.products, ...subgraph.engineeringNodes]),
+    mediumNodeKeys: subgraph.frontierNodes,
+    primaryPQEdgeKeys: subgraph.primaryPQEdges,
+    secondaryPQEdgeKeys: subgraph.secondaryPQEdges
+  });
 }
 
 function highlightEngineering(engineeringId) {
@@ -1809,7 +4042,7 @@ function highlightEngineering(engineeringId) {
     ...[...productIds].map(id => `product:${id}`),
     ...[...frontierIds].map(id => `frontier:${id}`)
   ]);
-  applyGraphHighlight(nodeKeys, collectRelatedEdgeKeys(nodeKeys));
+  applyGraphHighlight(nodeKeys, collectRelatedEdgeKeys(nodeKeys), `engineering:${engineeringId}`);
 }
 
 function highlightFrontier(frontierId) {
@@ -1828,7 +4061,7 @@ function highlightFrontier(frontierId) {
     ...[...engineeringIds].map(id => `engineering:${id}`),
     ...[...productIds].map(id => `product:${id}`)
   ]);
-  applyGraphHighlight(nodeKeys, collectRelatedEdgeKeys(nodeKeys));
+  applyGraphHighlight(nodeKeys, collectRelatedEdgeKeys(nodeKeys), `frontier:${frontierId}`);
 }
 
 function collectRelatedEdgeKeys(nodeKeys) {
@@ -1842,23 +4075,60 @@ function collectRelatedEdgeKeys(nodeKeys) {
   );
 }
 
-function applyGraphHighlight(nodeKeys, edgeKeys) {
+function applyGraphHighlight(nodeKeys, edgeKeys, focusedNodeKey, {
+  strongNodeKeys = new Set(),
+  mediumNodeKeys = new Set(),
+  primaryPQEdgeKeys = new Set(),
+  secondaryPQEdgeKeys = new Set()
+} = {}) {
+  updateVisibleGraphEdges(focusedNodeKey);
   dom.kgSvg.querySelectorAll(".graph-node").forEach(node => {
     const active = nodeKeys.has(node.dataset.nodeKey);
     node.classList.toggle("is-highlighted", active);
     node.classList.toggle("is-muted", !active);
+    node.classList.toggle("is-context-label-visible", active);
+    node.classList.toggle("is-chain-strong", strongNodeKeys.has(node.dataset.nodeKey));
+    node.classList.toggle("is-chain-medium", mediumNodeKeys.has(node.dataset.nodeKey));
   });
-  dom.kgSvg.querySelectorAll(".relationship-edge").forEach(edge => {
-    const active = edgeKeys.has(edge.dataset.edgeKey);
+  state.graphEdgeBindings.forEach(binding => {
+    const { element: edge } = binding;
+    const edgeKey = edge.dataset.edgeKey;
+    const active = edgeKeys.has(edgeKey);
     edge.classList.toggle("is-highlighted", active);
     edge.classList.toggle("is-muted", !active);
+    edge.classList.toggle("is-product-chain-primary", primaryPQEdgeKeys.has(edgeKey));
+    edge.classList.toggle("is-product-chain-secondary", secondaryPQEdgeKeys.has(edgeKey));
+    applyEdgeVisualState(edge, binding.link, active);
+    setRelationshipEdgeLayer(binding, active);
   });
 }
 
+function setRelationshipEdgeLayer(binding, isActive) {
+  const targetLayer = isActive ? binding.activeLayer : binding.defaultLayer;
+  if (targetLayer && binding.element.parentNode !== targetLayer) {
+    targetLayer.appendChild(binding.element);
+  }
+}
+
 function clearGraphHighlight() {
-  dom.kgSvg?.querySelectorAll(".is-highlighted, .is-muted").forEach(element => {
-    element.classList.remove("is-highlighted", "is-muted");
+  dom.kgSvg?.querySelectorAll(
+    ".is-highlighted, .is-muted, .is-context-label-visible, .is-chain-strong, .is-chain-medium, .is-product-chain-primary, .is-product-chain-secondary"
+  ).forEach(element => {
+    element.classList.remove(
+      "is-highlighted",
+      "is-muted",
+      "is-context-label-visible",
+      "is-chain-strong",
+      "is-chain-medium",
+      "is-product-chain-primary",
+      "is-product-chain-secondary"
+    );
   });
+  state.graphEdgeBindings.forEach(binding => {
+    applyEdgeVisualState(binding.element, binding.link, false);
+    setRelationshipEdgeLayer(binding, false);
+  });
+  updateVisibleGraphEdges();
 }
 
 function handleGraphCanvasClick(event) {
@@ -1867,6 +4137,7 @@ function handleGraphCanvasClick(event) {
     return;
   }
   if (event.target.closest(".graph-node")) return;
+  state.selectedNodeKey = null;
   clearGraphHighlight();
   if (state.graphData) {
     dom.detailBox.textContent = "点击核心产品、工程专业技术或共性前沿技术节点查看信息。";
@@ -1907,6 +4178,10 @@ function handleGraphPointerDown(event) {
 }
 
 function handleGraphPointerMove(event) {
+  if (state.graphNodeDrag) {
+    moveGraphNodeDrag(event);
+    return;
+  }
   if (!state.graphPan || state.graphPan.pointerId !== event.pointerId) return;
   const box = dom.kgSvg.getBoundingClientRect();
   const deltaX = (event.clientX - state.graphPan.clientX) * state.graphPan.viewBox.width / box.width;
@@ -1921,6 +4196,10 @@ function handleGraphPointerMove(event) {
 }
 
 function finishGraphPan(event) {
+  if (state.graphNodeDrag) {
+    finishGraphNodeDrag(event);
+    return;
+  }
   if (!state.graphPan || state.graphPan.pointerId !== event.pointerId) return;
   if (dom.kgSvg.hasPointerCapture(event.pointerId)) dom.kgSvg.releasePointerCapture(event.pointerId);
   state.graphPan = null;
@@ -1948,7 +4227,11 @@ function hexToRgba(hex, alpha) {
 
 async function ensureControlledTerminology() {
   if (state.directFileMode) throw new Error("DIRECT_FILE_MODE");
-  if (state.engineeringTechnologies.length && state.frontierTechnologies.length) return;
+  if (
+    state.engineeringTechnologies.length
+    && state.frontierTechnologies.length
+    && state.strongMappings.length
+  ) return;
   if (!state.terminologyPromise) state.terminologyPromise = fetchControlledTerminology();
 
   try {
@@ -1963,12 +4246,17 @@ async function fetchControlledTerminology() {
   const aiResponse = await fetch(AI_READ_VIEW_URL);
   if (!aiResponse.ok) throw new Error(`AI读取视图加载失败：${aiResponse.status}`);
   const aiData = await aiResponse.json();
-  if (!Array.isArray(aiData.engineering_technologies) || !Array.isArray(aiData.frontier_technologies)) {
+  if (
+    !Array.isArray(aiData.engineering_technologies)
+    || !Array.isArray(aiData.frontier_technologies)
+    || !Array.isArray(aiData.strong_mappings)
+  ) {
     throw new Error("AI读取视图数据结构不完整。");
   }
 
   state.engineeringTechnologies = aiData.engineering_technologies;
   state.frontierTechnologies = aiData.frontier_technologies;
+  state.strongMappings = aiData.strong_mappings;
 }
 
 async function primeKnowledgeCounts() {
@@ -1976,6 +4264,7 @@ async function primeKnowledgeCounts() {
     await ensureControlledTerminology();
     dom.domainLibraryCount.textContent = `${state.engineeringTechnologies.length} 项`;
     dom.frontierLibraryCount.textContent = `${state.frontierTechnologies.length} 项`;
+    refreshRealGraphFromState();
   } catch (error) {
     console.error(error);
     dom.domainLibraryCount.textContent = "加载失败";
@@ -2028,17 +4317,38 @@ function polar(centerX, centerY, radius, angleDegrees) {
   };
 }
 
-function describeAnnularSector(centerX, centerY, innerRadius, outerRadius, startAngle, endAngle) {
-  const outerStart = polar(centerX, centerY, outerRadius, startAngle);
-  const outerEnd = polar(centerX, centerY, outerRadius, endAngle);
-  const innerEnd = polar(centerX, centerY, innerRadius, endAngle);
-  const innerStart = polar(centerX, centerY, innerRadius, startAngle);
+function graphPolar(centerX, centerY, radius, angleDegrees) {
+  return graphPolarWithGeometry(
+    centerX,
+    centerY,
+    radius,
+    angleDegrees,
+    getGraphXScale(),
+    Number(visualSettings.graphTilt || 0)
+  );
+}
+
+function graphPointToLogicalPolar(point, centerX = GRAPH_CENTER.x, centerY = GRAPH_CENTER.y) {
+  return graphPointToLogicalPolarWithGeometry(
+    point,
+    centerX,
+    centerY,
+    getGraphXScale(),
+    Number(visualSettings.graphTilt || 0)
+  );
+}
+
+function describeGraphAnnularSector(centerX, centerY, innerRadius, outerRadius, startAngle, endAngle) {
+  const outerStart = graphPolar(centerX, centerY, outerRadius, startAngle);
+  const outerEnd = graphPolar(centerX, centerY, outerRadius, endAngle);
+  const innerEnd = graphPolar(centerX, centerY, innerRadius, endAngle);
+  const innerStart = graphPolar(centerX, centerY, innerRadius, startAngle);
   const largeArc = endAngle - startAngle > 180 ? 1 : 0;
   return [
     `M ${outerStart.x} ${outerStart.y}`,
-    `A ${outerRadius} ${outerRadius} 0 ${largeArc} 1 ${outerEnd.x} ${outerEnd.y}`,
+    `A ${outerRadius * getGraphXScale()} ${outerRadius} 0 ${largeArc} 1 ${outerEnd.x} ${outerEnd.y}`,
     `L ${innerEnd.x} ${innerEnd.y}`,
-    `A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${innerStart.x} ${innerStart.y}`,
+    `A ${innerRadius * getGraphXScale()} ${innerRadius} 0 ${largeArc} 0 ${innerStart.x} ${innerStart.y}`,
     "Z"
   ].join(" ");
 }

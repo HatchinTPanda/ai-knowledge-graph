@@ -5,16 +5,16 @@ from pathlib import Path
 import pytest
 
 from backend.terminology_repository import (
-    get_v11_terminology_repository,
+    get_v12_terminology_repository,
     load_terminology_repository,
 )
 
 
-V11_PATH = (
+V12_PATH = (
     Path(__file__).resolve().parents[2]
     / "data"
     / "terminology"
-    / "ai_read_view_v1_1.json"
+    / "ai_read_view_v1_2.json"
 )
 
 
@@ -22,8 +22,8 @@ def _ids(records, id_field):
     return [record[id_field] for record in records]
 
 
-def test_load_v11_and_single_engineering_queries():
-    repository = load_terminology_repository(V11_PATH)
+def test_load_v12_and_single_engineering_queries():
+    repository = load_terminology_repository(V12_PATH)
 
     assert len(repository.engineering_by_id) == 30
     assert len(repository.frontier_by_id) == 37
@@ -35,25 +35,27 @@ def test_load_v11_and_single_engineering_queries():
         "Q013",
         "Q018",
     ]
+    assert repository.frontier_by_id["Q005"]["category"] == "绿碳化"
+    assert repository.frontier_by_id["Q017"]["category"] == "绿碳化"
 
 
-def test_v11_repository_is_cached_per_process():
-    get_v11_terminology_repository.cache_clear()
-    first = get_v11_terminology_repository()
-    second = get_v11_terminology_repository()
+def test_v12_repository_is_cached_per_process():
+    get_v12_terminology_repository.cache_clear()
+    first = get_v12_terminology_repository()
+    second = get_v12_terminology_repository()
 
     assert first is second
 
 
 def test_unknown_engineering_id_is_rejected():
-    repository = load_terminology_repository(V11_PATH)
+    repository = load_terminology_repository(V12_PATH)
 
     with pytest.raises(KeyError, match="P999"):
         repository.get_frontiers_for_engineering("P999")
 
 
 def test_get_engineering_does_not_expose_internal_mutable_record():
-    repository = load_terminology_repository(V11_PATH)
+    repository = load_terminology_repository(V12_PATH)
 
     engineering = repository.get_engineering("P004")
     engineering["name"] = "被外部修改的名称"
@@ -62,7 +64,7 @@ def test_get_engineering_does_not_expose_internal_mutable_record():
 
 
 def test_multi_engineering_resolution_deduplicates_nodes_and_preserves_mappings():
-    repository = load_terminology_repository(V11_PATH)
+    repository = load_terminology_repository(V12_PATH)
 
     result = repository.resolve_engineering_frontiers(
         ["P004", "P005", "P004", "P012"]
@@ -142,7 +144,7 @@ def _invalid_payload(payload, case):
     ],
 )
 def test_invalid_terminology_data_is_rejected(tmp_path, case):
-    payload = json.loads(V11_PATH.read_text(encoding="utf-8"))
+    payload = json.loads(V12_PATH.read_text(encoding="utf-8"))
     invalid_path = tmp_path / f"{case}.json"
     invalid_path.write_text(
         json.dumps(_invalid_payload(copy.deepcopy(payload), case), ensure_ascii=False),

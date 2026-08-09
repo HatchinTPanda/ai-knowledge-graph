@@ -24,7 +24,7 @@ try:
     )
     from .terminology_repository import (
         TerminologyRepository,
-        get_v11_terminology_repository,
+        get_v12_terminology_repository,
     )
 except ImportError:  # Direct execution support
     from ai_models import (
@@ -42,7 +42,7 @@ except ImportError:  # Direct execution support
     )
     from terminology_repository import (
         TerminologyRepository,
-        get_v11_terminology_repository,
+        get_v12_terminology_repository,
     )
 
 
@@ -85,11 +85,11 @@ class TerminologyValidationError(ValueError):
 
 
 class TerminologyCatalog:
-    """Small V1.1 engineering whitelist view retained for existing callers."""
+    """Small V1.2 engineering whitelist view retained for existing callers."""
 
     def __init__(self, repository: TerminologyRepository | None = None) -> None:
-        self.repository = repository or get_v11_terminology_repository()
-        self.version = str(self.repository.metadata.get("terminology_version") or "V1.1")
+        self.repository = repository or get_v12_terminology_repository()
+        self.version = str(self.repository.metadata.get("terminology_version") or "V1.2")
         self.engineering_terms_by_id = self.repository.engineering_by_id
 
     def compact_engineering_terms(self) -> str:

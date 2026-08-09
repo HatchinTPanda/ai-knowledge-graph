@@ -21,7 +21,7 @@ try:
         ValidatedAnalysis,
     )
     from .docx_parser import parse_docx_stream
-    from .terminology_repository import get_v11_terminology_repository
+    from .terminology_repository import get_v12_terminology_repository
     from .terminology_validator import TerminologyValidationError, get_terminology_catalog
 except ImportError:  # Direct execution: python backend/app.py
     from ai_analyzer import AIAnalysisError, AIConfigurationError, DEEPSEEK_MODEL, analyze_document
@@ -33,7 +33,7 @@ except ImportError:  # Direct execution: python backend/app.py
         ValidatedAnalysis,
     )
     from docx_parser import parse_docx_stream
-    from terminology_repository import get_v11_terminology_repository
+    from terminology_repository import get_v12_terminology_repository
     from terminology_validator import TerminologyValidationError, get_terminology_catalog
 
 
@@ -190,7 +190,7 @@ def _resolve_analysis_frontiers(analysis: ValidatedAnalysis) -> ValidatedAnalysi
     if not engineering_ids:
         return analysis
 
-    resolution = get_v11_terminology_repository().resolve_engineering_frontiers(
+    resolution = get_v12_terminology_repository().resolve_engineering_frontiers(
         engineering_ids
     )
     return analysis.model_copy(

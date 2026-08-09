@@ -80,9 +80,11 @@ class AiReadViewTests(unittest.TestCase):
             },
         )
 
-    def test_frontend_uses_only_the_v0_3_runtime_view(self):
+    def test_frontend_uses_the_v1_2_runtime_view(self):
         app_source = (PROJECT_ROOT / "app.js").read_text(encoding="utf-8")
-        self.assertIn("ai_read_view_v0_3.json", app_source)
+        self.assertIn("ai_read_view_v1_2.json", app_source)
+        self.assertNotIn("ai_read_view_v1_1.json", app_source)
+        self.assertNotIn("ai_read_view_v0_3.json", app_source)
         self.assertNotIn("ai_read_view_v0_2.json", app_source)
         self.assertNotIn("professional_domains_app2026q3.json", app_source)
         self.assertNotIn("domain_frontier_candidates", app_source)
