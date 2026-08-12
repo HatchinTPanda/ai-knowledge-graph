@@ -1,0 +1,307 @@
+{
+  "metadata": {
+    "library_id": "shared-frontier-v1",
+    "library_name": "共性前沿技术库",
+    "library_version": "V1",
+    "frontier_technology_count": 37,
+    "source": "《2025年度全球工程前沿》"
+  },
+  "frontier_technologies": [
+    {
+      "frontier_id": "Q001",
+      "name": "跨域异构无人系统智能控制理论与方法",
+      "category": "数智化",
+      "reference_scenario": "适用于智能建造机器人、无人机巡检与现场协同控制",
+      "authority_score": 71.8,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q002",
+      "name": "通感算智控一体化网络系统理论与技术",
+      "category": "数智化",
+      "reference_scenario": "支撑智慧建筑与未来社区的底层物联网基础设施。",
+      "authority_score": 89.5,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q003",
+      "name": "多智能体构建及协同技术",
+      "category": "数智化",
+      "reference_scenario": "建筑施工现场多设备、多机器人（如智能施工外骨骼）协同。",
+      "authority_score": 87.2,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q004",
+      "name": "智能地空协同的低空交通与物流",
+      "category": "数智化",
+      "reference_scenario": "影响未来建筑屋顶设计与城市立体空间规划、建材物流。",
+      "authority_score": 70.4,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q005",
+      "name": "低碳算力服务系统分布式优化",
+      "category": "绿碳化",
+      "reference_scenario": "数据中心建筑设计及建筑微电网算力调度。",
+      "authority_score": 72.4,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q006",
+      "name": "地缘政治风险下的供应链重构",
+      "category": "数智化",
+      "reference_scenario": "大型工程企业全球化采购与工程物资供应链风险管理。",
+      "authority_score": 69.8,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q007",
+      "name": "基于多模态大模型的人机协作智能制造",
+      "category": "数智化",
+      "reference_scenario": "装配式建筑构件的智能工厂生产与模块化制造。",
+      "authority_score": 69.8,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q008",
+      "name": "大数据生态系统与开放共享机制",
+      "category": "数智化",
+      "reference_scenario": "建筑信息模型与城市信息模型的数据打通。",
+      "authority_score": 71.5,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q009",
+      "name": "城市存量空间更新管理与决策",
+      "category": "数智化",
+      "reference_scenario": "城市更新与既有建筑群的改造规划。",
+      "authority_score": 75.2,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q010",
+      "name": "人工智能驱动的虚拟电厂",
+      "category": "数智化",
+      "reference_scenario": "建筑作为柔性负荷参与电网互动的核心技术。",
+      "authority_score": 78.4,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q011",
+      "name": "智能地下成像与储层建模一体化技术",
+      "category": "数智化",
+      "reference_scenario": "城市地下空间开发与复杂地质勘探。",
+      "authority_score": 94.6,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q012",
+      "name": "深地深海地质结构三维重构与参数智能反演",
+      "category": "数智化",
+      "reference_scenario": "地下工程结构三维可视化与灾害预警。",
+      "authority_score": 74.2,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q013",
+      "name": "建筑物理性能数智化预测与后评估方法",
+      "category": "数智化",
+      "reference_scenario": "精准评估与解决既有建筑热工性能不佳等痛点，推动数字化设计与改造。",
+      "authority_score": 71.9,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q014",
+      "name": "人工智能辅助水泥基材料性能调控",
+      "category": "数智化",
+      "reference_scenario": "新型绿色低碳建材的研发与应用。",
+      "authority_score": 69.4,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q015",
+      "name": "混凝土结构性能智能检测与监测",
+      "category": "数智化",
+      "reference_scenario": "建筑结构健康监测与全生命周期维护。",
+      "authority_score": 84.6,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q016",
+      "name": "城市雨/污水系统的数字重构理论与方法",
+      "category": "数智化",
+      "reference_scenario": "海绵城市建设与市政水务工程。",
+      "authority_score": 68.2,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q017",
+      "name": "社区建成环境多模态感知和健康宜居优化方法",
+      "category": "绿碳化",
+      "reference_scenario": "打造以健康、适老为导向的高质量人居环境。",
+      "authority_score": 76.5,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q018",
+      "name": "数据驱动的工程结构建模与计算",
+      "category": "数智化",
+      "reference_scenario": "复杂建筑结构的受力分析与优化设计。",
+      "authority_score": 74.3,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q019",
+      "name": "中医数字化表征与AI辅助中医诊疗技术",
+      "category": "数智化",
+      "reference_scenario": "将传统医学理念与建筑物理环境深度融合，用于指导健康疗愈型空间的循证设计。",
+      "authority_score": 82.5,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q020",
+      "name": "土壤和地下水新污染物全生命周期环境效应与碳足迹",
+      "category": "绿碳化",
+      "reference_scenario": "工业遗址改造及城市更新前期的场地生态修复评估。",
+      "authority_score": 89.1,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q021",
+      "name": "固体废物高值资源循环利用与新旧污染物协同治理",
+      "category": "绿碳化",
+      "reference_scenario": "建筑垃圾、装修废弃物的资源化利用与“无废工程”建设。",
+      "authority_score": 84.7,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q022",
+      "name": "气候变化背景下环境暴露相关健康影响评估与预测",
+      "category": "绿碳化",
+      "reference_scenario": "极端气候下室内外环境暴露对人体健康的影响评估。",
+      "authority_score": 80.2,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q023",
+      "name": "环境暴露与深度表型",
+      "category": "绿碳化",
+      "reference_scenario": "人居环境微气候与居住者健康数据的深层耦合分析。",
+      "authority_score": 85.3,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q024",
+      "name": "高性能纳米纤维素基多功能复合材料",
+      "category": "绿碳化",
+      "reference_scenario": "极具潜力的未来轻质、低碳生物基建筑室内装修或结构材料。",
+      "authority_score": 96.8,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q025",
+      "name": "超临界压缩空气储能技术研究",
+      "category": "绿碳化",
+      "reference_scenario": "零碳园区及大型公共建筑的集中式物理储能系统。",
+      "authority_score": 68.6,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q026",
+      "name": "低成本水系电池关键材料研究",
+      "category": "绿碳化",
+      "reference_scenario": "本征安全、适合在建筑内部密集部署的储能矩阵体系。",
+      "authority_score": 99.4,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q027",
+      "name": "气候演变对道路/轨道/机场工程安全的影响机理",
+      "category": "绿碳化",
+      "reference_scenario": "大型交通枢纽建筑及基础设施的气候韧性设计。",
+      "authority_score": 66.8,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q028",
+      "name": "沙戈荒能源大基地风光-火-储多能互融工程技术",
+      "category": "绿碳化",
+      "reference_scenario": "大型综合能源基地的工程规划与基础设施建设。",
+      "authority_score": 85.9,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q029",
+      "name": "月表资源原位利用",
+      "category": "工业化",
+      "reference_scenario": "突破地球资源限制的极端环境就地取材与3D打印建造技术。",
+      "authority_score": 74.8,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q030",
+      "name": "新型材料限域空间物质传输与固化研究",
+      "category": "工业化",
+      "reference_scenario": "影响特种建筑涂料、密封材料或混凝土毛细孔固化机理的基础研究。",
+      "authority_score": 87.5,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q031",
+      "name": "人形机器人用超弹性多感知柔性材料",
+      "category": "工业化",
+      "reference_scenario": "支撑建筑施工现场高阶机器人及工人助力外骨骼的研发。",
+      "authority_score": 91.2,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q032",
+      "name": "仿生电子皮肤与智能触觉感知系统构建",
+      "category": "工业化",
+      "reference_scenario": "提升智能建造机器人在复杂非标施工环境下的精细操作能力。",
+      "authority_score": 85.9,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q033",
+      "name": "地外建造系统工程管理",
+      "category": "工业化",
+      "reference_scenario": "极端环境下的无人化建造调度与全生命周期数字孪生管理范式。",
+      "authority_score": 80.1,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q034",
+      "name": "电磁波吸收材料与多尺度结构设计",
+      "category": "工业化",
+      "reference_scenario": "具备电磁屏蔽功能的特种医疗或科研建筑外围护结构设计。",
+      "authority_score": 71.5,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q035",
+      "name": "机械超材料设计方法",
+      "category": "工业化",
+      "reference_scenario": "可用于建筑抗震减震、具备负泊松比及极端吸能特性的新型结构件设计。",
+      "authority_score": 67.8,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q036",
+      "name": "基于视觉的触觉传感器",
+      "category": "工业化",
+      "reference_scenario": "建筑施工巡检机器人及自动化装配设备的感知核心。",
+      "authority_score": 66.5,
+      "source": "《2025年度全球工程前沿》"
+    },
+    {
+      "frontier_id": "Q037",
+      "name": "多声源定位方法",
+      "category": "工业化",
+      "reference_scenario": "建筑声学设计优化、空间声场控制及施工现场安全噪音监控。",
+      "authority_score": 70.8,
+      "source": "《2025年度全球工程前沿》"
+    }
+  ]
+}

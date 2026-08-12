@@ -5,6 +5,8 @@ from pathlib import Path
 import pytest
 
 from backend.terminology_repository import (
+    UnknownProfileError,
+    get_profile_repository,
     get_v12_terminology_repository,
     load_terminology_repository,
 )
@@ -45,6 +47,44 @@ def test_v12_repository_is_cached_per_process():
     second = get_v12_terminology_repository()
 
     assert first is second
+
+
+def test_profile_repository_combines_all_active_profiles():
+    default = get_profile_repository("default")
+    assert default.profile_name == "工程实践视角"
+    assert default.analysis_enabled is True
+    assert len(default.engineering_technologies) == 30
+    assert len(default.frontier_technologies) == 37
+    assert len(default.strong_mappings) == 91
+    assert all(item["source"] == "《2025年度全球工程前沿》" for item in default.frontier_technologies)
+
+    industry = get_profile_repository("industry")
+    assert industry.profile_name == "行业技术视角"
+    assert industry.profile_version == "V0.8-IQR1.3"
+    assert industry.analysis_enabled is True
+    assert len(industry.engineering_technologies) == 30
+    assert len(industry.strong_mappings) == 62
+    assert len(industry.frontier_technologies) == 37
+    assert industry.get_frontiers_for_engineering("I001") == ["Q008", "Q007"]
+    assert all(item["major_category"] for item in industry.engineering_technologies)
+
+    academic = get_profile_repository("academic")
+    assert academic.profile_version == "2026-NSFC-V1"
+    assert len(academic.engineering_technologies) == 32
+    assert len(academic.strong_mappings) == 73
+    assert len(academic.frontier_technologies) == 37
+    assert academic.analysis_enabled is True
+    assert academic.get_engineering("E0801") == {
+        "engineering_id": "E0801",
+        "name": "建筑学",
+        "category": None,
+        "source": "《2026国家自然科学基金申请代码》",
+        "basis": "E08 建筑与土木工程",
+    }
+    assert academic.get_frontiers_for_engineering("E0801") == ["Q013", "Q017"]
+
+    with pytest.raises(UnknownProfileError, match="未知知识视角"):
+        get_profile_repository("missing")
 
 
 def test_unknown_engineering_id_is_rejected():

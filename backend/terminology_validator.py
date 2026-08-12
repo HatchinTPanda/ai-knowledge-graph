@@ -24,7 +24,7 @@ try:
     )
     from .terminology_repository import (
         TerminologyRepository,
-        get_v12_terminology_repository,
+        get_profile_repository,
     )
 except ImportError:  # Direct execution support
     from ai_models import (
@@ -42,7 +42,7 @@ except ImportError:  # Direct execution support
     )
     from terminology_repository import (
         TerminologyRepository,
-        get_v12_terminology_repository,
+        get_profile_repository,
     )
 
 
@@ -85,26 +85,38 @@ class TerminologyValidationError(ValueError):
 
 
 class TerminologyCatalog:
-    """Small V1.2 engineering whitelist view retained for existing callers."""
+    """Profile-specific Q whitelist view used by the controlled AI prompt."""
 
     def __init__(self, repository: TerminologyRepository | None = None) -> None:
-        self.repository = repository or get_v12_terminology_repository()
+        self.repository = repository or get_profile_repository("default")
         self.version = str(self.repository.metadata.get("terminology_version") or "V1.2")
+        self.profile_id = self.repository.profile_id
+        self.profile_name = self.repository.profile_name
+        self.q_schema = str(self.repository.metadata.get("q_schema") or "engineering_v1")
         self.engineering_terms_by_id = self.repository.engineering_by_id
+
+    @property
+    def compact_term_header(self) -> str:
+        if self.q_schema == "academic_discipline_v1":
+            return "engineering_id｜一级学科｜二级学科"
+        return "engineering_id｜category｜name｜basis"
 
     def compact_engineering_terms(self) -> str:
         lines: list[str] = []
         for term in self.repository.engineering_technologies:
             basis = " ".join(str(term.get("basis") or "").split())
-            lines.append(
-                f"{term['engineering_id']}｜{term['category']}｜{term['name']}｜{basis}"
-            )
+            if self.q_schema == "academic_discipline_v1":
+                lines.append(f"{term['engineering_id']}｜{basis}｜{term['name']}")
+            else:
+                lines.append(
+                    f"{term['engineering_id']}｜{term['category']}｜{term['name']}｜{basis}"
+                )
         return "\n".join(lines)
 
 
-@lru_cache(maxsize=1)
-def get_terminology_catalog() -> TerminologyCatalog:
-    return TerminologyCatalog()
+@lru_cache(maxsize=8)
+def get_terminology_catalog(profile_id: str = "default") -> TerminologyCatalog:
+    return TerminologyCatalog(get_profile_repository(profile_id))
 
 
 def validate_and_score_analysis(

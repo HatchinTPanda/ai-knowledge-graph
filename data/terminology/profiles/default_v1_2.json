@@ -1,0 +1,680 @@
+{
+  "metadata": {
+    "profile_id": "default",
+    "profile_name": "工程实践视角",
+    "profile_version": "V1.2",
+    "status": "active",
+    "engineering_technology_count": 30,
+    "strong_mapping_count": 91,
+    "mapping_filter": "仅纳入V1.2人工确认映射中的强关联关系"
+  },
+  "engineering_technologies": [
+    {
+      "engineering_id": "P001",
+      "name": "数字勘察",
+      "category": "数智化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则将其定义为利用数字技术开展测绘、勘探、测试和试验，形成数字化勘察成果并深化应用的工程勘察活动。其核心产出是工程数据、模型和分析成果，适合作为数智化专业技术节点。"
+    },
+    {
+      "engineering_id": "P002",
+      "name": "BIM应用",
+      "category": "数智化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则将BIM应用列为数字设计的重要内容，覆盖方案论证、性能分析、碰撞检查、深化设计、生产加工和全生命期协同。其核心是工程信息模型的共享、分析和应用。"
+    },
+    {
+      "engineering_id": "P003",
+      "name": "协同设计",
+      "category": "数智化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则设置“协同设计”专节，强调建筑、结构、机电、装修等多专业以及设计、生产、施工各阶段的数据交互和协同工作，主要体现跨专业数字协同能力。"
+    },
+    {
+      "engineering_id": "P004",
+      "name": "智能辅助设计",
+      "category": "数智化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则设置“智能辅助设计”专节，提出采用AI大模型、参数化设计、生成式设计和智能审查等方法辅助方案生成、优化和校核，主要产出为智能设计与决策成果。"
+    },
+    {
+      "engineering_id": "P005",
+      "name": "数字孪生",
+      "category": "数智化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则在通用要求中明确提出将数字孪生等数字技术融入建筑业，促进工程流程数字化改造和要素数字化表达。该技术以虚实映射、动态分析和辅助控制为主要特征。"
+    },
+    {
+      "engineering_id": "P006",
+      "name": "三维激光扫描",
+      "category": "数智化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则将三维激光扫描用于地形地貌采集、点云生成、三维建模、构件质检和施工精度控制。其核心是工程对象的高精度数字感知和空间数据建模。"
+    },
+    {
+      "engineering_id": "P007",
+      "name": "建筑产业互联网平台",
+      "category": "数智化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则明确提出建设项目级、企业级和行业级建筑产业互联网平台，联系工程参与方并打通上下游产业链，实现资源共享、供需对接、业务协同和管理联动。"
+    },
+    {
+      "engineering_id": "P008",
+      "name": "数字化生产管理",
+      "category": "数智化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则设置“数字化生产管理”专节，覆盖部品部件数字身份、计划排程、物料管理、生产执行、质量档案和工厂驾驶舱等内容，主要体现生产数据管理和智能决策能力。"
+    },
+    {
+      "engineering_id": "P009",
+      "name": "数据驱动施工管理",
+      "category": "数智化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则设置“数据驱动施工管理”专节，提出利用数据模型、BIM、物联网、图像识别和数字化平台驱动施工组织、人员、设备、材料、质量、安全和进度管理。"
+    },
+    {
+      "engineering_id": "P010",
+      "name": "全过程数字化交付",
+      "category": "数智化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则明确提出采用全过程数字化交付，统一各阶段数据存储、交换和交付标准，实现建筑工程全生命期数据贯通，打破信息孤岛，形成可持续利用的数字资产。"
+    },
+    {
+      "engineering_id": "P011",
+      "name": "智慧运维平台",
+      "category": "数智化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则明确提出建立智慧运维平台，对结构安全、人员行为、设备状态和建筑能耗等关键要素进行自动感知、智能分析、辅助决策与智能控制。"
+    },
+    {
+      "engineering_id": "P012",
+      "name": "建筑结构健康监测",
+      "category": "数智化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则将建筑结构健康监测列为智慧运维的重要场景，通过智能感知装备和数据分析对结构安全状态进行持续监测、异常识别和风险预警。"
+    },
+    {
+      "engineering_id": "P013",
+      "name": "安全风险应急管理",
+      "category": "数智化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则将安全风险应急管理列为智慧运维场景，强调对人员、设备和环境风险进行自动感知、智能分析、辅助决策和联动控制，体现风险预警与应急响应能力。"
+    },
+    {
+      "engineering_id": "P014",
+      "name": "建筑部品部件智能生产线",
+      "category": "工业化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则明确提出建设建筑部品部件智能生产线，实现生产数据贯通、制造柔性化和管理智能化，覆盖预制混凝土、钢构件、钢筋制品和装修板材等生产场景。"
+    },
+    {
+      "engineering_id": "P015",
+      "name": "智能化物流管理",
+      "category": "工业化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则设置“智能化物流管理”专节，涵盖订货收货、状态跟踪、智能调度、仓储转运、交付确认和数据追溯，服务建筑部品部件的工厂化生产和现场装配。"
+    },
+    {
+      "engineering_id": "P016",
+      "name": "智能施工",
+      "category": "工业化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则将其定义为利用数字技术升级施工技术与装备，辅助各工序作业并对现场生产要素进行智能组织管理的施工活动。其最终产出是机械化、自动化和智能化施工能力。"
+    },
+    {
+      "engineering_id": "P017",
+      "name": "智能建造装备",
+      "category": "工业化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则多处提出采用智能建造装备开展地基基础、主体结构、围护结构和机电工程等实体施工，并用于质量检测、安全监测和人机协同作业。"
+    },
+    {
+      "engineering_id": "P018",
+      "name": "建筑机器人",
+      "category": "工业化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则明确推广建筑机器人在测量放样、材料搬运、钢筋加工、混凝土施工、砌筑、抹灰、铺贴、喷涂和管线焊接等实体作业场景中的应用。"
+    },
+    {
+      "engineering_id": "P019",
+      "name": "智能顶升集成建造平台",
+      "category": "工业化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则明确提出采用智能顶升集成建造平台，集成塔吊、施工电梯、运输设备、物联感知、机器人和控制平台，协同完成主体结构施工。"
+    },
+    {
+      "engineering_id": "P020",
+      "name": "机电装配式技术",
+      "category": "工业化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则明确提出在设备机房、标准层机电安装和竖井管组安装中采用机电装配式技术，实施装配式、模块化建造，提高施工效率和工程质量。"
+    },
+    {
+      "engineering_id": "P021",
+      "name": "装配式装修部品集成技术",
+      "category": "工业化",
+      "source": "《智能建造技术导则（试行）》",
+      "basis": "导则明确提出采用装配式装修部品集成技术，涵盖集成卫浴、集成厨房、架空楼面、隔墙墙面、集成吊顶以及设备管线系统，体现部品化和模块化建造。"
+    },
+    {
+      "engineering_id": "P022",
+      "name": "绿色建材",
+      "category": "绿碳化",
+      "source": "《绿色建造技术导则（试行）》",
+      "basis": "导则将其定义为全寿命期内减少资源消耗和生态环境影响，具有节能、减排、安全、健康、便利和可循环等特征的建材产品，体现材料端绿色低碳能力。"
+    },
+    {
+      "engineering_id": "P023",
+      "name": "建筑垃圾分类处理和资源化利用",
+      "category": "绿碳化",
+      "source": "《加快推动建筑领域节能降碳工作方案》",
+      "basis": "工作方案明确提出推进建筑垃圾分类处理和资源化利用。该技术面向施工和拆除废弃物的分类、减量、回收和再生利用，直接服务资源循环与污染减排。"
+    },
+    {
+      "engineering_id": "P024",
+      "name": "超低能耗建筑",
+      "category": "绿碳化",
+      "source": "《加快推动建筑领域节能降碳工作方案》",
+      "basis": "工作方案提出大力推广超低能耗建筑并推动规模化发展。其通过围护结构、设备系统和整体性能优化显著降低建筑运行能耗，是建筑节能降碳的重要技术载体。"
+    },
+    {
+      "engineering_id": "P025",
+      "name": "既有建筑节能改造",
+      "category": "绿碳化",
+      "source": "《加快推动建筑领域节能降碳工作方案》",
+      "basis": "工作方案明确推进既有建筑节能改造，重点包括围护结构、门窗及空调、照明、电梯等用能设备改造，目标是提升存量建筑能效并降低运行碳排放。"
+    },
+    {
+      "engineering_id": "P026",
+      "name": "可再生能源建筑应用",
+      "category": "绿碳化",
+      "source": "《加快推动建筑领域节能降碳工作方案》",
+      "basis": "工作方案明确统筹规划可再生能源建筑应用，并提出太阳能、地热能、生物质能及余热利用等方向，核心目标是优化建筑用能结构并降低化石能源依赖。"
+    },
+    {
+      "engineering_id": "P027",
+      "name": "建筑光伏一体化建设",
+      "category": "绿碳化",
+      "source": "《加快推动建筑领域节能降碳工作方案》",
+      "basis": "工作方案明确提出制定完善建筑光伏一体化建设相关标准和图集，并在工业厂房、公共建筑和居住建筑中开展试点，体现建筑与可再生能源系统融合。"
+    },
+    {
+      "engineering_id": "P028",
+      "name": "建筑运行节能降碳管理",
+      "category": "绿碳化",
+      "source": "《加快推动建筑领域节能降碳工作方案》",
+      "basis": "工作方案设置强化建筑运行节能降碳管理任务，涵盖能耗限额、设备调适、数字化运行平台、柔性调控以及建筑群参与电力需求响应等内容。"
+    },
+    {
+      "engineering_id": "P029",
+      "name": "建筑碳排放核算",
+      "category": "绿碳化",
+      "source": "《加快推动建筑领域节能降碳工作方案》",
+      "basis": "工作方案明确建立完善建筑碳排放核算标准体系，统一建筑行业、建筑企业及建筑全生命期碳排放核算口径，是碳管理、评价和决策的基础技术。"
+    },
+    {
+      "engineering_id": "P030",
+      "name": "综合效能调适",
+      "category": "绿碳化",
+      "source": "《绿色建造技术导则（试行）》",
+      "basis": "导则明确要求对建筑夏季、冬季及过渡季工况开展综合效能调适和性能验证，使建筑机电系统达到绿色建造目标和实际使用要求，主要服务建筑运行能效提升。"
+    }
+  ],
+  "strong_mappings": [
+    {
+      "mapping_id": "M0001",
+      "engineering_id": "P001",
+      "frontier_id": "Q011"
+    },
+    {
+      "mapping_id": "M0002",
+      "engineering_id": "P001",
+      "frontier_id": "Q012"
+    },
+    {
+      "mapping_id": "M0006",
+      "engineering_id": "P002",
+      "frontier_id": "Q008"
+    },
+    {
+      "mapping_id": "M0009",
+      "engineering_id": "P002",
+      "frontier_id": "Q018"
+    },
+    {
+      "mapping_id": "M0011",
+      "engineering_id": "P003",
+      "frontier_id": "Q003"
+    },
+    {
+      "mapping_id": "M0013",
+      "engineering_id": "P003",
+      "frontier_id": "Q008"
+    },
+    {
+      "mapping_id": "M0016",
+      "engineering_id": "P004",
+      "frontier_id": "Q007"
+    },
+    {
+      "mapping_id": "M0017",
+      "engineering_id": "P004",
+      "frontier_id": "Q013"
+    },
+    {
+      "mapping_id": "M0019",
+      "engineering_id": "P004",
+      "frontier_id": "Q018"
+    },
+    {
+      "mapping_id": "M0023",
+      "engineering_id": "P005",
+      "frontier_id": "Q002"
+    },
+    {
+      "mapping_id": "M0024",
+      "engineering_id": "P005",
+      "frontier_id": "Q008"
+    },
+    {
+      "mapping_id": "M0028",
+      "engineering_id": "P005",
+      "frontier_id": "Q018"
+    },
+    {
+      "mapping_id": "M0030",
+      "engineering_id": "P006",
+      "frontier_id": "Q011"
+    },
+    {
+      "mapping_id": "M0031",
+      "engineering_id": "P006",
+      "frontier_id": "Q012"
+    },
+    {
+      "mapping_id": "M0032",
+      "engineering_id": "P006",
+      "frontier_id": "Q015"
+    },
+    {
+      "mapping_id": "M0035",
+      "engineering_id": "P007",
+      "frontier_id": "Q002"
+    },
+    {
+      "mapping_id": "M0037",
+      "engineering_id": "P007",
+      "frontier_id": "Q006"
+    },
+    {
+      "mapping_id": "M0038",
+      "engineering_id": "P007",
+      "frontier_id": "Q008"
+    },
+    {
+      "mapping_id": "M0043",
+      "engineering_id": "P008",
+      "frontier_id": "Q007"
+    },
+    {
+      "mapping_id": "M0044",
+      "engineering_id": "P008",
+      "frontier_id": "Q008"
+    },
+    {
+      "mapping_id": "M0048",
+      "engineering_id": "P009",
+      "frontier_id": "Q003"
+    },
+    {
+      "mapping_id": "M0051",
+      "engineering_id": "P009",
+      "frontier_id": "Q008"
+    },
+    {
+      "mapping_id": "M0055",
+      "engineering_id": "P010",
+      "frontier_id": "Q008"
+    },
+    {
+      "mapping_id": "M0058",
+      "engineering_id": "P010",
+      "frontier_id": "Q033"
+    },
+    {
+      "mapping_id": "M0059",
+      "engineering_id": "P011",
+      "frontier_id": "Q002"
+    },
+    {
+      "mapping_id": "M0061",
+      "engineering_id": "P011",
+      "frontier_id": "Q008"
+    },
+    {
+      "mapping_id": "M0062",
+      "engineering_id": "P011",
+      "frontier_id": "Q010"
+    },
+    {
+      "mapping_id": "M0063",
+      "engineering_id": "P011",
+      "frontier_id": "Q013"
+    },
+    {
+      "mapping_id": "M0064",
+      "engineering_id": "P011",
+      "frontier_id": "Q015"
+    },
+    {
+      "mapping_id": "M0071",
+      "engineering_id": "P012",
+      "frontier_id": "Q015"
+    },
+    {
+      "mapping_id": "M0072",
+      "engineering_id": "P012",
+      "frontier_id": "Q018"
+    },
+    {
+      "mapping_id": "M0077",
+      "engineering_id": "P013",
+      "frontier_id": "Q002"
+    },
+    {
+      "mapping_id": "M0083",
+      "engineering_id": "P013",
+      "frontier_id": "Q027"
+    },
+    {
+      "mapping_id": "M0086",
+      "engineering_id": "P014",
+      "frontier_id": "Q007"
+    },
+    {
+      "mapping_id": "M0087",
+      "engineering_id": "P014",
+      "frontier_id": "Q014"
+    },
+    {
+      "mapping_id": "M0090",
+      "engineering_id": "P014",
+      "frontier_id": "Q036"
+    },
+    {
+      "mapping_id": "M0092",
+      "engineering_id": "P015",
+      "frontier_id": "Q003"
+    },
+    {
+      "mapping_id": "M0093",
+      "engineering_id": "P015",
+      "frontier_id": "Q004"
+    },
+    {
+      "mapping_id": "M0094",
+      "engineering_id": "P015",
+      "frontier_id": "Q006"
+    },
+    {
+      "mapping_id": "M0096",
+      "engineering_id": "P016",
+      "frontier_id": "Q001"
+    },
+    {
+      "mapping_id": "M0097",
+      "engineering_id": "P016",
+      "frontier_id": "Q003"
+    },
+    {
+      "mapping_id": "M0098",
+      "engineering_id": "P016",
+      "frontier_id": "Q007"
+    },
+    {
+      "mapping_id": "M0103",
+      "engineering_id": "P016",
+      "frontier_id": "Q036"
+    },
+    {
+      "mapping_id": "M0104",
+      "engineering_id": "P017",
+      "frontier_id": "Q001"
+    },
+    {
+      "mapping_id": "M0106",
+      "engineering_id": "P017",
+      "frontier_id": "Q031"
+    },
+    {
+      "mapping_id": "M0107",
+      "engineering_id": "P017",
+      "frontier_id": "Q032"
+    },
+    {
+      "mapping_id": "M0108",
+      "engineering_id": "P017",
+      "frontier_id": "Q036"
+    },
+    {
+      "mapping_id": "M0110",
+      "engineering_id": "P018",
+      "frontier_id": "Q001"
+    },
+    {
+      "mapping_id": "M0111",
+      "engineering_id": "P018",
+      "frontier_id": "Q003"
+    },
+    {
+      "mapping_id": "M0113",
+      "engineering_id": "P018",
+      "frontier_id": "Q031"
+    },
+    {
+      "mapping_id": "M0114",
+      "engineering_id": "P018",
+      "frontier_id": "Q032"
+    },
+    {
+      "mapping_id": "M0115",
+      "engineering_id": "P018",
+      "frontier_id": "Q036"
+    },
+    {
+      "mapping_id": "M0118",
+      "engineering_id": "P019",
+      "frontier_id": "Q002"
+    },
+    {
+      "mapping_id": "M0119",
+      "engineering_id": "P019",
+      "frontier_id": "Q003"
+    },
+    {
+      "mapping_id": "M0122",
+      "engineering_id": "P019",
+      "frontier_id": "Q036"
+    },
+    {
+      "mapping_id": "M0124",
+      "engineering_id": "P020",
+      "frontier_id": "Q007"
+    },
+    {
+      "mapping_id": "M0128",
+      "engineering_id": "P021",
+      "frontier_id": "Q007"
+    },
+    {
+      "mapping_id": "M0130",
+      "engineering_id": "P021",
+      "frontier_id": "Q024"
+    },
+    {
+      "mapping_id": "M0134",
+      "engineering_id": "P022",
+      "frontier_id": "Q014"
+    },
+    {
+      "mapping_id": "M0136",
+      "engineering_id": "P022",
+      "frontier_id": "Q021"
+    },
+    {
+      "mapping_id": "M0137",
+      "engineering_id": "P022",
+      "frontier_id": "Q024"
+    },
+    {
+      "mapping_id": "M0139",
+      "engineering_id": "P022",
+      "frontier_id": "Q030"
+    },
+    {
+      "mapping_id": "M0141",
+      "engineering_id": "P022",
+      "frontier_id": "Q035"
+    },
+    {
+      "mapping_id": "M0142",
+      "engineering_id": "P023",
+      "frontier_id": "Q020"
+    },
+    {
+      "mapping_id": "M0143",
+      "engineering_id": "P023",
+      "frontier_id": "Q021"
+    },
+    {
+      "mapping_id": "M0148",
+      "engineering_id": "P024",
+      "frontier_id": "Q010"
+    },
+    {
+      "mapping_id": "M0149",
+      "engineering_id": "P024",
+      "frontier_id": "Q013"
+    },
+    {
+      "mapping_id": "M0150",
+      "engineering_id": "P024",
+      "frontier_id": "Q017"
+    },
+    {
+      "mapping_id": "M0151",
+      "engineering_id": "P024",
+      "frontier_id": "Q022"
+    },
+    {
+      "mapping_id": "M0155",
+      "engineering_id": "P025",
+      "frontier_id": "Q009"
+    },
+    {
+      "mapping_id": "M0157",
+      "engineering_id": "P025",
+      "frontier_id": "Q013"
+    },
+    {
+      "mapping_id": "M0159",
+      "engineering_id": "P025",
+      "frontier_id": "Q017"
+    },
+    {
+      "mapping_id": "M0160",
+      "engineering_id": "P025",
+      "frontier_id": "Q022"
+    },
+    {
+      "mapping_id": "M0164",
+      "engineering_id": "P026",
+      "frontier_id": "Q010"
+    },
+    {
+      "mapping_id": "M0165",
+      "engineering_id": "P026",
+      "frontier_id": "Q025"
+    },
+    {
+      "mapping_id": "M0166",
+      "engineering_id": "P026",
+      "frontier_id": "Q026"
+    },
+    {
+      "mapping_id": "M0167",
+      "engineering_id": "P026",
+      "frontier_id": "Q028"
+    },
+    {
+      "mapping_id": "M0169",
+      "engineering_id": "P027",
+      "frontier_id": "Q010"
+    },
+    {
+      "mapping_id": "M0172",
+      "engineering_id": "P027",
+      "frontier_id": "Q028"
+    },
+    {
+      "mapping_id": "M0174",
+      "engineering_id": "P028",
+      "frontier_id": "Q005"
+    },
+    {
+      "mapping_id": "M0176",
+      "engineering_id": "P028",
+      "frontier_id": "Q010"
+    },
+    {
+      "mapping_id": "M0177",
+      "engineering_id": "P028",
+      "frontier_id": "Q013"
+    },
+    {
+      "mapping_id": "M0179",
+      "engineering_id": "P028",
+      "frontier_id": "Q022"
+    },
+    {
+      "mapping_id": "M0185",
+      "engineering_id": "P029",
+      "frontier_id": "Q008"
+    },
+    {
+      "mapping_id": "M0186",
+      "engineering_id": "P029",
+      "frontier_id": "Q020"
+    },
+    {
+      "mapping_id": "M0187",
+      "engineering_id": "P029",
+      "frontier_id": "Q021"
+    },
+    {
+      "mapping_id": "M0188",
+      "engineering_id": "P029",
+      "frontier_id": "Q022"
+    },
+    {
+      "mapping_id": "M0189",
+      "engineering_id": "P029",
+      "frontier_id": "Q023"
+    },
+    {
+      "mapping_id": "M0192",
+      "engineering_id": "P030",
+      "frontier_id": "Q005"
+    },
+    {
+      "mapping_id": "M0193",
+      "engineering_id": "P030",
+      "frontier_id": "Q010"
+    },
+    {
+      "mapping_id": "M0194",
+      "engineering_id": "P030",
+      "frontier_id": "Q013"
+    }
+  ]
+}

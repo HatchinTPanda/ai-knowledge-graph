@@ -54,7 +54,7 @@ class CoreProduct(StrictModel):
 class EngineeringTechnology(StrictModel):
     engineering_id: ShortText
     technology_name: ShortText
-    category: ShortText
+    category: ShortText | None = None
     evidence: list[EvidenceItem] = Field(min_length=1, max_length=2)
     relevance_level: RelevanceLevel
     implementation_level: ImplementationLevel
@@ -92,6 +92,7 @@ class FrontierTechnology(StrictModel):
     category: ShortText
     reference_scenario: str
     authority_score: float
+    source: ShortText
 
 
 class EngineeringFrontierMapping(StrictModel):
@@ -136,6 +137,7 @@ class AnalyzeDocumentRequest(StrictModel):
     document_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)]
     file_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
     analysis_text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500_000)]
+    profile_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)] = "default"
 
 
 class AnalyzeDocumentResponse(StrictModel):
@@ -143,5 +145,8 @@ class AnalyzeDocumentResponse(StrictModel):
     document_id: ShortText
     file_name: ShortText
     model: ShortText
+    profile_id: ShortText
+    profile_name: ShortText
+    profile_version: str | None
     analysis: ValidatedAnalysis
     performance: AIAnalysisPerformance

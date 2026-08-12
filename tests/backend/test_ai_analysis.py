@@ -378,8 +378,10 @@ def test_deepseek_client_is_reused(monkeypatch: pytest.MonkeyPatch) -> None:
     assert len(created_clients) == 1
 
 
+@pytest.mark.parametrize("profile_fields", [{}, {"profile_id": "default"}])
 def test_analyze_endpoint_adds_deterministic_frontiers_for_p004(
     monkeypatch: pytest.MonkeyPatch,
+    profile_fields: dict[str, str],
 ) -> None:
     app_module = importlib.import_module("backend.app")
     analysis_run = AIAnalysisRun(
@@ -405,10 +407,14 @@ def test_analyze_endpoint_adds_deterministic_frontiers_for_p004(
             "document_id": "doc-001",
             "file_name": "任务书.docx",
             "analysis_text": ANALYSIS_TEXT,
+            **profile_fields,
         },
     )
 
     assert response.status_code == 200
+    assert response.json["profile_id"] == "default"
+    assert response.json["profile_name"] == "工程实践视角"
+    assert response.json["profile_version"] == "V1.2"
     analysis = response.json["analysis"]
     assert [item["frontier_id"] for item in analysis["frontier_technologies"]] == [
         "Q007",
@@ -421,6 +427,7 @@ def test_analyze_endpoint_adds_deterministic_frontiers_for_p004(
         "category",
         "reference_scenario",
         "authority_score",
+        "source",
     }
     assert analysis["engineering_frontier_mappings"] == [
         {"mapping_id": "M0016", "engineering_id": "P004", "frontier_id": "Q007"},
@@ -498,7 +505,66 @@ def test_ai_health_uses_v12_without_external_api(monkeypatch: pytest.MonkeyPatch
         "model": "deepseek-v4-flash",
         "terminology_loaded": True,
         "terminology_version": "V1.2",
+        "profile_id": "default",
+        "profile_name": "工程实践视角",
+        "analysis_enabled": True,
     }
+
+
+@pytest.mark.parametrize(
+    ("profile_id", "profile_name", "terminology_version"),
+    [
+        ("industry", "行业技术视角", "V0.8-IQR1.3"),
+        ("academic", "学术研究视角", "2026-NSFC-V1"),
+    ],
+)
+def test_ai_health_reports_nondefault_profiles_ready_for_controlled_analysis(
+    monkeypatch: pytest.MonkeyPatch,
+    profile_id: str,
+    profile_name: str,
+    terminology_version: str,
+) -> None:
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    response = app.test_client().get(f"/api/ai/health?profile_id={profile_id}")
+    assert response.status_code == 200
+    assert response.json["terminology_loaded"] is True
+    assert response.json["terminology_version"] == terminology_version
+    assert response.json["profile_id"] == profile_id
+    assert response.json["profile_name"] == profile_name
+    assert response.json["analysis_enabled"] is True
+
+
+@pytest.mark.parametrize(
+    ("profile_id", "expected_status", "expected_error"),
+    [
+        ("missing", 400, "未知知识视角"),
+    ],
+)
+def test_analyze_endpoint_rejects_unknown_profiles_without_ai(
+    monkeypatch: pytest.MonkeyPatch,
+    profile_id: str,
+    expected_status: int,
+    expected_error: str,
+) -> None:
+    app_module = importlib.import_module("backend.app")
+
+    def fail_if_called(*_args, **_kwargs):
+        raise AssertionError("未知Profile不得调用AI")
+
+    monkeypatch.setattr(app_module, "analyze_document", fail_if_called)
+    response = app_module.app.test_client().post(
+        "/api/documents/analyze",
+        json={
+            "document_id": "doc-001",
+            "file_name": "任务书.docx",
+            "analysis_text": ANALYSIS_TEXT,
+            "profile_id": profile_id,
+        },
+    )
+
+    assert response.status_code == expected_status
+    assert expected_error in response.json["error"]
+    assert response.json["profile_id"] == profile_id
 
 
 def test_analyze_endpoint_requires_key_before_calling_deepseek(

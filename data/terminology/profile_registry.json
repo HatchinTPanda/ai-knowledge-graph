@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.8.0",
+  "default_profile_id": "default",
+  "shared_frontier_path": "shared/r_nodes_v1.json",
+  "profiles": [
+    {
+      "profile_id": "default",
+      "name": "工程实践视角",
+      "status": "active",
+      "selectable": true,
+      "analysis_enabled": true,
+      "data_path": "profiles/default_v1_2.json"
+    },
+    {
+      "profile_id": "industry",
+      "name": "行业技术视角",
+      "status": "active",
+      "selectable": true,
+      "analysis_enabled": true,
+      "data_path": "profiles/industry_2017_v1.json"
+    },
+    {
+      "profile_id": "academic",
+      "name": "学术研究视角",
+      "status": "active",
+      "selectable": true,
+      "analysis_enabled": true,
+      "data_path": "profiles/academic_v1.json"
+    }
+  ]
+}

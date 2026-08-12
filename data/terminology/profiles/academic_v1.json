@@ -1,0 +1,609 @@
+{
+  "metadata": {
+    "profile_id": "academic",
+    "profile_name": "学术研究视角",
+    "profile_version": "2026-NSFC-V1",
+    "status": "active",
+    "authority_source": "《2026国家自然科学基金申请代码》",
+    "authority_source_url": "https://www.nsfc.gov.cn/p1/2931/3971/4002/99889.html",
+    "q_schema": "academic_discipline_v1",
+    "category_mode": "neutral",
+    "engineering_technology_count": 32,
+    "strong_mapping_count": 73,
+    "mapping_note": "共73条固定映射，运行时不区分关联等级。"
+  },
+  "engineering_technologies": [
+    {
+      "primary_discipline_code": "E08",
+      "primary_discipline_name": "建筑与土木工程",
+      "secondary_discipline_code": "E0801",
+      "secondary_discipline_name": "建筑学",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E08",
+      "primary_discipline_name": "建筑与土木工程",
+      "secondary_discipline_code": "E0802",
+      "secondary_discipline_name": "城乡规划",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E08",
+      "primary_discipline_name": "建筑与土木工程",
+      "secondary_discipline_code": "E0803",
+      "secondary_discipline_name": "建筑物理",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E08",
+      "primary_discipline_name": "建筑与土木工程",
+      "secondary_discipline_code": "E0804",
+      "secondary_discipline_name": "结构工程",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E08",
+      "primary_discipline_name": "建筑与土木工程",
+      "secondary_discipline_code": "E0805",
+      "secondary_discipline_name": "工程材料",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E08",
+      "primary_discipline_name": "建筑与土木工程",
+      "secondary_discipline_code": "E0806",
+      "secondary_discipline_name": "工程建造与服役",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E08",
+      "primary_discipline_name": "建筑与土木工程",
+      "secondary_discipline_code": "E0807",
+      "secondary_discipline_name": "岩土与基础工程",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E08",
+      "primary_discipline_name": "建筑与土木工程",
+      "secondary_discipline_code": "E0808",
+      "secondary_discipline_name": "地下与隧道工程",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E08",
+      "primary_discipline_name": "建筑与土木工程",
+      "secondary_discipline_code": "E0809",
+      "secondary_discipline_name": "道路与轨道工程",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E08",
+      "primary_discipline_name": "建筑与土木工程",
+      "secondary_discipline_code": "E0810",
+      "secondary_discipline_name": "工程防灾",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E09",
+      "primary_discipline_name": "水利工程",
+      "secondary_discipline_code": "E0901",
+      "secondary_discipline_name": "工程水文与水资源利用",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E09",
+      "primary_discipline_name": "水利工程",
+      "secondary_discipline_code": "E0902",
+      "secondary_discipline_name": "农业水利与农村水利",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E09",
+      "primary_discipline_name": "水利工程",
+      "secondary_discipline_code": "E0903",
+      "secondary_discipline_name": "水力学与河流动力学",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E09",
+      "primary_discipline_name": "水利工程",
+      "secondary_discipline_code": "E0904",
+      "secondary_discipline_name": "水力机械与水利机电系统",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E09",
+      "primary_discipline_name": "水利工程",
+      "secondary_discipline_code": "E0905",
+      "secondary_discipline_name": "水工岩土工程",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E09",
+      "primary_discipline_name": "水利工程",
+      "secondary_discipline_code": "E0906",
+      "secondary_discipline_name": "水工结构与水工材料",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E09",
+      "primary_discipline_name": "水利工程",
+      "secondary_discipline_code": "E0907",
+      "secondary_discipline_name": "水网及航道工程",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E10",
+      "primary_discipline_name": "环境工程",
+      "secondary_discipline_code": "E1001",
+      "secondary_discipline_name": "饮用水工程",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E10",
+      "primary_discipline_name": "环境工程",
+      "secondary_discipline_code": "E1002",
+      "secondary_discipline_name": "城市污水处理与资源化",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E10",
+      "primary_discipline_name": "环境工程",
+      "secondary_discipline_code": "E1003",
+      "secondary_discipline_name": "工业水处理与回用",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E10",
+      "primary_discipline_name": "环境工程",
+      "secondary_discipline_code": "E1004",
+      "secondary_discipline_name": "城乡水系统与生态循环",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E10",
+      "primary_discipline_name": "环境工程",
+      "secondary_discipline_code": "E1005",
+      "secondary_discipline_name": "大气污染控制工程",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E10",
+      "primary_discipline_name": "环境工程",
+      "secondary_discipline_code": "E1006",
+      "secondary_discipline_name": "固废资源转化与安全处置",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E10",
+      "primary_discipline_name": "环境工程",
+      "secondary_discipline_code": "E1007",
+      "secondary_discipline_name": "环境污染治理与修复",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E10",
+      "primary_discipline_name": "环境工程",
+      "secondary_discipline_code": "E1008",
+      "secondary_discipline_name": "区域与城市生态环境系统工程",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E10",
+      "primary_discipline_name": "环境工程",
+      "secondary_discipline_code": "E1009",
+      "secondary_discipline_name": "生态环境风险控制",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E11",
+      "primary_discipline_name": "海洋工程",
+      "secondary_discipline_code": "E1101",
+      "secondary_discipline_name": "海岸工程与海洋工程",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E11",
+      "primary_discipline_name": "海洋工程",
+      "secondary_discipline_code": "E1102",
+      "secondary_discipline_name": "船舶工程",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E11",
+      "primary_discipline_name": "海洋工程",
+      "secondary_discipline_code": "E1103",
+      "secondary_discipline_name": "海洋技术",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "E11",
+      "primary_discipline_name": "海洋工程",
+      "secondary_discipline_code": "E1104",
+      "secondary_discipline_name": "航海与海事技术",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "G01",
+      "primary_discipline_name": "管理科学与工程",
+      "secondary_discipline_code": "G0108",
+      "secondary_discipline_name": "工业工程与质量管理",
+      "source": "《2026国家自然科学基金申请代码》"
+    },
+    {
+      "primary_discipline_code": "G01",
+      "primary_discipline_name": "管理科学与工程",
+      "secondary_discipline_code": "G0115",
+      "secondary_discipline_name": "工程管理和项目管理",
+      "source": "《2026国家自然科学基金申请代码》"
+    }
+  ],
+  "strong_mappings": [
+    {
+      "mapping_id": "AM0001",
+      "engineering_id": "E0801",
+      "frontier_id": "Q013"
+    },
+    {
+      "mapping_id": "AM0002",
+      "engineering_id": "E0801",
+      "frontier_id": "Q017"
+    },
+    {
+      "mapping_id": "AM0003",
+      "engineering_id": "E0802",
+      "frontier_id": "Q009"
+    },
+    {
+      "mapping_id": "AM0004",
+      "engineering_id": "E0802",
+      "frontier_id": "Q017"
+    },
+    {
+      "mapping_id": "AM0005",
+      "engineering_id": "E0802",
+      "frontier_id": "Q004"
+    },
+    {
+      "mapping_id": "AM0006",
+      "engineering_id": "E0803",
+      "frontier_id": "Q013"
+    },
+    {
+      "mapping_id": "AM0007",
+      "engineering_id": "E0803",
+      "frontier_id": "Q022"
+    },
+    {
+      "mapping_id": "AM0008",
+      "engineering_id": "E0804",
+      "frontier_id": "Q018"
+    },
+    {
+      "mapping_id": "AM0009",
+      "engineering_id": "E0804",
+      "frontier_id": "Q015"
+    },
+    {
+      "mapping_id": "AM0010",
+      "engineering_id": "E0804",
+      "frontier_id": "Q035"
+    },
+    {
+      "mapping_id": "AM0011",
+      "engineering_id": "E0805",
+      "frontier_id": "Q014"
+    },
+    {
+      "mapping_id": "AM0012",
+      "engineering_id": "E0805",
+      "frontier_id": "Q030"
+    },
+    {
+      "mapping_id": "AM0013",
+      "engineering_id": "E0805",
+      "frontier_id": "Q024"
+    },
+    {
+      "mapping_id": "AM0014",
+      "engineering_id": "E0806",
+      "frontier_id": "Q003"
+    },
+    {
+      "mapping_id": "AM0015",
+      "engineering_id": "E0806",
+      "frontier_id": "Q007"
+    },
+    {
+      "mapping_id": "AM0016",
+      "engineering_id": "E0806",
+      "frontier_id": "Q015"
+    },
+    {
+      "mapping_id": "AM0017",
+      "engineering_id": "E0807",
+      "frontier_id": "Q011"
+    },
+    {
+      "mapping_id": "AM0018",
+      "engineering_id": "E0807",
+      "frontier_id": "Q012"
+    },
+    {
+      "mapping_id": "AM0019",
+      "engineering_id": "E0808",
+      "frontier_id": "Q011"
+    },
+    {
+      "mapping_id": "AM0020",
+      "engineering_id": "E0808",
+      "frontier_id": "Q012"
+    },
+    {
+      "mapping_id": "AM0021",
+      "engineering_id": "E0809",
+      "frontier_id": "Q027"
+    },
+    {
+      "mapping_id": "AM0022",
+      "engineering_id": "E0809",
+      "frontier_id": "Q018"
+    },
+    {
+      "mapping_id": "AM0023",
+      "engineering_id": "E0810",
+      "frontier_id": "Q015"
+    },
+    {
+      "mapping_id": "AM0024",
+      "engineering_id": "E0810",
+      "frontier_id": "Q018"
+    },
+    {
+      "mapping_id": "AM0025",
+      "engineering_id": "E0810",
+      "frontier_id": "Q027"
+    },
+    {
+      "mapping_id": "AM0026",
+      "engineering_id": "E0901",
+      "frontier_id": "Q016"
+    },
+    {
+      "mapping_id": "AM0027",
+      "engineering_id": "E0901",
+      "frontier_id": "Q020"
+    },
+    {
+      "mapping_id": "AM0028",
+      "engineering_id": "E0901",
+      "frontier_id": "Q022"
+    },
+    {
+      "mapping_id": "AM0029",
+      "engineering_id": "E0902",
+      "frontier_id": "Q020"
+    },
+    {
+      "mapping_id": "AM0030",
+      "engineering_id": "E0902",
+      "frontier_id": "Q022"
+    },
+    {
+      "mapping_id": "AM0031",
+      "engineering_id": "E0903",
+      "frontier_id": "Q016"
+    },
+    {
+      "mapping_id": "AM0032",
+      "engineering_id": "E0904",
+      "frontier_id": "Q002"
+    },
+    {
+      "mapping_id": "AM0033",
+      "engineering_id": "E0905",
+      "frontier_id": "Q011"
+    },
+    {
+      "mapping_id": "AM0034",
+      "engineering_id": "E0905",
+      "frontier_id": "Q012"
+    },
+    {
+      "mapping_id": "AM0035",
+      "engineering_id": "E0905",
+      "frontier_id": "Q020"
+    },
+    {
+      "mapping_id": "AM0036",
+      "engineering_id": "E0906",
+      "frontier_id": "Q015"
+    },
+    {
+      "mapping_id": "AM0037",
+      "engineering_id": "E0906",
+      "frontier_id": "Q030"
+    },
+    {
+      "mapping_id": "AM0038",
+      "engineering_id": "E0907",
+      "frontier_id": "Q016"
+    },
+    {
+      "mapping_id": "AM0039",
+      "engineering_id": "E1001",
+      "frontier_id": "Q016"
+    },
+    {
+      "mapping_id": "AM0040",
+      "engineering_id": "E1001",
+      "frontier_id": "Q020"
+    },
+    {
+      "mapping_id": "AM0041",
+      "engineering_id": "E1002",
+      "frontier_id": "Q016"
+    },
+    {
+      "mapping_id": "AM0042",
+      "engineering_id": "E1002",
+      "frontier_id": "Q021"
+    },
+    {
+      "mapping_id": "AM0043",
+      "engineering_id": "E1003",
+      "frontier_id": "Q020"
+    },
+    {
+      "mapping_id": "AM0044",
+      "engineering_id": "E1003",
+      "frontier_id": "Q021"
+    },
+    {
+      "mapping_id": "AM0045",
+      "engineering_id": "E1004",
+      "frontier_id": "Q016"
+    },
+    {
+      "mapping_id": "AM0046",
+      "engineering_id": "E1004",
+      "frontier_id": "Q017"
+    },
+    {
+      "mapping_id": "AM0047",
+      "engineering_id": "E1005",
+      "frontier_id": "Q022"
+    },
+    {
+      "mapping_id": "AM0048",
+      "engineering_id": "E1005",
+      "frontier_id": "Q023"
+    },
+    {
+      "mapping_id": "AM0049",
+      "engineering_id": "E1006",
+      "frontier_id": "Q021"
+    },
+    {
+      "mapping_id": "AM0050",
+      "engineering_id": "E1007",
+      "frontier_id": "Q020"
+    },
+    {
+      "mapping_id": "AM0051",
+      "engineering_id": "E1007",
+      "frontier_id": "Q021"
+    },
+    {
+      "mapping_id": "AM0052",
+      "engineering_id": "E1008",
+      "frontier_id": "Q009"
+    },
+    {
+      "mapping_id": "AM0053",
+      "engineering_id": "E1008",
+      "frontier_id": "Q017"
+    },
+    {
+      "mapping_id": "AM0054",
+      "engineering_id": "E1008",
+      "frontier_id": "Q022"
+    },
+    {
+      "mapping_id": "AM0055",
+      "engineering_id": "E1009",
+      "frontier_id": "Q020"
+    },
+    {
+      "mapping_id": "AM0056",
+      "engineering_id": "E1009",
+      "frontier_id": "Q022"
+    },
+    {
+      "mapping_id": "AM0057",
+      "engineering_id": "E1009",
+      "frontier_id": "Q023"
+    },
+    {
+      "mapping_id": "AM0058",
+      "engineering_id": "E1101",
+      "frontier_id": "Q012"
+    },
+    {
+      "mapping_id": "AM0059",
+      "engineering_id": "E1101",
+      "frontier_id": "Q027"
+    },
+    {
+      "mapping_id": "AM0060",
+      "engineering_id": "E1102",
+      "frontier_id": "Q001"
+    },
+    {
+      "mapping_id": "AM0061",
+      "engineering_id": "E1102",
+      "frontier_id": "Q035"
+    },
+    {
+      "mapping_id": "AM0062",
+      "engineering_id": "E1103",
+      "frontier_id": "Q001"
+    },
+    {
+      "mapping_id": "AM0063",
+      "engineering_id": "E1103",
+      "frontier_id": "Q002"
+    },
+    {
+      "mapping_id": "AM0064",
+      "engineering_id": "E1103",
+      "frontier_id": "Q012"
+    },
+    {
+      "mapping_id": "AM0065",
+      "engineering_id": "E1104",
+      "frontier_id": "Q001"
+    },
+    {
+      "mapping_id": "AM0066",
+      "engineering_id": "E1104",
+      "frontier_id": "Q002"
+    },
+    {
+      "mapping_id": "AM0067",
+      "engineering_id": "E1104",
+      "frontier_id": "Q037"
+    },
+    {
+      "mapping_id": "AM0068",
+      "engineering_id": "G0108",
+      "frontier_id": "Q007"
+    },
+    {
+      "mapping_id": "AM0069",
+      "engineering_id": "G0108",
+      "frontier_id": "Q003"
+    },
+    {
+      "mapping_id": "AM0070",
+      "engineering_id": "G0108",
+      "frontier_id": "Q006"
+    },
+    {
+      "mapping_id": "AM0071",
+      "engineering_id": "G0115",
+      "frontier_id": "Q008"
+    },
+    {
+      "mapping_id": "AM0072",
+      "engineering_id": "G0115",
+      "frontier_id": "Q006"
+    },
+    {
+      "mapping_id": "AM0073",
+      "engineering_id": "G0115",
+      "frontier_id": "Q033"
+    }
+  ]
+}
+

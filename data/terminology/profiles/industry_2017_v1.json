@@ -1,0 +1,567 @@
+{
+  "metadata": {
+    "profile_id": "industry",
+    "profile_name": "行业技术视角",
+    "profile_version": "V0.8-IQR1.3",
+    "status": "active",
+    "authority_source": "《建筑业10项新技术（2017版）》",
+    "engineering_technology_count": 30,
+    "strong_mapping_count": 62,
+    "mapping_note": "共62条启用映射，包含51条强关联和11条高分中关联；运行时不区分关联等级。"
+  },
+  "engineering_technologies": [
+    {
+      "engineering_id": "I001",
+      "name": "装配式混凝土结构建筑信息模型应用技术",
+      "category": "数智化",
+      "major_category": "装配式混凝土结构技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "利用BIM贯通装配式混凝土结构设计、生产、运输、安装及施工管理。"
+    },
+    {
+      "engineering_id": "I002",
+      "name": "钢结构深化设计与物联网应用技术",
+      "category": "数智化",
+      "major_category": "钢结构技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "结合深化设计与物联网，支撑钢结构制作、运输、安装全过程协同管理。"
+    },
+    {
+      "engineering_id": "I003",
+      "name": "钢结构智能测量技术",
+      "category": "数智化",
+      "major_category": "钢结构技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "采用智能测量手段实现钢结构定位、变形监测、安装校核与精度控制。"
+    },
+    {
+      "engineering_id": "I004",
+      "name": "钢结构虚拟预拼装技术",
+      "category": "数智化",
+      "major_category": "钢结构技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "基于三维模型开展虚拟预拼装，校核构件接口、碰撞关系和安装精度。"
+    },
+    {
+      "engineering_id": "I005",
+      "name": "基于BIM的管线综合技术",
+      "category": "数智化",
+      "major_category": "机电安装工程技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "基于BIM综合机电管线空间关系，开展碰撞检查、综合排布和深化设计。"
+    },
+    {
+      "engineering_id": "I006",
+      "name": "绿色施工在线监测评价技术",
+      "category": "数智化",
+      "major_category": "绿色施工技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "在线监测能耗、水耗、噪声、扬尘及设备安全等指标并开展分析评价。"
+    },
+    {
+      "engineering_id": "I007",
+      "name": "深基坑施工监测技术",
+      "category": "数智化",
+      "major_category": "抗震、加固与监测技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "监测基坑支护及周边环境变形和受力变化，动态掌握施工安全状态。"
+    },
+    {
+      "engineering_id": "I008",
+      "name": "隧道安全监测技术",
+      "category": "数智化",
+      "major_category": "抗震、加固与监测技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "对隧道结构及周边环境开展变形、受力等监测，动态评估隧道安全状态。"
+    },
+    {
+      "engineering_id": "I009",
+      "name": "大型复杂结构施工安全性监测技术",
+      "category": "数智化",
+      "major_category": "抗震、加固与监测技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "监测大型复杂结构施工阶段的变形、应力和荷载等，评估施工安全状态。"
+    },
+    {
+      "engineering_id": "I010",
+      "name": "基于BIM的现场施工管理信息技术",
+      "category": "数智化",
+      "major_category": "信息化技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "利用BIM开展深化、场布、进度、材料、质量和安全等现场协同管理。"
+    },
+    {
+      "engineering_id": "I011",
+      "name": "基于大数据的项目成本分析与控制信息技术",
+      "category": "数智化",
+      "major_category": "信息化技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "基于项目成本数据开展指标分析、成本测算、对标和动态控制。"
+    },
+    {
+      "engineering_id": "I012",
+      "name": "装配式支护结构施工技术",
+      "category": "工业化",
+      "major_category": "地基基础和地下空间工程技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "采用预制构件现场装配形成支护结构，提升支护标准化和装配化水平。"
+    },
+    {
+      "engineering_id": "I013",
+      "name": "建筑用成型钢筋制品加工与配送技术",
+      "category": "工业化",
+      "major_category": "钢筋与混凝土技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "集中加工成型钢筋并按构件需求组织包装配送，实现钢筋专业化加工。"
+    },
+    {
+      "engineering_id": "I014",
+      "name": "集成附着式升降脚手架技术",
+      "category": "工业化",
+      "major_category": "模板脚手架技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "集成架体、附墙和升降系统，随主体结构逐层升降并循环使用。"
+    },
+    {
+      "engineering_id": "I015",
+      "name": "整体爬升钢平台技术",
+      "category": "工业化",
+      "major_category": "模板脚手架技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "集成钢平台、脚手架、支撑、爬升和模板系统，实现整体爬升施工。"
+    },
+    {
+      "engineering_id": "I016",
+      "name": "3D打印装饰造型模板技术",
+      "category": "工业化",
+      "major_category": "模板脚手架技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "采用3D打印等方式制作装饰造型模板，实现复杂纹理成型和重复使用。"
+    },
+    {
+      "engineering_id": "I017",
+      "name": "装配式混凝土剪力墙结构技术",
+      "category": "工业化",
+      "major_category": "装配式混凝土结构技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "采用预制墙板及可靠连接结合后浇混凝土，形成装配式剪力墙体系。"
+    },
+    {
+      "engineering_id": "I018",
+      "name": "装配式混凝土框架结构技术",
+      "category": "工业化",
+      "major_category": "装配式混凝土结构技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "采用预制梁柱等构件装配形成框架，通过节点连接形成整体结构。"
+    },
+    {
+      "engineering_id": "I019",
+      "name": "混凝土叠合楼板技术",
+      "category": "工业化",
+      "major_category": "装配式混凝土结构技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "采用预制底板与后浇混凝土叠合形成楼板，实现楼板构件预制化施工。"
+    },
+    {
+      "engineering_id": "I020",
+      "name": "预制混凝土外墙挂板技术",
+      "category": "工业化",
+      "major_category": "装配式混凝土结构技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "采用工厂预制混凝土外墙挂板，通过连接节点与主体结构装配安装。"
+    },
+    {
+      "engineering_id": "I021",
+      "name": "预制构件工厂化生产加工技术",
+      "category": "工业化",
+      "major_category": "装配式混凝土结构技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "在工厂按标准化流程完成预制构件生产、养护、检验及成品管理。"
+    },
+    {
+      "engineering_id": "I022",
+      "name": "机电管线及设备工厂化预制技术",
+      "category": "工业化",
+      "major_category": "机电安装工程技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "将机电管线和设备组件工厂预制后运至现场装配，减少现场加工。"
+    },
+    {
+      "engineering_id": "I023",
+      "name": "复杂盾构法施工技术",
+      "category": "工业化",
+      "major_category": "地基基础和地下空间工程技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "面向复杂地层和环境采用盾构及辅助措施，实现地下隧道机械化施工。"
+    },
+    {
+      "engineering_id": "I024",
+      "name": "综合管廊施工技术",
+      "category": "绿碳化",
+      "major_category": "地基基础和地下空间工程技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "集中敷设多类市政管线，统一建设维护并提高地下空间集约利用水平。"
+    },
+    {
+      "engineering_id": "I025",
+      "name": "再生骨料混凝土技术",
+      "category": "绿碳化",
+      "major_category": "钢筋与混凝土技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "利用建筑废弃物再生骨料配制混凝土，实现材料循环和天然骨料替代。"
+    },
+    {
+      "engineering_id": "I026",
+      "name": "封闭降水及水收集综合利用技术",
+      "category": "绿碳化",
+      "major_category": "绿色施工技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "对施工降水进行封闭控制、收集和综合利用，减少地下水资源浪费。"
+    },
+    {
+      "engineering_id": "I027",
+      "name": "建筑垃圾减量化与资源化利用技术",
+      "category": "绿碳化",
+      "major_category": "绿色施工技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "通过源头减量、分类收集、加工处理和再生利用降低建筑垃圾排放。"
+    },
+    {
+      "engineering_id": "I028",
+      "name": "施工现场太阳能、空气能利用技术",
+      "category": "绿碳化",
+      "major_category": "绿色施工技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "在施工现场利用太阳能和空气能满足热水等需求，降低常规能源消耗。"
+    },
+    {
+      "engineering_id": "I029",
+      "name": "施工扬尘控制技术",
+      "category": "绿碳化",
+      "major_category": "绿色施工技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "采用围挡、覆盖、喷淋和冲洗等措施控制施工扬尘及环境影响。"
+    },
+    {
+      "engineering_id": "I030",
+      "name": "透水混凝土与植生混凝土应用技术",
+      "category": "绿碳化",
+      "major_category": "绿色施工技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "利用透水或植生混凝土改善地表渗透和生态功能，服务场地环境建设。"
+    }
+  ],
+  "strong_mappings": [
+    {
+      "mapping_id": "IM0001",
+      "engineering_id": "I001",
+      "frontier_id": "Q008"
+    },
+    {
+      "mapping_id": "IM0002",
+      "engineering_id": "I001",
+      "frontier_id": "Q007"
+    },
+    {
+      "mapping_id": "IM0003",
+      "engineering_id": "I002",
+      "frontier_id": "Q002"
+    },
+    {
+      "mapping_id": "IM0004",
+      "engineering_id": "I002",
+      "frontier_id": "Q008"
+    },
+    {
+      "mapping_id": "IM0005",
+      "engineering_id": "I003",
+      "frontier_id": "Q002"
+    },
+    {
+      "mapping_id": "IM0006",
+      "engineering_id": "I004",
+      "frontier_id": "Q018"
+    },
+    {
+      "mapping_id": "IM0007",
+      "engineering_id": "I005",
+      "frontier_id": "Q008"
+    },
+    {
+      "mapping_id": "IM0008",
+      "engineering_id": "I005",
+      "frontier_id": "Q018"
+    },
+    {
+      "mapping_id": "IM0009",
+      "engineering_id": "I006",
+      "frontier_id": "Q002"
+    },
+    {
+      "mapping_id": "IM0010",
+      "engineering_id": "I006",
+      "frontier_id": "Q008"
+    },
+    {
+      "mapping_id": "IM0011",
+      "engineering_id": "I007",
+      "frontier_id": "Q011"
+    },
+    {
+      "mapping_id": "IM0012",
+      "engineering_id": "I007",
+      "frontier_id": "Q012"
+    },
+    {
+      "mapping_id": "IM0013",
+      "engineering_id": "I008",
+      "frontier_id": "Q011"
+    },
+    {
+      "mapping_id": "IM0014",
+      "engineering_id": "I008",
+      "frontier_id": "Q012"
+    },
+    {
+      "mapping_id": "IM0015",
+      "engineering_id": "I009",
+      "frontier_id": "Q018"
+    },
+    {
+      "mapping_id": "IM0016",
+      "engineering_id": "I009",
+      "frontier_id": "Q015"
+    },
+    {
+      "mapping_id": "IM0017",
+      "engineering_id": "I010",
+      "frontier_id": "Q008"
+    },
+    {
+      "mapping_id": "IM0018",
+      "engineering_id": "I010",
+      "frontier_id": "Q003"
+    },
+    {
+      "mapping_id": "IM0019",
+      "engineering_id": "I011",
+      "frontier_id": "Q008"
+    },
+    {
+      "mapping_id": "IM0020",
+      "engineering_id": "I011",
+      "frontier_id": "Q006"
+    },
+    {
+      "mapping_id": "IM0021",
+      "engineering_id": "I012",
+      "frontier_id": "Q018"
+    },
+    {
+      "mapping_id": "IM0022",
+      "engineering_id": "I012",
+      "frontier_id": "Q035"
+    },
+    {
+      "mapping_id": "IM0023",
+      "engineering_id": "I013",
+      "frontier_id": "Q007"
+    },
+    {
+      "mapping_id": "IM0024",
+      "engineering_id": "I013",
+      "frontier_id": "Q006"
+    },
+    {
+      "mapping_id": "IM0025",
+      "engineering_id": "I014",
+      "frontier_id": "Q001"
+    },
+    {
+      "mapping_id": "IM0026",
+      "engineering_id": "I014",
+      "frontier_id": "Q033"
+    },
+    {
+      "mapping_id": "IM0027",
+      "engineering_id": "I015",
+      "frontier_id": "Q033"
+    },
+    {
+      "mapping_id": "IM0028",
+      "engineering_id": "I015",
+      "frontier_id": "Q001"
+    },
+    {
+      "mapping_id": "IM0029",
+      "engineering_id": "I015",
+      "frontier_id": "Q035"
+    },
+    {
+      "mapping_id": "IM0030",
+      "engineering_id": "I016",
+      "frontier_id": "Q007"
+    },
+    {
+      "mapping_id": "IM0031",
+      "engineering_id": "I016",
+      "frontier_id": "Q029"
+    },
+    {
+      "mapping_id": "IM0032",
+      "engineering_id": "I016",
+      "frontier_id": "Q030"
+    },
+    {
+      "mapping_id": "IM0033",
+      "engineering_id": "I017",
+      "frontier_id": "Q015"
+    },
+    {
+      "mapping_id": "IM0034",
+      "engineering_id": "I017",
+      "frontier_id": "Q035"
+    },
+    {
+      "mapping_id": "IM0035",
+      "engineering_id": "I018",
+      "frontier_id": "Q035"
+    },
+    {
+      "mapping_id": "IM0036",
+      "engineering_id": "I018",
+      "frontier_id": "Q018"
+    },
+    {
+      "mapping_id": "IM0037",
+      "engineering_id": "I019",
+      "frontier_id": "Q015"
+    },
+    {
+      "mapping_id": "IM0038",
+      "engineering_id": "I019",
+      "frontier_id": "Q030"
+    },
+    {
+      "mapping_id": "IM0039",
+      "engineering_id": "I020",
+      "frontier_id": "Q015"
+    },
+    {
+      "mapping_id": "IM0040",
+      "engineering_id": "I021",
+      "frontier_id": "Q033"
+    },
+    {
+      "mapping_id": "IM0041",
+      "engineering_id": "I021",
+      "frontier_id": "Q007"
+    },
+    {
+      "mapping_id": "IM0042",
+      "engineering_id": "I022",
+      "frontier_id": "Q007"
+    },
+    {
+      "mapping_id": "IM0043",
+      "engineering_id": "I022",
+      "frontier_id": "Q003"
+    },
+    {
+      "mapping_id": "IM0044",
+      "engineering_id": "I022",
+      "frontier_id": "Q033"
+    },
+    {
+      "mapping_id": "IM0045",
+      "engineering_id": "I023",
+      "frontier_id": "Q011"
+    },
+    {
+      "mapping_id": "IM0046",
+      "engineering_id": "I023",
+      "frontier_id": "Q012"
+    },
+    {
+      "mapping_id": "IM0047",
+      "engineering_id": "I024",
+      "frontier_id": "Q016"
+    },
+    {
+      "mapping_id": "IM0048",
+      "engineering_id": "I024",
+      "frontier_id": "Q009"
+    },
+    {
+      "mapping_id": "IM0049",
+      "engineering_id": "I025",
+      "frontier_id": "Q021"
+    },
+    {
+      "mapping_id": "IM0050",
+      "engineering_id": "I025",
+      "frontier_id": "Q014"
+    },
+    {
+      "mapping_id": "IM0051",
+      "engineering_id": "I026",
+      "frontier_id": "Q020"
+    },
+    {
+      "mapping_id": "IM0052",
+      "engineering_id": "I026",
+      "frontier_id": "Q016"
+    },
+    {
+      "mapping_id": "IM0053",
+      "engineering_id": "I027",
+      "frontier_id": "Q021"
+    },
+    {
+      "mapping_id": "IM0054",
+      "engineering_id": "I027",
+      "frontier_id": "Q020"
+    },
+    {
+      "mapping_id": "IM0055",
+      "engineering_id": "I028",
+      "frontier_id": "Q010"
+    },
+    {
+      "mapping_id": "IM0056",
+      "engineering_id": "I028",
+      "frontier_id": "Q028"
+    },
+    {
+      "mapping_id": "IM0057",
+      "engineering_id": "I029",
+      "frontier_id": "Q023"
+    },
+    {
+      "mapping_id": "IM0058",
+      "engineering_id": "I029",
+      "frontier_id": "Q022"
+    },
+    {
+      "mapping_id": "IM0059",
+      "engineering_id": "I029",
+      "frontier_id": "Q017"
+    },
+    {
+      "mapping_id": "IM0060",
+      "engineering_id": "I030",
+      "frontier_id": "Q020"
+    },
+    {
+      "mapping_id": "IM0061",
+      "engineering_id": "I030",
+      "frontier_id": "Q016"
+    },
+    {
+      "mapping_id": "IM0062",
+      "engineering_id": "I030",
+      "frontier_id": "Q017"
+    }
+  ]
+}
+

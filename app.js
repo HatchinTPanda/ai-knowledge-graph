@@ -6,8 +6,8 @@ const AI_CONCURRENCY_LIMIT = 2;
 const DOCUMENT_PARSE_URL = "http://127.0.0.1:5000/api/documents/parse";
 const AI_HEALTH_URL = "http://127.0.0.1:5000/api/ai/health";
 const DOCUMENT_ANALYZE_URL = "http://127.0.0.1:5000/api/documents/analyze";
-const AI_EXPORT_FILE_NAME = "ai_analysis_results_v0_7.json";
-const AI_READ_VIEW_URL = "./data/terminology/ai_read_view_v1_2.json";
+const AI_EXPORT_FILE_NAME = "ai_analysis_results_v0_8.json";
+const PROFILE_REGISTRY_URL = "./data/terminology/profile_registry.json";
 const GRAPH_VISUAL_ASSETS = {
   galaxyCore: "./assets/images/graph-galaxy-core-01.png"
 };
@@ -146,10 +146,18 @@ const state = {
   aiServiceStatus: "未检查",
   isParsing: false,
   isAnalyzing: false,
+  isProfileLoading: false,
   graphStatus: "等待生成",
   mode: "empty",
   directFileMode: window.location.protocol === "file:",
-  terminologyPromise: null,
+  activeProfileId: "default",
+  profileRegistry: null,
+  profileRegistryPromise: null,
+  profileRuntimeViews: new Map(),
+  profileRuntimePromises: new Map(),
+  sharedFrontierPromise: null,
+  sharedFrontierTechnologies: [],
+  aiResultsByProfile: new Map(),
   engineeringTechnologies: [],
   frontierTechnologies: [],
   strongMappings: [],
@@ -191,6 +199,8 @@ function initializeApp() {
     clearFilesButton: document.getElementById("clearFilesButton"),
     domainLibraryButton: document.getElementById("domainLibraryButton"),
     frontierLibraryButton: document.getElementById("frontierLibraryButton"),
+    activeProfileStatus: document.getElementById("activeProfileStatus"),
+    knowledgeLibrarySummary: document.getElementById("knowledgeLibrarySummary"),
     taskMessage: document.getElementById("taskMessage"),
     fileSummaryTitle: document.getElementById("fileSummaryTitle"),
     fileSummaryDetail: document.getElementById("fileSummaryDetail"),
@@ -260,6 +270,8 @@ function initializeApp() {
     customBackgroundInput: document.getElementById("customBackgroundInput"),
     customBackgroundName: document.getElementById("customBackgroundName")
   };
+
+  dom.profileSwitchers = [...document.querySelectorAll("[data-profile-switcher]")];
 
   dom.stage = document.getElementById("knowledgeGraphStage");
   dom.leftDrawerToggle = document.getElementById("leftDrawerToggle");
@@ -1105,6 +1117,7 @@ function removeFile(fileId) {
     return;
   }
   state.files = state.files.filter(item => item.id !== fileId);
+  state.aiResultsByProfile.forEach(profileResults => profileResults.delete(fileId));
   refreshRealGraphFromState();
   renderFileList();
   updateTaskStatus();
@@ -1117,6 +1130,7 @@ function clearAllFiles() {
     return;
   }
   state.files = [];
+  state.aiResultsByProfile.clear();
   dom.fileInput.value = "";
   refreshRealGraphFromState();
   renderFileList();
@@ -1138,6 +1152,7 @@ function updateTaskStatus() {
   const fileCount = state.files.length;
   const parseStats = getParseStats();
   const aiStats = getAiStats();
+  const activeProfile = getActiveProfileDefinition();
   dom.selectedFileCount.textContent = fileCount;
   dom.pendingFileCount.textContent = parseStats.pending;
   dom.apiStatus.textContent = state.apiStatus;
@@ -1163,7 +1178,12 @@ function updateTaskStatus() {
   dom.aiFailureCount.textContent = aiStats.failed;
   const taskLocked = state.isParsing || state.isAnalyzing;
   dom.startParsingButton.disabled = taskLocked;
-  dom.deepAnalysisButton.disabled = taskLocked;
+  dom.deepAnalysisButton.disabled = taskLocked || activeProfile?.analysis_enabled === false;
+  dom.profileSwitchers.forEach(container => {
+    container.querySelectorAll("button").forEach(button => {
+      button.disabled = taskLocked || state.isProfileLoading;
+    });
+  });
   dom.addWordButton.disabled = taskLocked;
   dom.clearFilesButton.disabled = taskLocked;
   dom.clearTaskButton.disabled = taskLocked;
@@ -1217,6 +1237,7 @@ function getAiStats() {
 }
 
 function getAiStatusLabel(fileCount, stats) {
+  if (getActiveProfileDefinition()?.analysis_enabled === false) return "视角待建设";
   if (!fileCount) return "等待文件";
   if (state.isAnalyzing || stats.analyzing) return "分析中";
   if (!state.files.some(item => item.parseStatus === "success")) return "等待解析";
@@ -1506,7 +1527,8 @@ function appendAiPerformanceLines(lines, performance) {
 
 function appendEngineeringResultLines(lines, technologies) {
   const records = Array.isArray(technologies) ? technologies : [];
-  lines.push(`工程专业技术：${records.length}项`);
+  const academic = state.activeProfileId === "academic";
+  lines.push(`${academic ? "学术研究领域" : "工程专业技术"}：${records.length}项`);
   if (!records.length) {
     lines.push("- 无", "");
     return;
@@ -1515,7 +1537,7 @@ function appendEngineeringResultLines(lines, technologies) {
     lines.push(
       `${index + 1}. ${technology.technology_name}`,
       `   编号：${technology.engineering_id}`,
-      `   分类：${technology.category}`,
+      ...(technology.category ? [`   分类：${technology.category}`] : []),
       `   处理结论：${technology.decision_reason}`
     );
     appendEvidenceLines(lines, technology.evidence, "   ");
@@ -1535,7 +1557,7 @@ function appendFrontierResultLines(lines, technologies) {
       `${index + 1}. ${technology.name}`,
       `   编号：${technology.frontier_id}`,
       `   分类：${technology.category}`,
-      "   来源：《全球工程前沿2025》",
+      `   来源：${technology.source || "—"}`,
       `   权威得分：${technology.authority_score}`
     );
   });
@@ -1579,7 +1601,7 @@ async function loadFrontierTerms() {
 
 function showKnowledgeLoadFailure(kind, error) {
   console.error(error);
-  const isDomain = kind === "engineering";
+  const isDomain = kind === "domain" || kind === "engineering";
   const matchElement = isDomain ? dom.domainMatchCount : dom.frontierMatchCount;
   const listElement = isDomain ? dom.domainLibraryList : dom.frontierLibraryList;
   const baseMessage = isDomain ? "工程专业技术库加载失败。" : "共性前沿技术库加载失败。";
@@ -1604,6 +1626,20 @@ function filterKnowledgeEntries(kind, query) {
 }
 
 function renderEngineeringLibrary(entries) {
+  const profile = getActiveProfileDefinition();
+  if (profile?.status === "planned" && !state.engineeringTechnologies.length) {
+    dom.domainMatchCount.textContent = `${profile.name}术语库待建设，当前0项`;
+    dom.domainLibraryList.replaceChildren();
+    const empty = document.createElement("p");
+    empty.className = "empty-list-message";
+    empty.textContent = `${profile.name}术语库待建设，当前0项。`;
+    dom.domainLibraryList.appendChild(empty);
+    return;
+  }
+  if (profile?.profile_id === "academic") {
+    renderAcademicLibrary(entries);
+    return;
+  }
   renderSectorLibrary({
     entries,
     allEntries: state.engineeringTechnologies,
@@ -1612,6 +1648,52 @@ function renderEngineeringLibrary(entries) {
     listElement: dom.domainLibraryList,
     emptyMessage: "没有匹配的工程专业技术。",
     kind: "engineering"
+  });
+}
+
+function renderAcademicLibrary(entries) {
+  dom.domainMatchCount.textContent = `匹配 ${entries.length} / ${state.engineeringTechnologies.length} 项`;
+  dom.domainLibraryList.replaceChildren();
+  if (!entries.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-list-message";
+    empty.textContent = "没有匹配的学术研究领域。";
+    dom.domainLibraryList.appendChild(empty);
+    return;
+  }
+
+  const groupKeys = [...new Set(entries.map(item => item.primary_discipline_code))];
+  groupKeys.forEach(primaryCode => {
+    const items = entries.filter(item => item.primary_discipline_code === primaryCode);
+    const group = document.createElement("section");
+    group.className = "term-group";
+    const heading = document.createElement("h3");
+    heading.textContent = `${primaryCode} ${items[0].primary_discipline_name}（${items.length}）`;
+    group.appendChild(heading);
+    items.forEach(item => {
+      const entry = document.createElement("div");
+      entry.className = "term-item compact-term";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "term-entry-button";
+      button.setAttribute("aria-expanded", "false");
+      const title = document.createElement("strong");
+      title.textContent = item.secondary_discipline_name;
+      button.appendChild(title);
+      const detail = document.createElement("div");
+      detail.className = "term-entry-detail";
+      detail.hidden = true;
+      appendDetailText(detail, "一级学科", `${item.primary_discipline_code} ${item.primary_discipline_name}`);
+      appendDetailText(detail, "二级学科", `${item.secondary_discipline_code} ${item.secondary_discipline_name}`);
+      appendDetailText(detail, "来源", item.source || "—");
+      button.addEventListener("click", () => {
+        detail.hidden = !detail.hidden;
+        button.setAttribute("aria-expanded", String(!detail.hidden));
+      });
+      entry.append(button, detail);
+      group.appendChild(entry);
+    });
+    dom.domainLibraryList.appendChild(group);
   });
 }
 
@@ -1662,11 +1744,19 @@ function renderSectorLibrary({ entries, allEntries, categoryOrder, matchElement,
       const detail = document.createElement("div");
       detail.className = "term-entry-detail";
       detail.hidden = true;
+      appendDetailText(
+        detail,
+        "编号",
+        kind === "engineering" ? item.engineering_id : item.frontier_id
+      );
       appendDetailText(detail, "分类", item.category);
       if (kind === "engineering") {
+        if (item.major_category) appendDetailText(detail, "权威专业分类", item.major_category);
+        appendDetailText(detail, "来源", item.source || "—");
         appendDetailText(detail, "技术说明/依据", item.basis || "—");
       } else {
-        appendDetailText(detail, "来源", "《全球工程前沿2025》");
+        appendDetailText(detail, "来源", item.source || "—");
+        appendDetailText(detail, "参考场景", item.reference_scenario || "—");
         appendDetailText(detail, "权威得分", String(item.authority_score ?? "—"));
       }
       button.addEventListener("click", () => {
@@ -1813,6 +1903,38 @@ function resetFileAiState(item, message = "等待AI分析") {
   item.aiMessage = message;
   item.aiResult = null;
   item.aiPerformance = null;
+  state.aiResultsByProfile.forEach(profileResults => profileResults.delete(item.id));
+}
+
+function saveActiveProfileResults() {
+  const profileResults = new Map();
+  state.files.forEach(item => {
+    profileResults.set(item.id, {
+      aiStatus: item.aiStatus,
+      aiMessage: item.aiMessage,
+      aiResult: item.aiResult,
+      aiPerformance: item.aiPerformance
+    });
+  });
+  state.aiResultsByProfile.set(state.activeProfileId, profileResults);
+}
+
+function restoreProfileResults(profileId) {
+  const profileResults = state.aiResultsByProfile.get(profileId);
+  state.files.forEach(item => {
+    const cached = profileResults?.get(item.id);
+    if (cached) {
+      item.aiStatus = cached.aiStatus;
+      item.aiMessage = cached.aiMessage;
+      item.aiResult = cached.aiResult;
+      item.aiPerformance = cached.aiPerformance;
+      return;
+    }
+    item.aiStatus = "pending";
+    item.aiMessage = item.parseStatus === "success" ? "等待当前知识视角AI分析" : "等待Word解析完成";
+    item.aiResult = null;
+    item.aiPerformance = null;
+  });
 }
 
 function getPendingAnalysisFiles() {
@@ -1830,6 +1952,12 @@ async function readJsonResponse(response) {
 async function startDeepAnalysis() {
   if (state.isAnalyzing) {
     setTaskMessage("当前已有AI分析任务正在进行，请等待本批次完成。", "warning");
+    return;
+  }
+  const activeProfile = getActiveProfileDefinition();
+  if (!activeProfile || activeProfile.analysis_enabled === false) {
+    const profileName = activeProfile?.name || state.activeProfileId;
+    setTaskMessage(`${profileName}术语库尚未建设，当前不能执行深度分析。`, "warning");
     return;
   }
   if (!state.files.length) {
@@ -1860,7 +1988,9 @@ async function startDeepAnalysis() {
   try {
     const health = await checkAiHealth();
     if (health.status !== "ready") {
-      const reason = health.api_key_configured === false
+      const reason = health.analysis_enabled === false
+        ? `${activeProfile.name}术语库尚未建设。`
+        : health.api_key_configured === false
         ? "后端尚未配置DEEPSEEK_API_KEY。"
         : health.terminology_loaded === false
           ? "V1.2受控词库加载失败。"
@@ -1898,7 +2028,8 @@ async function startDeepAnalysis() {
 }
 
 async function checkAiHealth() {
-  const response = await fetch(AI_HEALTH_URL, { method: "GET" });
+  const url = `${AI_HEALTH_URL}?profile_id=${encodeURIComponent(state.activeProfileId)}`;
+  const response = await fetch(url, { method: "GET" });
   const payload = await readJsonResponse(response);
   if (!response.ok) throw new Error(payload.error || `AI健康检查返回HTTP ${response.status}`);
   return payload;
@@ -1943,7 +2074,8 @@ async function analyzeSingleDocument(item) {
       body: JSON.stringify({
         document_id: item.id,
         file_name: item.file.name,
-        analysis_text: analysisText
+        analysis_text: analysisText,
+        profile_id: state.activeProfileId
       })
     });
     payload = await readJsonResponse(response);
@@ -1951,6 +2083,9 @@ async function analyzeSingleDocument(item) {
     if (!response.ok) throw new Error(payload.error || `AI分析接口返回HTTP ${response.status}`);
     if (!["success", "partial_success", "no_product", "core_product_review"].includes(payload.status) || !payload.analysis) {
       throw new Error("AI分析接口返回的数据结构不完整。");
+    }
+    if (payload.profile_id !== state.activeProfileId) {
+      throw new Error("AI分析接口返回的知识视角与当前选择不一致。");
     }
     item.aiStatus = payload.status;
     const resultMessages = {
@@ -1967,6 +2102,7 @@ async function analyzeSingleDocument(item) {
     item.aiMessage = error.message || "AI分析失败";
     item.aiResult = null;
   } finally {
+    saveActiveProfileResults();
     updateTaskStatus();
     renderParseStatus();
   }
@@ -1984,9 +2120,12 @@ function exportAiResults() {
   const successfulResult = completed.find(item => item.aiResult)?.aiResult;
   const exportPayload = {
     metadata: {
-      version: "V0.7",
+      version: "V0.8A",
       model: successfulResult?.model || "deepseek-v4-flash",
       terminology_version: successfulResult?.analysis?.terminology_version || "V1.2",
+      profile_id: state.activeProfileId,
+      profile_name: successfulResult?.profile_name || getActiveProfileDefinition()?.name || state.activeProfileId,
+      profile_version: successfulResult?.profile_version ?? null,
       exported_at: new Date().toISOString(),
       analysis_text_included: false
     },
@@ -2018,10 +2157,9 @@ function buildRealGraphData(files) {
     state.engineeringTechnologies.map(technology => [
       technology.engineering_id,
       {
+        ...technology,
         engineering_id: technology.engineering_id,
         technology_name: technology.name,
-        category: technology.category,
-        basis: technology.basis,
         is_active: false
       }
     ])
@@ -2062,7 +2200,7 @@ function buildRealGraphData(files) {
 
     const selectedEngineeringIds = new Set();
     (Array.isArray(analysis.engineering_technologies) ? analysis.engineering_technologies : []).forEach(technology => {
-      if (!technology?.engineering_id || !technology?.technology_name || !technology?.category) return;
+      if (!technology?.engineering_id || !technology?.technology_name) return;
       selectedEngineeringIds.add(technology.engineering_id);
       activeEngineeringIds.add(technology.engineering_id);
       if (!engineeringTechnologies.has(technology.engineering_id)) {
@@ -2120,6 +2258,8 @@ function buildRealGraphData(files) {
   return {
     metadata: {
       mode: coreProducts.length ? "real" : "panorama",
+      profile_id: state.activeProfileId,
+      profile_name: getActiveProfileDefinition()?.name || state.activeProfileId,
       source_document_count: coreProducts.length,
       panorama_engineering_count: engineeringTechnologies.size,
       panorama_frontier_count: frontierTechnologies.size,
@@ -2143,7 +2283,7 @@ function cloneEvidence(evidenceItems) {
 function refreshRealGraphFromState() {
   const graphData = buildRealGraphData(state.files);
   const productCount = graphData.core_products.length;
-  const hasPanorama = graphData.engineering_technologies.length && graphData.frontier_technologies.length;
+  const hasPanorama = graphData.frontier_technologies.length > 0;
   if (hasPanorama) {
     state.mode = productCount ? "real" : "panorama";
     state.graphStatus = productCount ? "关系点亮" : "技术全景";
@@ -2176,6 +2316,7 @@ function clearCurrentTask() {
   if (!window.confirm("确认清空当前任务吗？已选文件和当前图谱状态将被清除。")) return;
 
   state.files = [];
+  state.aiResultsByProfile.clear();
   state.mode = "empty";
   state.apiStatus = "未连接";
   state.aiServiceStatus = "未检查";
@@ -2264,13 +2405,19 @@ function renderActiveGraph() {
   });
   dom.graphEmptyState.hidden = true;
   const realDocumentCount = data?.metadata?.source_document_count || products.length;
+  const profile = getActiveProfileDefinition();
+  const qLabel = profile?.profile_id === "academic" ? "学术研究领域" : "工程专业技术";
   dom.graphDescription.textContent = products.length
-    ? `已汇总${realDocumentCount}份任务书 · 相关技术链路点亮，其余技术保留为全景背景`
-    : "V1.2技术全景 · 30项工程专业技术、37项共性前沿技术与91条固定强关联";
+    ? `${profile?.name || "当前视角"} · 已汇总${realDocumentCount}份任务书 · 相关技术链路点亮，其余技术保留为全景背景`
+    : profile?.status === "planned"
+      ? `${profile.name}术语库待建设 · 当前展示${frontierTechnologies.length}项共享共性前沿技术`
+      : `${profile?.name || "当前视角"}技术全景 · ${engineeringTechnologies.length}项${qLabel}、${frontierTechnologies.length}项共性前沿技术与${engineeringFrontierMappings.length}条固定映射`;
   dom.displayMode.textContent = products.length ? "科研产品链路聚焦" : "技术全景预展示";
   dom.detailBox.textContent = products.length
     ? "点击节点查看当前科研产品的三层技术链路。"
-    : "当前展示V1.2技术全景。点击工程专业技术或共性前沿技术查看详情。";
+    : profile?.status === "planned"
+      ? `${profile.name}工程专业技术库尚未建设；可查看共享共性前沿技术节点。`
+      : `当前展示${profile?.name || "当前视角"}技术全景。点击${qLabel}或共性前沿技术查看详情。`;
   dom.jsonBox.textContent = JSON.stringify(data, null, 2);
 }
 
@@ -2384,7 +2531,10 @@ function drawThreeLayerGraph({
 
   ["frontier", "engineering", "product"].forEach(type => {
     layoutNodes.filter(node => node.type === type).forEach(node => {
-      const color = node.type === "product"
+      const academicEngineering = state.activeProfileId === "academic" && node.type === "engineering";
+      const color = academicEngineering
+        ? "#f4fbff"
+        : node.type === "product"
         ? getCss("--product")
         : getCategoryColor(node.category);
       const element = makeGraphNode(node, {
@@ -2816,6 +2966,66 @@ function createEngineeringPositions(technologies, centerX, centerY) {
   return positions;
 }
 
+function createAcademicEngineeringPositions(
+  technologies,
+  frontierTechnologies,
+  engineeringFrontierMappings,
+  centerX,
+  centerY
+) {
+  const intrinsicAngleByFrontierId = new Map();
+  GRAPH_CONFIG.categoryZones.forEach(zone => {
+    const items = frontierTechnologies
+      .filter(item => item.category === zone.category)
+      .sort((left, right) => compareStableTechnologyIds(left, right, "frontier_id"));
+    items.forEach((item, index) => {
+      intrinsicAngleByFrontierId.set(
+        item.frontier_id,
+        zone.startAngle + 7 + (zone.endAngle - zone.startAngle - 14) * ((index + 1) / (items.length + 1))
+      );
+    });
+  });
+
+  const frontierIdsByEngineeringId = new Map();
+  engineeringFrontierMappings.forEach(mapping => {
+    if (!frontierIdsByEngineeringId.has(mapping.engineering_id)) {
+      frontierIdsByEngineeringId.set(mapping.engineering_id, []);
+    }
+    frontierIdsByEngineeringId.get(mapping.engineering_id).push(mapping.frontier_id);
+  });
+  const entries = technologies.map((item, index) => {
+    const angles = (frontierIdsByEngineeringId.get(item.engineering_id) || [])
+      .map(frontierId => intrinsicAngleByFrontierId.get(frontierId))
+      .filter(Number.isFinite);
+    let desiredAngle = -90 + 360 * ((index + 1) / (technologies.length + 1));
+    if (angles.length) {
+      const vector = angles.reduce((sum, angle) => {
+        const radians = angle * Math.PI / 180;
+        return { x: sum.x + Math.cos(radians), y: sum.y + Math.sin(radians) };
+      }, { x: 0, y: 0 });
+      desiredAngle = Math.atan2(vector.y, vector.x) * 180 / Math.PI;
+      while (desiredAngle < -90) desiredAngle += 360;
+      while (desiredAngle >= 270) desiredAngle -= 360;
+    }
+    return { item, desiredAngle, angle: desiredAngle };
+  });
+  resolveDeterministicCategoryAngles(entries, -84, 264);
+
+  const radiusSteps = createRadiusSteps(getRadialZone("engineering"), 5, 5);
+  return entries.map((entry, index) => {
+    const radiusIndex = index % radiusSteps.length;
+    const radius = radiusSteps[radiusIndex];
+    return {
+      ...graphPolar(centerX, centerY, radius, entry.angle),
+      angle: entry.angle,
+      radius,
+      slotIndex: index,
+      radialLane: radiusIndex,
+      item: entry.item
+    };
+  });
+}
+
 function getMappingStrengthRank(mapping) {
   const rawValue = mapping?.relation_strength
     ?? mapping?.strength
@@ -3030,7 +3240,15 @@ function computeOrbitalLayout({
   centerX,
   centerY
 }) {
-  const engineeringPositions = createEngineeringPositions(engineeringTechnologies, centerX, centerY);
+  const engineeringPositions = state.activeProfileId === "academic"
+    ? createAcademicEngineeringPositions(
+        engineeringTechnologies,
+        frontierTechnologies,
+        engineeringFrontierMappings,
+        centerX,
+        centerY
+      )
+    : createEngineeringPositions(engineeringTechnologies, centerX, centerY);
   const frontierLayout = createFrontierPositions({
     technologies: frontierTechnologies,
     engineeringPositions,
@@ -3518,7 +3736,7 @@ function clampNodeToAllowedZone(node, point, centerX = GRAPH_CENTER.x, centerY =
   const logicalPoint = graphPointToLogicalPolar(point, centerX, centerY);
   const radialZone = getRadialZone(node.type);
   const radius = clamp(logicalPoint.radius, radialZone.min, radialZone.max);
-  if (node.type === "product") {
+  if (node.type === "product" || (node.type === "engineering" && state.activeProfileId === "academic")) {
     return graphPolar(centerX, centerY, radius, logicalPoint.angle);
   }
   const categoryZone = getCategoryZone(node.category);
@@ -3608,6 +3826,7 @@ function createOrbitalFlowPath(source, target, { relationType } = {}) {
 
 function makeGraphNode(position, { type, color, hasProducts }) {
   const isProduct = type === "product";
+  const academicEngineering = state.activeProfileId === "academic" && type === "engineering";
   const nodeKey = graphNodeKey(type, position.item);
   const isActive = isProduct || Boolean(position.item.is_active);
   const displayRadius = isProduct ? position.visualRadius : position.visualRadius * (isActive ? 1.18 : 1);
@@ -3618,6 +3837,7 @@ function makeGraphNode(position, { type, color, hasProducts }) {
     class: [
       "node graph-node",
       isProduct ? "product-node" : `technology-node ${type}-node`,
+      academicEngineering ? "academic-engineering-node" : "",
       isActive ? "is-related" : "",
       hasProducts && !isActive ? "is-panorama-muted" : "",
       !hasProducts && !isProduct ? "panorama-node" : "",
@@ -3626,7 +3846,7 @@ function makeGraphNode(position, { type, color, hasProducts }) {
     "data-node-type": type,
     "data-node-key": nodeKey,
     "data-category": position.category || "",
-    style: `--node-color: ${color}; --node-glow-color: ${isProduct ? "#d8f7ff" : getNodeGlowVisualColor(position.category)}`
+    style: `--node-color: ${color}; --node-glow-color: ${isProduct ? "#d8f7ff" : academicEngineering ? "#d9f3ff" : getNodeGlowVisualColor(position.category)}`
   });
   const hitAreaBaseRadius = isProduct ? 25 : Math.max(11, displayRadius + 6);
   const hitArea = createSvgElement("circle", {
@@ -3836,16 +4056,29 @@ function showProductDetail(product) {
 }
 
 function showEngineeringDetail(technology) {
-  const content = createNodeDetailHeader(technology.technology_name, "工程专业技术");
-  const sector = document.createElement("span");
-  sector.className = "node-sector-badge";
-  sector.textContent = technology.category;
-  content.appendChild(sector);
-
   const controlled = state.engineeringTechnologies.find(
     item => item.engineering_id === technology.engineering_id
   );
-  appendDetailText(content, "技术说明/依据", controlled?.basis || "—");
+  const academic = state.activeProfileId === "academic";
+  const content = createNodeDetailHeader(
+    technology.technology_name,
+    academic ? "学术研究领域" : "工程专业技术"
+  );
+  if (technology.category) {
+    const sector = document.createElement("span");
+    sector.className = "node-sector-badge";
+    sector.textContent = technology.category;
+    content.appendChild(sector);
+  }
+  if (academic) {
+    appendDetailText(content, "一级学科", `${controlled?.primary_discipline_code || "—"} ${controlled?.primary_discipline_name || ""}`.trim());
+    appendDetailText(content, "二级学科", `${controlled?.secondary_discipline_code || technology.engineering_id} ${controlled?.secondary_discipline_name || technology.technology_name}`);
+  } else {
+    appendDetailText(content, "编号", technology.engineering_id);
+  }
+  if (controlled?.major_category) appendDetailText(content, "权威专业分类", controlled.major_category);
+  appendDetailText(content, "来源", controlled?.source || "—");
+  if (!academic) appendDetailText(content, "技术说明/依据", controlled?.basis || "—");
 
   const products = new Map((state.graphData?.core_products || []).map(item => [item.product_id, item]));
   const relations = (state.graphData?.product_engineering_relations || []).filter(
@@ -3896,7 +4129,9 @@ function showFrontierDetail(technology) {
   sector.className = "node-sector-badge";
   sector.textContent = technology.category;
   content.appendChild(sector);
-  appendDetailText(content, "来源", "《全球工程前沿2025》");
+  appendDetailText(content, "编号", technology.frontier_id);
+  appendDetailText(content, "来源", technology.source || "—");
+  appendDetailText(content, "参考场景", technology.reference_scenario || "—");
   appendDetailText(content, "权威得分", String(technology.authority_score ?? "—"));
 
   const engineering = new Map(
@@ -3999,7 +4234,7 @@ function appendTechnologyTags(container, titleText, technologies) {
     const tag = document.createElement("span");
     const name = technology.technology_name || technology.name;
     tag.textContent = name;
-    tag.title = `${technology.category}｜${name}`;
+    tag.title = technology.category ? `${technology.category}｜${name}` : name;
     tags.appendChild(tag);
   });
   section.append(heading, tags);
@@ -4225,50 +4460,270 @@ function hexToRgba(hex, alpha) {
   return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
 }
 
-async function ensureControlledTerminology() {
-  if (state.directFileMode) throw new Error("DIRECT_FILE_MODE");
-  if (
-    state.engineeringTechnologies.length
-    && state.frontierTechnologies.length
-    && state.strongMappings.length
-  ) return;
-  if (!state.terminologyPromise) state.terminologyPromise = fetchControlledTerminology();
+function resolveProfileDataUrl(relativePath) {
+  const registryUrl = new URL(PROFILE_REGISTRY_URL, window.location.href);
+  return new URL(relativePath, registryUrl).href;
+}
 
+function getActiveProfileDefinition() {
+  return state.profileRegistry?.profiles?.find(
+    profile => profile.profile_id === state.activeProfileId
+  ) || null;
+}
+
+async function ensureProfileRegistry() {
+  if (state.directFileMode) throw new Error("DIRECT_FILE_MODE");
+  if (state.profileRegistry) return state.profileRegistry;
+  if (!state.profileRegistryPromise) {
+    state.profileRegistryPromise = fetch(PROFILE_REGISTRY_URL)
+      .then(async response => {
+        if (!response.ok) throw new Error(`Profile注册表加载失败：${response.status}`);
+        const registry = await response.json();
+        if (
+          registry?.schema_version !== "0.8.0"
+          || !Array.isArray(registry.profiles)
+          || !registry.default_profile_id
+          || !registry.shared_frontier_path
+        ) {
+          throw new Error("Profile注册表数据结构不完整。");
+        }
+        const ids = new Set();
+        registry.profiles.forEach(profile => {
+          if (!profile?.profile_id || ids.has(profile.profile_id) || !profile.data_path) {
+            throw new Error("Profile注册表包含无效或重复条目。");
+          }
+          ids.add(profile.profile_id);
+        });
+        if (!ids.has(registry.default_profile_id)) {
+          throw new Error("Profile注册表没有有效的默认视角。");
+        }
+        state.profileRegistry = registry;
+        state.activeProfileId = registry.default_profile_id;
+        renderProfileSwitchers();
+        return registry;
+      })
+      .catch(error => {
+        state.profileRegistryPromise = null;
+        throw error;
+      });
+  }
+  return state.profileRegistryPromise;
+}
+
+async function ensureSharedFrontierTechnologies() {
+  if (state.sharedFrontierTechnologies.length) return state.sharedFrontierTechnologies;
+  const registry = await ensureProfileRegistry();
+  if (!state.sharedFrontierPromise) {
+    state.sharedFrontierPromise = fetch(resolveProfileDataUrl(registry.shared_frontier_path))
+      .then(async response => {
+        if (!response.ok) throw new Error(`共享共性前沿技术库加载失败：${response.status}`);
+        const payload = await response.json();
+        if (!Array.isArray(payload?.frontier_technologies)) {
+          throw new Error("共享共性前沿技术库数据结构不完整。");
+        }
+        state.sharedFrontierTechnologies = payload.frontier_technologies;
+        return state.sharedFrontierTechnologies;
+      })
+      .catch(error => {
+        state.sharedFrontierPromise = null;
+        throw error;
+      });
+  }
+  return state.sharedFrontierPromise;
+}
+
+async function loadProfileRuntimeView(profileId) {
+  if (state.profileRuntimeViews.has(profileId)) return state.profileRuntimeViews.get(profileId);
+  if (state.profileRuntimePromises.has(profileId)) return state.profileRuntimePromises.get(profileId);
+
+  const promise = (async () => {
+    const registry = await ensureProfileRegistry();
+    const profile = registry.profiles.find(item => item.profile_id === profileId);
+    if (!profile) throw new Error(`未知知识视角：${profileId}`);
+    const [profileResponse, frontierTechnologies] = await Promise.all([
+      fetch(resolveProfileDataUrl(profile.data_path)),
+      ensureSharedFrontierTechnologies()
+    ]);
+    if (!profileResponse.ok) throw new Error(`${profile.name}数据加载失败：${profileResponse.status}`);
+    const profileData = await profileResponse.json();
+    if (
+      profileData?.metadata?.profile_id !== profileId
+      || !Array.isArray(profileData.engineering_technologies)
+      || !Array.isArray(profileData.strong_mappings)
+    ) {
+      throw new Error(`${profile.name}数据结构不完整。`);
+    }
+
+    const engineeringTechnologies = profileData.metadata.q_schema === "academic_discipline_v1"
+      ? profileData.engineering_technologies.map(item => ({
+          ...item,
+          engineering_id: item.secondary_discipline_code,
+          name: item.secondary_discipline_name,
+          category: null,
+          basis: `${item.primary_discipline_code} ${item.primary_discipline_name}`
+        }))
+      : profileData.engineering_technologies;
+    const engineeringIds = new Set(engineeringTechnologies.map(item => item.engineering_id));
+    const frontierIds = new Set(frontierTechnologies.map(item => item.frontier_id));
+    profileData.strong_mappings.forEach(mapping => {
+      if (!engineeringIds.has(mapping.engineering_id) || !frontierIds.has(mapping.frontier_id)) {
+        throw new Error(`${profile.name}包含无效的Q-R映射引用。`);
+      }
+    });
+    const runtimeView = {
+      profile,
+      metadata: profileData.metadata,
+      engineering_technologies: engineeringTechnologies,
+      frontier_technologies: frontierTechnologies,
+      strong_mappings: profileData.strong_mappings
+    };
+    state.profileRuntimeViews.set(profileId, runtimeView);
+    return runtimeView;
+  })();
+
+  state.profileRuntimePromises.set(profileId, promise);
   try {
-    await state.terminologyPromise;
-  } catch (error) {
-    state.terminologyPromise = null;
-    throw error;
+    return await promise;
+  } finally {
+    state.profileRuntimePromises.delete(profileId);
   }
 }
 
-async function fetchControlledTerminology() {
-  const aiResponse = await fetch(AI_READ_VIEW_URL);
-  if (!aiResponse.ok) throw new Error(`AI读取视图加载失败：${aiResponse.status}`);
-  const aiData = await aiResponse.json();
-  if (
-    !Array.isArray(aiData.engineering_technologies)
-    || !Array.isArray(aiData.frontier_technologies)
-    || !Array.isArray(aiData.strong_mappings)
-  ) {
-    throw new Error("AI读取视图数据结构不完整。");
+function applyProfileRuntimeView(runtimeView) {
+  state.engineeringTechnologies = runtimeView.engineering_technologies;
+  state.frontierTechnologies = runtimeView.frontier_technologies;
+  state.strongMappings = runtimeView.strong_mappings;
+  dom.domainLibraryCount.textContent = `${state.engineeringTechnologies.length} 项`;
+  dom.frontierLibraryCount.textContent = `${state.frontierTechnologies.length} 项`;
+  updateProfileUi();
+}
+
+async function ensureControlledTerminology(profileId = state.activeProfileId) {
+  if (state.directFileMode) throw new Error("DIRECT_FILE_MODE");
+  const runtimeView = await loadProfileRuntimeView(profileId);
+  if (profileId === state.activeProfileId) applyProfileRuntimeView(runtimeView);
+  return runtimeView;
+}
+
+function renderProfileSwitchers() {
+  const profiles = state.profileRegistry?.profiles || [];
+  dom.profileSwitchers.forEach(container => {
+    container.replaceChildren();
+    profiles.filter(profile => profile.selectable).forEach(profile => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "profile-option";
+      button.classList.toggle("is-active", profile.profile_id === state.activeProfileId);
+      button.disabled = state.isParsing || state.isAnalyzing || state.isProfileLoading;
+      button.dataset.profileId = profile.profile_id;
+      button.setAttribute("aria-pressed", String(profile.profile_id === state.activeProfileId));
+      button.append(document.createTextNode(profile.name));
+      if (profile.status === "planned") {
+        const status = document.createElement("small");
+        status.textContent = "待建设";
+        button.appendChild(status);
+      }
+      button.addEventListener("click", () => activateProfile(profile.profile_id));
+      container.appendChild(button);
+    });
+  });
+}
+
+function updateProfileUi() {
+  const profile = getActiveProfileDefinition();
+  if (!profile) return;
+  const qLabel = profile.profile_id === "academic" ? "学术研究领域" : "工程专业技术";
+  const libraryTitle = document.querySelector("#domainLibraryDialog h2");
+  const libraryDescription = document.querySelector("#domainLibraryDialog .modal-header p");
+  const libraryButtonLabel = document.querySelector("#domainLibraryButton span");
+  if (libraryTitle) libraryTitle.textContent = profile.profile_id === "academic" ? "学术研究领域库" : "工程专业技术库";
+  if (libraryDescription) {
+    libraryDescription.textContent = profile.profile_id === "academic"
+      ? "按国家自然科学基金一级学科分组，只读。"
+      : "按数智化、工业化、绿碳化分组，只读。";
+  }
+  if (libraryButtonLabel) libraryButtonLabel.textContent = profile.profile_id === "academic" ? "学术研究领域库" : "工程专业技术库";
+  dom.domainSearch.placeholder = profile.profile_id === "academic" ? "输入学术研究领域名称" : "输入工程专业技术名称";
+  renderProfileSwitchers();
+  const planned = profile.analysis_enabled === false;
+  dom.activeProfileStatus.textContent = planned
+    ? `${profile.name}术语库尚未建设，当前不可执行深度分析。`
+    : `${profile.name}已启用，深度分析仅从当前Q受控库选择技术。`;
+  dom.activeProfileStatus.classList.toggle("is-planned", planned);
+  dom.knowledgeLibrarySummary.textContent = planned
+    ? `${profile.name} · 待建设 · 0项${qLabel} / ${state.frontierTechnologies.length}项共享前沿技术`
+    : `${profile.name} · ${state.engineeringTechnologies.length}项${qLabel} / ${state.frontierTechnologies.length}项共享前沿技术`;
+  dom.deepAnalysisButton.title = planned ? "当前知识视角术语库尚未建设" : "";
+  updateTaskStatus();
+}
+
+async function activateProfile(profileId) {
+  if (profileId === state.activeProfileId || state.isAnalyzing || state.isParsing || state.isProfileLoading) {
+    if (state.isAnalyzing || state.isParsing || state.isProfileLoading) {
+      setTaskMessage(state.isAnalyzing
+        ? "AI分析进行中，暂时不能切换知识视角。"
+        : state.isParsing
+          ? "任务书解析进行中，暂时不能切换知识视角。"
+          : "知识视角正在加载，请稍候。", "warning");
+    }
+    return;
+  }
+  const profile = state.profileRegistry?.profiles?.find(item => item.profile_id === profileId);
+  if (!profile || !profile.selectable) {
+    setTaskMessage(`未知或不可选择的知识视角：${profileId}`, "warning");
+    return;
   }
 
-  state.engineeringTechnologies = aiData.engineering_technologies;
-  state.frontierTechnologies = aiData.frontier_technologies;
-  state.strongMappings = aiData.strong_mappings;
+  saveActiveProfileResults();
+  state.activeProfileId = profileId;
+  state.isProfileLoading = true;
+  state.aiServiceStatus = "未检查";
+  renderProfileSwitchers();
+  try {
+    const runtimeView = await ensureControlledTerminology(profileId);
+    applyProfileRuntimeView(runtimeView);
+    restoreProfileResults(profileId);
+    state.graphLayoutPositions = new Map();
+    state.graphPinnedNodes = new Set();
+    state.selectedNodeKey = null;
+    dom.domainSearch.value = "";
+    refreshRealGraphFromState();
+    if (document.getElementById("domainLibraryDialog").open) {
+      renderEngineeringLibrary(state.engineeringTechnologies);
+    }
+    setTaskMessage(
+      profile.analysis_enabled
+        ? `已切换至${profile.name}。`
+        : `已切换至${profile.name}；当前知识视角术语库尚未建设。`,
+      profile.analysis_enabled ? "normal" : "warning"
+    );
+  } catch (error) {
+    console.error(error);
+    state.engineeringTechnologies = [];
+    state.strongMappings = [];
+    state.frontierTechnologies = state.sharedFrontierTechnologies;
+    updateProfileUi();
+    refreshRealGraphFromState();
+    setTaskMessage(`${profile.name}加载失败：${error.message}`, "warning");
+  } finally {
+    state.isProfileLoading = false;
+    renderProfileSwitchers();
+    updateTaskStatus();
+  }
 }
 
 async function primeKnowledgeCounts() {
   try {
-    await ensureControlledTerminology();
-    dom.domainLibraryCount.textContent = `${state.engineeringTechnologies.length} 项`;
-    dom.frontierLibraryCount.textContent = `${state.frontierTechnologies.length} 项`;
+    await ensureProfileRegistry();
+    await ensureControlledTerminology(state.activeProfileId);
+    restoreProfileResults(state.activeProfileId);
     refreshRealGraphFromState();
   } catch (error) {
     console.error(error);
     dom.domainLibraryCount.textContent = "加载失败";
     dom.frontierLibraryCount.textContent = "加载失败";
+    dom.activeProfileStatus.textContent = "知识视角数据加载失败。";
+    dom.activeProfileStatus.classList.add("is-planned");
   }
 }
 

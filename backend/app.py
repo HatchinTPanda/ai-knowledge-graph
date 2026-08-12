@@ -21,7 +21,12 @@ try:
         ValidatedAnalysis,
     )
     from .docx_parser import parse_docx_stream
-    from .terminology_repository import get_v12_terminology_repository
+    from .terminology_repository import (
+        ProfileAnalysisDisabledError,
+        TerminologyRepository,
+        UnknownProfileError,
+        get_profile_repository,
+    )
     from .terminology_validator import TerminologyValidationError, get_terminology_catalog
 except ImportError:  # Direct execution: python backend/app.py
     from ai_analyzer import AIAnalysisError, AIConfigurationError, DEEPSEEK_MODEL, analyze_document
@@ -33,7 +38,12 @@ except ImportError:  # Direct execution: python backend/app.py
         ValidatedAnalysis,
     )
     from docx_parser import parse_docx_stream
-    from terminology_repository import get_v12_terminology_repository
+    from terminology_repository import (
+        ProfileAnalysisDisabledError,
+        TerminologyRepository,
+        UnknownProfileError,
+        get_profile_repository,
+    )
     from terminology_validator import TerminologyValidationError, get_terminology_catalog
 
 
@@ -61,17 +71,25 @@ def health() -> tuple[object, int]:
 
 @app.get("/api/ai/health")
 def ai_health() -> tuple[object, int]:
+    profile_id = request.args.get("profile_id", "default").strip() or "default"
     key_configured = bool(os.getenv("DEEPSEEK_API_KEY", "").strip())
     terminology_loaded = False
     terminology_version = None
+    profile_name = None
+    analysis_enabled = False
     try:
-        catalog = get_terminology_catalog()
+        repository = get_profile_repository(profile_id)
+        catalog = get_terminology_catalog(profile_id)
         terminology_loaded = True
         terminology_version = catalog.version
+        profile_name = repository.profile_name
+        analysis_enabled = repository.analysis_enabled
+    except UnknownProfileError as error:
+        return _error_response(str(error), 400, profile_id=profile_id)
     except (OSError, ValueError, json.JSONDecodeError):
         app.logger.warning("Controlled terminology loading failed", exc_info=True)
 
-    ready = key_configured and terminology_loaded
+    ready = key_configured and terminology_loaded and analysis_enabled
     return (
         jsonify(
             {
@@ -80,6 +98,9 @@ def ai_health() -> tuple[object, int]:
                 "model": DEEPSEEK_MODEL,
                 "terminology_loaded": terminology_loaded,
                 "terminology_version": terminology_version,
+                "profile_id": profile_id,
+                "profile_name": profile_name,
+                "analysis_enabled": analysis_enabled,
             }
         ),
         200,
@@ -147,9 +168,15 @@ def analyze_parsed_document() -> tuple[object, int]:
         return _error_response(f"分析请求字段无效：{_first_validation_message(error)}", 400)
 
     try:
-        catalog = get_terminology_catalog()
+        repository = get_profile_repository(analysis_request.profile_id)
+        repository.assert_analysis_enabled()
+        catalog = get_terminology_catalog(analysis_request.profile_id)
         analysis_run = analyze_document(analysis_request.analysis_text, catalog=catalog)
-        analysis = _resolve_analysis_frontiers(analysis_run.analysis)
+        analysis = _resolve_analysis_frontiers(analysis_run.analysis, repository)
+    except UnknownProfileError as error:
+        return _error_response(str(error), 400, profile_id=analysis_request.profile_id)
+    except ProfileAnalysisDisabledError as error:
+        return _error_response(str(error), 409, profile_id=analysis_request.profile_id)
     except AIConfigurationError as error:
         return _error_response(str(error), 503)
     except (AIAnalysisError, TerminologyValidationError) as error:
@@ -177,22 +204,27 @@ def analyze_parsed_document() -> tuple[object, int]:
         document_id=analysis_request.document_id,
         file_name=analysis_request.file_name,
         model=DEEPSEEK_MODEL,
+        profile_id=repository.profile_id,
+        profile_name=repository.profile_name,
+        profile_version=repository.profile_version,
         analysis=analysis,
         performance=analysis_run.performance,
     )
     return jsonify(response.model_dump(mode="json")), 200
 
 
-def _resolve_analysis_frontiers(analysis: ValidatedAnalysis) -> ValidatedAnalysis:
+def _resolve_analysis_frontiers(
+    analysis: ValidatedAnalysis,
+    repository: TerminologyRepository | None = None,
+) -> ValidatedAnalysis:
     engineering_ids = [
         technology.engineering_id for technology in analysis.engineering_technologies
     ]
     if not engineering_ids:
         return analysis
 
-    resolution = get_v12_terminology_repository().resolve_engineering_frontiers(
-        engineering_ids
-    )
+    active_repository = repository or get_profile_repository("default")
+    resolution = active_repository.resolve_engineering_frontiers(engineering_ids)
     return analysis.model_copy(
         update={
             "frontier_technologies": [

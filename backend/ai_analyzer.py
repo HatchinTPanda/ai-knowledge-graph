@@ -62,9 +62,9 @@ full_name优先采用任务书明确提出的正式成果名称，不得增加�
 display_name用于图谱显示，优先8—14个字符，最多16个字符。必须独立可理解，并保留核心对象、主要功能和产品类型；不得机械截断，不得使用“相关系统”“智能平台”“本项目成果”等模糊名称。
 核心产品返回且只返回1条证据。每条证据只引用一个能够直接支持判断的最短连续原文片段，优先30—120个字符，绝对不得超过160个字符。不得复制整段、整项考核指标或多条并列内容，不得改写、拼接或使用省略号。若正式成果名称位于很长的并列句中，只引用同时包含成果名称和“形成、研制、开发、构建、完成”等承诺动词的最短连续片段。
 
-【工程专业技术候选】
-回答“形成核心产品具体采用了什么工程专业技术”。只能从给定的P001—P030受控词表选择，最多返回3项。优先选择直接参与核心产品形成、研发、实现或主要功能，并在考核指标、技术路线或明确拟研究内容中体现的技术。不得因为行业背景、研究现状、应用场景或词语相似而选择。
-受控词表每行格式为“engineering_id｜category｜name｜basis”。每项技术只返回engineering_id，不得返回、创造或改写正式名称和分类。engineering_id必须逐字来自受控词表，Python将根据ID补齐正式名称和分类。
+【当前知识视角Q候选】
+回答“形成核心产品具体涉及当前知识视角中的哪些受控Q条目”。只能从当前知识视角给定的受控词表选择，最多返回3项。优先选择直接参与核心产品形成、研发、实现或主要功能，并在考核指标、技术路线或明确拟研究内容中体现的条目。不得因为行业背景、研究现状、应用场景或词语相似而选择。
+受控词表的逐行格式以用户消息中的标题为准。每项只返回engineering_id，不得返回、创造或改写正式名称、学科名称或分类。engineering_id必须逐字来自受控词表，Python将根据ID补齐当前Profile的正式展示字段。
 每项技术返回1—2条证据。每条证据只引用一个最短连续原文片段，优先30—120个字符，绝对不得超过160个字符，并标明所属章节。不得复制整段、整项考核指标或多条并列内容，不得改写、拼接或使用省略号。输出前必须确认引用文本可在声明章节中逐字找到。
 候选按匹配强度由高到低排列。不为凑数而选择，可以为空。
 
@@ -79,7 +79,7 @@ section只能是assessment_targets、technical_route、research_purpose。
 若core_product为null，engineering_candidates必须为空。只输出以下结构的合法JSON对象，不得输出Markdown、解释、分数、分析过程或额外字段：
 {
   "core_product": {"full_name":"...","display_name":"...","evidence":[{"text":"...","section":"assessment_targets"}]},
-  "engineering_candidates": [{"engineering_id":"P004","evidence":[{"text":"...","section":"technical_route"}],"relevance_level":"direct","implementation_level":"concrete","term_fit":"exact"}]
+  "engineering_candidates": [{"engineering_id":"<当前受控词表中的ID>","evidence":[{"text":"...","section":"technical_route"}],"relevance_level":"direct","implementation_level":"concrete","term_fit":"exact"}]
 }"""
 
 
@@ -121,7 +121,7 @@ def build_user_prompt(
     correction: str | None = None,
 ) -> str:
     parts = [
-        "【工程专业技术受控词表：engineering_id｜category｜name｜basis】",
+        f"【当前知识视角Q受控词表：{catalog.compact_term_header}】",
         catalog.compact_engineering_terms(),
         "【本次任务书结构化分析文本】",
         format_analysis_sections_for_prompt(analysis_text),

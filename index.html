@@ -15,7 +15,7 @@
     </div>
 
     <div class="version-block">
-      <span class="version-badge">V0.7</span>
+      <span class="version-badge">V0.8A</span>
       <span id="aiApiBadge" class="api-badge">AI SERVICE · 未检查</span>
     </div>
   </header>
@@ -106,6 +106,11 @@
 
         <div class="task-step">
           <h3>3. AI技术识别</h3>
+          <div class="profile-selector-block" aria-label="知识视角选择">
+            <span class="profile-selector-label">知识视角</span>
+            <div class="profile-switcher" data-profile-switcher></div>
+            <p id="activeProfileStatus" class="profile-status">正在加载知识视角…</p>
+          </div>
           <button id="deepAnalysisButton" class="primary strong-action" type="button">识别产品与技术链路</button>
           <p class="analysis-note">逐份识别核心产品与工程专业技术</p>
           <div class="parse-status-card" aria-label="AI分析状态">
@@ -133,7 +138,7 @@
           <span class="step-number">02</span>
           <div>
             <h2>技术全景库</h2>
-            <p>V1.2受控术语 · 30P / 37Q</p>
+            <p id="knowledgeLibrarySummary">正在加载多知识视角术语库</p>
           </div>
         </div>
 
@@ -154,7 +159,7 @@
       <div class="graph-toolbar">
         <div>
           <h2>科研产品与技术前沿全景</h2>
-          <p id="graphDescription">正在加载V1.2技术全景</p>
+          <p id="graphDescription">正在加载多知识视角技术全景</p>
         </div>
         <div class="result-counts" aria-label="本次实际关联节点统计">
           <span class="product-count">核心产品 <b id="mProduct">0</b></span>
@@ -586,6 +591,10 @@
         <button class="icon-button" type="button" data-close-dialog="domainLibraryDialog" aria-label="关闭工程专业技术库">×</button>
       </div>
       <label class="search-label" for="domainSearch">关键词搜索</label>
+      <div class="profile-selector-block library-profile-selector" aria-label="工程专业技术库知识视角">
+        <span class="profile-selector-label">知识视角</span>
+        <div class="profile-switcher" data-profile-switcher></div>
+      </div>
       <input id="domainSearch" class="search-input" type="search" placeholder="输入工程专业技术名称" />
       <p id="domainMatchCount" class="match-count">正在加载…</p>
       <div id="domainLibraryList" class="term-list"></div>
