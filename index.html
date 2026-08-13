@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>工程科技AI知识图谱</title>
+  <title>浙建总院产品技术全链路生态图</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 
 <body>
   <header class="topbar">
     <div class="brand-block">
-      <h1>工程科技 <span>AI</span> 知识图谱</h1>
-      <p>ENGINEERING TECHNOLOGY KNOWLEDGE GRAPH</p>
+      <h1><i class="brand-mark" aria-hidden="true"></i><span>浙建总院产品技术全链路生态图</span></h1>
+      <p>AI知识图谱</p>
     </div>
 
     <div class="version-block">
@@ -52,10 +52,9 @@
     <aside id="taskControlDrawer" class="control-panel stage-drawer left-drawer" aria-label="任务控制面板">
       <section class="side-section">
         <div class="section-title">
-          <span class="step-number">01</span>
           <div>
-            <h2>图谱生成</h2>
-            <p>导入任务书，逐份识别技术链路</p>
+            <h2>任务控制</h2>
+            <p>任务书导入 · 解析 · AI技术识别</p>
           </div>
         </div>
 
@@ -112,7 +111,7 @@
             <p id="activeProfileStatus" class="profile-status">正在加载知识视角…</p>
           </div>
           <button id="deepAnalysisButton" class="primary strong-action" type="button">识别产品与技术链路</button>
-          <p class="analysis-note">逐份识别核心产品与工程专业技术</p>
+          <p class="analysis-note">逐份识别核心产品与专业领域技术</p>
           <div class="parse-status-card" aria-label="AI分析状态">
             <div class="parse-status-head">
               <span>AI分析 <b id="aiStatusLabel">等待文件</b></span>
@@ -135,7 +134,6 @@
 
       <section class="side-section knowledge-section">
         <div class="section-title">
-          <span class="step-number">02</span>
           <div>
             <h2>技术全景库</h2>
             <p id="knowledgeLibrarySummary">正在加载多知识视角术语库</p>
@@ -144,7 +142,7 @@
 
         <div class="button-stack">
           <button id="domainLibraryButton" class="library-button" type="button">
-            <span>工程专业技术库</span>
+            <span>专业领域技术库</span>
             <b id="domainLibraryCount">加载中…</b>
           </button>
           <button id="frontierLibraryButton" class="library-button" type="button">
@@ -157,23 +155,26 @@
 
     <section class="graph-workspace">
       <div class="graph-toolbar">
-        <div>
-          <h2>科研产品与技术前沿全景</h2>
-          <p id="graphDescription">正在加载多知识视角技术全景</p>
-        </div>
+        <p id="graphDescription" hidden>正在加载多知识视角技术全景</p>
         <div class="result-counts" aria-label="本次实际关联节点统计">
           <span class="product-count">核心产品 <b id="mProduct">0</b></span>
-          <span class="technology-count engineering-count">工程专业技术 <b id="mEngineering">0</b></span>
+          <span class="technology-count engineering-count">专业领域技术 <b id="mEngineering">0</b></span>
           <span class="technology-count frontier-count">共性前沿技术 <b id="mFrontier">0</b></span>
+        </div>
+        <div id="graphLegend" class="ring-guide" aria-label="当前图谱图例">
         </div>
       </div>
 
       <div class="chart-stage">
-        <div class="cosmic-backdrop" aria-hidden="true">
-          <div id="cosmicSpaceImageLayer" class="cosmic-space-image-layer"></div>
-          <div class="cosmic-nebula-layer"></div>
-          <div class="cosmic-vignette-layer"></div>
-          <div class="cosmic-stardust-layer"></div>
+        <div class="galaxy-visual-world">
+          <div class="cosmic-backdrop" aria-hidden="true">
+            <div id="cosmicSpaceImageLayer" class="cosmic-space-image-layer"></div>
+            <div class="cosmic-nebula-layer"></div>
+            <div class="cosmic-vignette-layer"></div>
+            <div class="cosmic-stardust-layer"></div>
+            <canvas id="cosmicTwinkleLayer" class="cosmic-twinkle-layer"></canvas>
+          </div>
+          <svg id="kgSvg" viewBox="0 0 960 820" preserveAspectRatio="xMidYMid meet" aria-label="核心产品、专业领域技术与共性前沿技术三层径向图"></svg>
         </div>
         <button id="visualTunerToggle" class="visual-tuner-toggle" type="button" aria-controls="visualTunerPanel" aria-expanded="true">
           <span aria-hidden="true">⚙</span> 视觉调节
@@ -232,6 +233,31 @@
                 <span>背景模糊 <output data-output-for="backgroundBlur"></output></span>
                 <input data-visual-key="backgroundBlur" type="range" min="0" max="12" step="0.25" />
               </label>
+              <div class="tuner-subtitle">动态星光</div>
+              <label class="tuner-toggle-row">
+                <span>启用动态星光</span>
+                <input data-visual-key="twinkleEnabled" type="checkbox" />
+              </label>
+              <label class="tuner-range-row">
+                <span>星点数量 <output data-output-for="twinkleCount"></output></span>
+                <input data-visual-key="twinkleCount" type="range" min="0" max="120" step="1" />
+              </label>
+              <label class="tuner-range-row">
+                <span>星点亮度 <output data-output-for="twinkleBrightness"></output></span>
+                <input data-visual-key="twinkleBrightness" type="range" min="0" max="2.00" step="0.01" />
+              </label>
+              <label class="tuner-range-row">
+                <span>闪烁速度 <output data-output-for="twinkleSpeed"></output></span>
+                <input data-visual-key="twinkleSpeed" type="range" min="0.25" max="2.50" step="0.01" />
+              </label>
+              <label class="tuner-range-row">
+                <span>星点尺寸 <output data-output-for="twinkleSize"></output></span>
+                <input data-visual-key="twinkleSize" type="range" min="0.50" max="2.00" step="0.01" />
+              </label>
+              <label class="tuner-range-row">
+                <span>亮星光晕 <output data-output-for="twinkleGlow"></output></span>
+                <input data-visual-key="twinkleGlow" type="range" min="0" max="2.00" step="0.01" />
+              </label>
             </section>
 
             <section class="visual-tuner-section visual-tuner-coordinate-section">
@@ -243,7 +269,37 @@
               </label>
               <label class="tuner-range-row">
                 <span>椭圆长宽比 <output data-output-for="graphAspectRatio"></output></span>
-                <input data-visual-key="graphAspectRatio" type="range" min="1.10" max="1.95" step="0.01" />
+                <input data-visual-key="graphAspectRatio" type="range" min="1.10" max="2.10" step="0.01" />
+              </label>
+              <div class="tuner-subtitle">银河轨道运动</div>
+              <label class="tuner-range-row tuner-checkbox-row">
+                <span>银河轨道运动</span>
+                <input data-visual-key="orbitMotionEnabled" type="checkbox" />
+              </label>
+              <label class="tuner-range-row">
+                <span>轨道运动速度 <output data-output-for="orbitMotionSpeed"></output></span>
+                <input data-visual-key="orbitMotionSpeed" type="range" min="0.05" max="1" step="0.01" />
+              </label>
+              <div class="tuner-direction-toggle" role="group" aria-label="轨道运动方向">
+                <button type="button" data-orbit-motion-direction="clockwise">↻ 顺时针</button>
+                <button type="button" data-orbit-motion-direction="counterclockwise">↺ 逆时针</button>
+              </div>
+              <div class="tuner-subtitle">轨道星尘</div>
+              <label class="tuner-range-row tuner-checkbox-row">
+                <span>显示轨道星尘</span>
+                <input data-visual-key="orbitalStarsEnabled" type="checkbox" />
+              </label>
+              <label class="tuner-range-row">
+                <span>轨道星尘数量 <output data-output-for="orbitalStarsCount"></output></span>
+                <input data-visual-key="orbitalStarsCount" type="range" min="0" max="120" step="1" />
+              </label>
+              <label class="tuner-range-row">
+                <span>轨道星尘透明度 <output data-output-for="orbitalStarsOpacity"></output></span>
+                <input data-visual-key="orbitalStarsOpacity" type="range" min="0" max="0.8" step="0.01" />
+              </label>
+              <label class="tuner-range-row">
+                <span>轨道星尘尺寸 <output data-output-for="orbitalStarsSize"></output></span>
+                <input data-visual-key="orbitalStarsSize" type="range" min="0.4" max="2.5" step="0.01" />
               </label>
             </section>
 
@@ -255,10 +311,6 @@
                 <span>产品环中心半径 <output data-output-for="productRadiusCenter"></output></span>
                 <input data-visual-key="productRadiusCenter" type="range" min="55" max="125" step="1" />
               </label>
-              <label class="tuner-range-row">
-                <span>产品环带宽 <output data-output-for="productBandWidth"></output></span>
-                <input data-visual-key="productBandWidth" type="range" min="8" max="50" step="1" />
-              </label>
               <div class="tuner-subtitle">P/Q技术圈层</div>
               <label class="tuner-range-row">
                 <span>P 工程技术中心半径 <output data-output-for="engineeringRadiusCenter"></output></span>
@@ -267,6 +319,22 @@
               <label class="tuner-range-row">
                 <span>P 工程技术分布带宽 <output data-output-for="engineeringBandWidth"></output></span>
                 <input data-visual-key="engineeringBandWidth" type="range" min="24" max="120" step="1" />
+              </label>
+              <label class="tuner-range-row">
+                <span>专业领域技术轨道径向展开 <output data-output-for="qRadialExpansion"></output></span>
+                <input data-visual-key="qRadialExpansion" type="range" min="0" max="1" step="0.01" />
+              </label>
+              <label class="tuner-range-row">
+                <span>专业领域技术轨道展开方向 <output data-output-for="qTrackDirection"></output></span>
+                <input data-visual-key="qTrackDirection" type="range" min="-1" max="1" step="2" />
+              </label>
+              <label class="tuner-range-row">
+                <span>专业领域技术轨道倾斜 <output data-output-for="qTrackTilt"></output></span>
+                <input data-visual-key="qTrackTilt" type="range" min="-1" max="1" step="0.01" />
+              </label>
+              <label class="tuner-range-row">
+                <span>专业领域技术轨道错层 <output data-output-for="qRadialStagger"></output></span>
+                <input data-visual-key="qRadialStagger" type="range" min="0" max="1" step="0.01" />
               </label>
               <label class="tuner-range-row">
                 <span>Q 前沿技术中心半径 <output data-output-for="frontierRadiusCenter"></output></span>
@@ -422,16 +490,32 @@
                 <input data-visual-key="frontierScale" type="range" min="0.50" max="2.20" step="0.01" />
               </label>
               <label class="tuner-range-row">
-                <span>节点辉光 <output data-output-for="nodeGlow"></output></span>
-                <input data-visual-key="nodeGlow" type="range" min="0" max="4.00" step="0.01" />
+                <span>识别态呼吸强度 <output data-output-for="recognitionPulseScale"></output></span>
+                <input data-visual-key="recognitionPulseScale" type="range" min="1.00" max="1.25" step="0.005" />
               </label>
               <label class="tuner-range-row">
-                <span>P 外环线宽 <output data-output-for="engineeringStrokeWidth"></output></span>
-                <input data-visual-key="engineeringStrokeWidth" type="range" min="0.50" max="3.50" step="0.01" />
+                <span>Q 辉光强度 <output data-output-for="engineeringGlow"></output></span>
+                <input data-visual-key="engineeringGlow" type="range" min="0" max="4.00" step="0.01" />
               </label>
               <label class="tuner-range-row">
-                <span>Q 描边线宽 <output data-output-for="frontierStrokeWidth"></output></span>
-                <input data-visual-key="frontierStrokeWidth" type="range" min="0" max="2.00" step="0.01" />
+                <span>Q 辉光范围 <output data-output-for="engineeringGlowRange"></output></span>
+                <input data-visual-key="engineeringGlowRange" type="range" min="0" max="24" step="0.25" />
+              </label>
+              <label class="tuner-range-row">
+                <span>Q 辉光衰减 <output data-output-for="engineeringGlowFalloff"></output></span>
+                <input data-visual-key="engineeringGlowFalloff" type="range" min="0" max="24" step="0.25" />
+              </label>
+              <label class="tuner-range-row">
+                <span>R 辉光强度 <output data-output-for="frontierGlow"></output></span>
+                <input data-visual-key="frontierGlow" type="range" min="0" max="8.00" step="0.01" />
+              </label>
+              <label class="tuner-range-row">
+                <span>R 辉光范围 <output data-output-for="frontierGlowRange"></output></span>
+                <input data-visual-key="frontierGlowRange" type="range" min="0" max="36" step="0.25" />
+              </label>
+              <label class="tuner-range-row">
+                <span>R 辉光衰减 <output data-output-for="frontierGlowFalloff"></output></span>
+                <input data-visual-key="frontierGlowFalloff" type="range" min="0" max="36" step="0.25" />
               </label>
               <label class="tuner-range-row">
                 <span>节点字号 <output data-output-for="labelSize"></output></span>
@@ -441,21 +525,23 @@
                 <span>文字描边 <output data-output-for="labelStrokeWidth"></output></span>
                 <input data-visual-key="labelStrokeWidth" type="range" min="0.50" max="4.50" step="0.05" />
               </label>
-              <label class="tuner-range-row">
-                <span>分区标题字号 <output data-output-for="sectorLabelSize"></output></span>
-                <input data-visual-key="sectorLabelSize" type="range" min="16" max="42" step="1" />
-              </label>
               <div class="tuner-subtitle">节点本体颜色</div>
               <div class="tuner-color-grid">
                 <label><span>数智化点</span><input data-node-color="digital" type="color" /></label>
                 <label><span>工业化点</span><input data-node-color="industrial" type="color" /></label>
                 <label><span>绿碳化点</span><input data-node-color="green" type="color" /></label>
               </div>
-              <div class="tuner-subtitle">节点辉光颜色</div>
+              <div class="tuner-subtitle">Q 辉光颜色</div>
               <div class="tuner-color-grid">
-                <label><span>数智化光</span><input data-node-glow-color="digital" type="color" /></label>
-                <label><span>工业化光</span><input data-node-glow-color="industrial" type="color" /></label>
-                <label><span>绿碳化光</span><input data-node-glow-color="green" type="color" /></label>
+                <label><span>数智化光</span><input data-engineering-glow-color="digital" type="color" /></label>
+                <label><span>工业化光</span><input data-engineering-glow-color="industrial" type="color" /></label>
+                <label><span>绿碳化光</span><input data-engineering-glow-color="green" type="color" /></label>
+              </div>
+              <div class="tuner-subtitle">R 辉光颜色</div>
+              <div class="tuner-color-grid">
+                <label><span>数智化光</span><input data-frontier-glow-color="digital" type="color" /></label>
+                <label><span>工业化光</span><input data-frontier-glow-color="industrial" type="color" /></label>
+                <label><span>绿碳化光</span><input data-frontier-glow-color="green" type="color" /></label>
               </div>
             </section>
 
@@ -467,26 +553,22 @@
           </div>
         </aside>
 
-        <div id="graphLegend" class="ring-guide" aria-label="当前图谱图例">
-        </div>
         <div id="graphEmptyState" class="graph-empty">
           <strong>正在加载技术全景</strong>
-          <span>载入30项工程专业技术与37项共性前沿技术。</span>
+          <span>载入30项专业领域技术与37项共性前沿技术。</span>
         </div>
-        <svg id="kgSvg" viewBox="0 0 960 820" preserveAspectRatio="xMidYMid meet" aria-label="核心产品、工程专业技术与共性前沿技术三层径向图"></svg>
       </div>
     </section>
 
     <aside id="technologyInsightDrawer" class="detail-panel stage-drawer right-drawer" aria-label="技术链路解读面板">
       <div class="section-title detail-title">
-        <span class="step-number">03</span>
         <div>
           <h2>技术链路解读</h2>
-          <p>节点来源、依据与上下游关联</p>
+          <p>节点来源 · 技术依据 · 上下游关联</p>
         </div>
       </div>
 
-      <div class="mode-card">
+      <div class="mode-card" hidden>
         <small>当前显示</small>
         <b id="displayMode">空状态</b>
       </div>
@@ -498,7 +580,7 @@
         <pre id="jsonBox">{}</pre>
       </details>
 
-      <div class="direction-note">
+      <div class="direction-note" hidden>
         <h3>技术分类</h3>
         <div id="graphSectorLegend"></div>
       </div>
@@ -585,17 +667,17 @@
     <div class="drawer-shell">
       <div class="modal-header">
         <div>
-          <h2>工程专业技术库</h2>
+          <h2>专业领域技术库</h2>
           <p>按数智化、工业化、绿碳化分组，只读。</p>
         </div>
-        <button class="icon-button" type="button" data-close-dialog="domainLibraryDialog" aria-label="关闭工程专业技术库">×</button>
+        <button class="icon-button" type="button" data-close-dialog="domainLibraryDialog" aria-label="关闭专业领域技术库">×</button>
       </div>
       <label class="search-label" for="domainSearch">关键词搜索</label>
-      <div class="profile-selector-block library-profile-selector" aria-label="工程专业技术库知识视角">
+      <div class="profile-selector-block library-profile-selector" aria-label="专业领域技术库知识视角">
         <span class="profile-selector-label">知识视角</span>
         <div class="profile-switcher" data-profile-switcher></div>
       </div>
-      <input id="domainSearch" class="search-input" type="search" placeholder="输入工程专业技术名称" />
+      <input id="domainSearch" class="search-input" type="search" placeholder="输入专业领域技术名称" />
       <p id="domainMatchCount" class="match-count">正在加载…</p>
       <div id="domainLibraryList" class="term-list"></div>
       <div class="modal-footer">

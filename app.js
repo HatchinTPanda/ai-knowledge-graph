@@ -67,55 +67,75 @@ const BACKGROUND_PRESETS = Object.freeze({
 });
 const VISUAL_TUNER_DEFAULTS = Object.freeze({
   backgroundPreset: "cosmic-a",
-  backgroundBrightness: 0.88,
+  backgroundBrightness: 1.09,
   backgroundSaturation: 0.78,
   backgroundOpacity: 0.78,
   backgroundScale: 1.32,
   backgroundOffsetX: 0,
   backgroundOffsetY: 36,
-  backgroundBlur: 0,
+  backgroundBlur: 1.25,
+  twinkleEnabled: true,
+  twinkleCount: 120,
+  twinkleBrightness: 2,
+  twinkleSpeed: 1,
+  twinkleSize: 1,
+  twinkleGlow: 1,
+  orbitMotionEnabled: true,
+  orbitMotionSpeed: 0.15,
+  orbitMotionDirection: "counterclockwise",
+  orbitalStarsEnabled: true,
+  orbitalStarsCount: 120,
+  orbitalStarsOpacity: 0.8,
+  orbitalStarsSize: 2.07,
   galaxyOpacity: 0.56,
-  galaxyScale: 1.26,
+  galaxyScale: 1.29,
   graphTilt: 8,
-  graphAspectRatio: 1.86,
-  productRadiusCenter: PRODUCT_ORBITAL_BAND.centerRadius,
-  productBandWidth: PRODUCT_ORBITAL_BAND.bandWidth,
-  engineeringRadiusCenter: 201,
-  engineeringBandWidth: 76,
-  frontierRadiusCenter: 347,
-  frontierBandWidth: 84,
+  graphAspectRatio: 2.05,
+  productRadiusCenter: 58,
+  productBandWidth: 8,
+  engineeringRadiusCenter: 187,
+  engineeringBandWidth: 120,
+  qRadialExpansion: 0.9,
+  qTrackDirection: -1,
+  qTrackTilt: -0.08,
+  qRadialStagger: 0,
+  frontierRadiusCenter: 327,
+  frontierBandWidth: 100,
   edgeCurvature: 1.5,
-  edgeDirection: "counterclockwise",
-  galaxyRotation: 12.5,
-  galaxyOffsetX: 0,
-  galaxyOffsetY: 0,
-  galaxyBrightness: 0.86,
-  galaxySaturation: 1.27,
-  galaxyContrast: 1.29,
-  sectorStrength: 0.88,
+  edgeDirection: "clockwise",
+  galaxyRotation: 12,
+  galaxyOffsetX: -39,
+  galaxyOffsetY: -1,
+  galaxyBrightness: 0.71,
+  galaxySaturation: 1.31,
+  galaxyContrast: 1.55,
+  sectorStrength: 0,
   sectorFeather: 51,
   sectorScale: 1.5,
   sectorRotation: 0,
   sectorRotationDigital: 0,
   sectorRotationIndustrial: 0,
   sectorRotationGreen: 0,
-  sectorLabelAngleDigital: SECTOR_FIELD_LAYOUTS["数智化"].labelAngle,
-  sectorLabelRadiusDigital: SECTOR_FIELD_LAYOUTS["数智化"].labelRadius,
-  sectorLabelAngleIndustrial: SECTOR_FIELD_LAYOUTS["工业化"].labelAngle,
-  sectorLabelRadiusIndustrial: SECTOR_FIELD_LAYOUTS["工业化"].labelRadius,
-  sectorLabelAngleGreen: SECTOR_FIELD_LAYOUTS["绿碳化"].labelAngle,
-  sectorLabelRadiusGreen: SECTOR_FIELD_LAYOUTS["绿碳化"].labelRadius,
+  sectorLabelAngleDigital: -70,
+  sectorLabelRadiusDigital: 458,
+  sectorLabelAngleIndustrial: 72,
+  sectorLabelRadiusIndustrial: 470,
+  sectorLabelAngleGreen: -103,
+  sectorLabelRadiusGreen: 449,
   shellOpacity: 0,
-  nodeScale: 1.70,
-  productScale: 1.00,
+  nodeScale: 1.53,
+  productScale: 0.83,
   engineeringScale: 1.00,
-  frontierScale: 1.00,
-  nodeGlow: 2.17,
-  engineeringStrokeWidth: 1.62,
-  frontierStrokeWidth: 0.32,
-  labelSize: 14.5,
-  labelStrokeWidth: 2.15,
-  sectorLabelSize: 22,
+  frontierScale: 1.22,
+  recognitionPulseScale: 1.09,
+  engineeringGlow: 1.39,
+  frontierGlow: 4,
+  engineeringGlowRange: 6.25,
+  engineeringGlowFalloff: 5,
+  frontierGlowRange: 12.8,
+  frontierGlowFalloff: 8,
+  labelSize: 14,
+  labelStrokeWidth: 0.5,
   sectorColors: {
     digital: "#00e5ff",
     industrial: "#9d72ff",
@@ -126,10 +146,15 @@ const VISUAL_TUNER_DEFAULTS = Object.freeze({
     industrial: "#9d72ff",
     green: "#23efad"
   },
-  nodeGlowColors: {
-    digital: "#00d9ff",
-    industrial: "#b37cff",
-    green: "#37f5bd"
+  engineeringGlowColors: {
+    digital: "#ffffff",
+    industrial: "#ffffff",
+    green: "#ffffff"
+  },
+  frontierGlowColors: {
+    digital: "#ffffff",
+    industrial: "#ffffff",
+    green: "#ffffff"
   }
 });
 
@@ -137,8 +162,22 @@ let visualSettings = cloneVisualSettings(VISUAL_TUNER_DEFAULTS);
 let appliedGraphTilt = Number(VISUAL_TUNER_DEFAULTS.graphTilt || 0);
 let appliedGraphAspectRatio = Number(VISUAL_TUNER_DEFAULTS.graphAspectRatio || GRAPH_GEOMETRY.xScale);
 let appliedRadialZoneSnapshot = null;
+let appliedQRadialExpansion = Number(VISUAL_TUNER_DEFAULTS.qRadialExpansion);
+let appliedQTrackDirection = Number(VISUAL_TUNER_DEFAULTS.qTrackDirection);
+let appliedQTrackTilt = Number(VISUAL_TUNER_DEFAULTS.qTrackTilt);
+let appliedQRadialStagger = Number(VISUAL_TUNER_DEFAULTS.qRadialStagger);
 let customBackgroundObjectUrl = null;
 let customBackgroundFileName = "";
+let twinkleStars = [];
+let twinkleAnimationFrame = null;
+let twinkleResizeObserver = null;
+let twinkleCanvasWidth = 0;
+let twinkleCanvasHeight = 0;
+let orbitMotionPaused = false;
+let orbitMotionOffset = 0;
+let orbitMotionLastTimestamp = null;
+let orbitalStars = [];
+let orbitalStarLayer = null;
 
 const state = {
   files: [],
@@ -166,6 +205,7 @@ const state = {
   graphPan: null,
   graphDidPan: false,
   selectedNodeKey: null,
+  legendFilter: null,
   leftDrawerOpen: false,
   rightDrawerOpen: false,
   graphLayoutPositions: new Map(),
@@ -266,6 +306,7 @@ function initializeApp() {
     visualTunerCopy: document.getElementById("visualTunerCopy"),
     visualTunerStatus: document.getElementById("visualTunerStatus"),
     cosmicSpaceImageLayer: document.getElementById("cosmicSpaceImageLayer"),
+    cosmicTwinkleLayer: document.getElementById("cosmicTwinkleLayer"),
     customBackgroundButton: document.getElementById("customBackgroundButton"),
     customBackgroundInput: document.getElementById("customBackgroundInput"),
     customBackgroundName: document.getElementById("customBackgroundName")
@@ -291,10 +332,22 @@ function initializeApp() {
   dom.domainSearch.addEventListener("input", () => filterKnowledgeEntries("engineering", dom.domainSearch.value));
   dom.frontierSearch.addEventListener("input", () => filterKnowledgeEntries("frontier", dom.frontierSearch.value));
   dom.leftDrawerToggle.addEventListener("click", () => {
-    setDrawerState("left", !state.leftDrawerOpen);
+    pauseOrbitMotion();
+    const willOpen = !state.leftDrawerOpen;
+    if (willOpen) {
+      setDrawerState("right", false);
+      setVisualTunerOpen(false);
+    }
+    setDrawerState("left", willOpen);
   });
   dom.rightDrawerToggle.addEventListener("click", () => {
-    setDrawerState("right", !state.rightDrawerOpen);
+    pauseOrbitMotion();
+    const willOpen = !state.rightDrawerOpen;
+    if (willOpen) {
+      setDrawerState("left", false);
+      setVisualTunerOpen(false);
+    }
+    setDrawerState("right", willOpen);
   });
   dom.kgSvg.addEventListener("click", handleGraphCanvasClick);
   dom.kgSvg.addEventListener("wheel", handleGraphWheel, { passive: false });
@@ -303,6 +356,7 @@ function initializeApp() {
   dom.kgSvg.addEventListener("pointerup", finishGraphPan);
   dom.kgSvg.addEventListener("pointercancel", finishGraphPan);
 
+  initializeTwinkleLayer();
   initializeVisualTuner();
   setDrawerState("right", false);
 
@@ -328,7 +382,8 @@ function cloneVisualSettings(source) {
     ...source,
     sectorColors: { ...source.sectorColors },
     nodeColors: { ...source.nodeColors },
-    nodeGlowColors: { ...source.nodeGlowColors }
+    engineeringGlowColors: { ...source.engineeringGlowColors },
+    frontierGlowColors: { ...source.frontierGlowColors }
   };
 }
 
@@ -346,8 +401,11 @@ function getNodeVisualColor(category) {
   return visualSettings.nodeColors[getVisualCategoryKey(category)] || "#00e5ff";
 }
 
-function getNodeGlowVisualColor(category) {
-  return visualSettings.nodeGlowColors[getVisualCategoryKey(category)] || getNodeVisualColor(category);
+function getNodeGlowVisualColor(category, type = "engineering") {
+  const colors = type === "frontier"
+    ? visualSettings.frontierGlowColors
+    : visualSettings.engineeringGlowColors;
+  return colors[getVisualCategoryKey(category)] || getNodeVisualColor(category);
 }
 
 function getSectorRotationOffset(category) {
@@ -365,13 +423,46 @@ function loadVisualSettings() {
     const stored = window.localStorage.getItem(VISUAL_TUNER_STORAGE_KEY);
     if (!stored) return cloneVisualSettings(VISUAL_TUNER_DEFAULTS);
     const parsed = JSON.parse(stored);
+    const legacyGlowColors = parsed.nodeGlowColors || {};
     const merged = {
       ...cloneVisualSettings(VISUAL_TUNER_DEFAULTS),
       ...parsed,
       sectorColors: { ...VISUAL_TUNER_DEFAULTS.sectorColors, ...(parsed.sectorColors || {}) },
       nodeColors: { ...VISUAL_TUNER_DEFAULTS.nodeColors, ...(parsed.nodeColors || {}) },
-      nodeGlowColors: { ...VISUAL_TUNER_DEFAULTS.nodeGlowColors, ...(parsed.nodeGlowColors || {}) }
+      engineeringGlowColors: {
+        ...VISUAL_TUNER_DEFAULTS.engineeringGlowColors,
+        ...legacyGlowColors,
+        ...(parsed.engineeringGlowColors || {})
+      },
+      frontierGlowColors: {
+        ...VISUAL_TUNER_DEFAULTS.frontierGlowColors,
+        ...legacyGlowColors,
+        ...(parsed.frontierGlowColors || {})
+      }
     };
+    if (!Object.prototype.hasOwnProperty.call(parsed, "engineeringGlow") && Number.isFinite(Number(parsed.nodeGlow))) {
+      merged.engineeringGlow = Number(parsed.nodeGlow);
+    }
+    if (!Object.prototype.hasOwnProperty.call(parsed, "frontierGlow") && Number.isFinite(Number(parsed.nodeGlow))) {
+      merged.frontierGlow = Number(parsed.nodeGlow);
+    }
+    if (
+      !Object.prototype.hasOwnProperty.call(parsed, "qRadialExpansion")
+      && Number.isFinite(Number(parsed.qTrackCurvature))
+    ) {
+      merged.qRadialExpansion = Number(parsed.qTrackCurvature);
+    }
+    delete merged.nodeGlow;
+    delete merged.nodeGlowColors;
+    delete merged.engineeringStrokeWidth;
+    delete merged.frontierStrokeWidth;
+    delete merged.qTrackCurvature;
+    delete merged.orbitMotionAngle;
+    delete merged.sectorLabelSize;
+    merged.orbitMotionSpeed = Math.min(
+      1,
+      Math.max(0.05, Number(merged.orbitMotionSpeed) || VISUAL_TUNER_DEFAULTS.orbitMotionSpeed)
+    );
     // 自定义图片使用浏览器临时对象URL，刷新后无法自动恢复，退回A预设。
     if (merged.backgroundPreset === "custom") merged.backgroundPreset = "cosmic-a";
     return merged;
@@ -395,8 +486,17 @@ function initializeVisualTuner() {
   appliedGraphTilt = Number(visualSettings.graphTilt || 0);
   appliedGraphAspectRatio = getGraphXScale(visualSettings);
   appliedRadialZoneSnapshot = getRadialZonesSnapshot(visualSettings);
+  appliedQRadialExpansion = getQRadialExpansion(visualSettings);
+  appliedQTrackDirection = getQTrackDirection(visualSettings);
+  appliedQTrackTilt = getQTrackTilt(visualSettings);
+  appliedQRadialStagger = getQRadialStagger(visualSettings);
 
-  dom.visualTunerToggle?.addEventListener("click", () => setVisualTunerOpen(true));
+  dom.visualTunerToggle?.addEventListener("click", () => {
+    pauseOrbitMotion();
+    setDrawerState("left", false);
+    setDrawerState("right", false);
+    setVisualTunerOpen(true);
+  });
   dom.visualTunerClose?.addEventListener("click", () => setVisualTunerOpen(false));
   dom.visualTunerReset?.addEventListener("click", () => {
     visualSettings = cloneVisualSettings(VISUAL_TUNER_DEFAULTS);
@@ -424,9 +524,19 @@ function initializeVisualTuner() {
     });
   });
 
+  dom.visualTunerPanel.querySelectorAll("[data-orbit-motion-direction]").forEach(button => {
+    button.addEventListener("click", () => {
+      visualSettings.orbitMotionDirection = button.dataset.orbitMotionDirection;
+      syncOrbitMotionDirectionControls();
+      applyVisualSettings();
+    });
+  });
+
   dom.visualTunerPanel.querySelectorAll("[data-visual-key]").forEach(input => {
     input.addEventListener("input", () => {
-      visualSettings[input.dataset.visualKey] = Number(input.value);
+      visualSettings[input.dataset.visualKey] = input.type === "checkbox"
+        ? input.checked
+        : Number(input.value);
       updateVisualControlOutput(input.dataset.visualKey);
       applyVisualSettings();
     });
@@ -446,9 +556,15 @@ function initializeVisualTuner() {
     });
   });
 
-  dom.visualTunerPanel.querySelectorAll("[data-node-glow-color]").forEach(input => {
+  dom.visualTunerPanel.querySelectorAll("[data-engineering-glow-color]").forEach(input => {
     input.addEventListener("input", () => {
-      visualSettings.nodeGlowColors[input.dataset.nodeGlowColor] = input.value;
+      visualSettings.engineeringGlowColors[input.dataset.engineeringGlowColor] = input.value;
+      applyVisualSettings();
+    });
+  });
+  dom.visualTunerPanel.querySelectorAll("[data-frontier-glow-color]").forEach(input => {
+    input.addEventListener("input", () => {
+      visualSettings.frontierGlowColors[input.dataset.frontierGlowColor] = input.value;
       applyVisualSettings();
     });
   });
@@ -469,7 +585,8 @@ function syncVisualTunerControls() {
   if (!dom.visualTunerPanel) return;
   dom.visualTunerPanel.querySelectorAll("[data-visual-key]").forEach(input => {
     const key = input.dataset.visualKey;
-    input.value = String(visualSettings[key]);
+    if (input.type === "checkbox") input.checked = Boolean(visualSettings[key]);
+    else input.value = String(visualSettings[key]);
     updateVisualControlOutput(key);
   });
   dom.visualTunerPanel.querySelectorAll("[data-visual-color]").forEach(input => {
@@ -478,11 +595,27 @@ function syncVisualTunerControls() {
   dom.visualTunerPanel.querySelectorAll("[data-node-color]").forEach(input => {
     input.value = visualSettings.nodeColors[input.dataset.nodeColor];
   });
-  dom.visualTunerPanel.querySelectorAll("[data-node-glow-color]").forEach(input => {
-    input.value = visualSettings.nodeGlowColors[input.dataset.nodeGlowColor];
+  dom.visualTunerPanel.querySelectorAll("[data-engineering-glow-color]").forEach(input => {
+    input.value = visualSettings.engineeringGlowColors[input.dataset.engineeringGlowColor];
+  });
+  dom.visualTunerPanel.querySelectorAll("[data-frontier-glow-color]").forEach(input => {
+    input.value = visualSettings.frontierGlowColors[input.dataset.frontierGlowColor];
   });
   syncBackgroundPresetControls();
   syncEdgeDirectionControls();
+  syncOrbitMotionDirectionControls();
+  syncProfileSpecificVisualControls();
+}
+
+function syncProfileSpecificVisualControls() {
+  const academic = state.activeProfileId === "academic";
+  ["qRadialExpansion", "qTrackDirection", "qTrackTilt", "qRadialStagger"].forEach(key => {
+    const control = dom.visualTunerPanel?.querySelector(`[data-visual-key="${key}"]`);
+    if (!control) return;
+    control.disabled = academic;
+    control.closest("label")?.classList.toggle("is-disabled", academic);
+    control.title = academic ? "学术研究视角使用独立Q布局，不应用该参数。" : "";
+  });
 }
 
 function syncEdgeDirectionControls() {
@@ -514,6 +647,10 @@ function updateVisualControlOutput(key) {
     productBandWidth: current => `${Math.round(current)}`,
     engineeringRadiusCenter: current => `${Math.round(current)}`,
     engineeringBandWidth: current => `${Math.round(current)}`,
+    qRadialExpansion: current => current.toFixed(2),
+    qTrackDirection: current => current < 0 ? "反向" : "正向",
+    qTrackTilt: current => current.toFixed(2),
+    qRadialStagger: current => current.toFixed(2),
     frontierRadiusCenter: current => `${Math.round(current)}`,
     frontierBandWidth: current => `${Math.round(current)}`,
     edgeCurvature: current => `${current.toFixed(2)}×`,
@@ -541,12 +678,24 @@ function updateVisualControlOutput(key) {
     productScale: current => `${current.toFixed(2)}×`,
     engineeringScale: current => `${current.toFixed(2)}×`,
     frontierScale: current => `${current.toFixed(2)}×`,
-    nodeGlow: current => `${current.toFixed(2)}×`,
-    engineeringStrokeWidth: current => `${current.toFixed(2)}px`,
-    frontierStrokeWidth: current => `${current.toFixed(2)}px`,
+    recognitionPulseScale: current => `${current.toFixed(3)}×`,
+    engineeringGlow: current => `${current.toFixed(2)}×`,
+    frontierGlow: current => `${current.toFixed(2)}×`,
+    engineeringGlowRange: current => `${current.toFixed(1)}px`,
+    engineeringGlowFalloff: current => `${current.toFixed(1)}px`,
+    frontierGlowRange: current => `${current.toFixed(1)}px`,
+    frontierGlowFalloff: current => `${current.toFixed(1)}px`,
+    twinkleCount: current => `${Math.round(current)}`,
+    twinkleBrightness: current => `${current.toFixed(2)}×`,
+    twinkleSpeed: current => `${current.toFixed(2)}×`,
+    twinkleSize: current => `${current.toFixed(2)}×`,
+    twinkleGlow: current => `${current.toFixed(2)}×`,
+    orbitMotionSpeed: current => `${current.toFixed(2)}×`,
+    orbitalStarsCount: current => `${Math.round(current)}`,
+    orbitalStarsOpacity: current => current.toFixed(2),
+    orbitalStarsSize: current => `${current.toFixed(2)}×`,
     labelSize: current => `${current.toFixed(1)}px`,
-    labelStrokeWidth: current => `${current.toFixed(2)}px`,
-    sectorLabelSize: current => `${Math.round(current)}px`
+    labelStrokeWidth: current => `${current.toFixed(2)}px`
   };
   output.value = formats[key] ? formats[key](Number(value)) : String(value);
   output.textContent = output.value;
@@ -571,15 +720,22 @@ function applyVisualSettings({ save = true } = {}) {
   root.style.setProperty("--visual-shell-opacity", visualSettings.shellOpacity);
   root.style.setProperty("--visual-node-label-size", `${visualSettings.labelSize}px`);
   root.style.setProperty("--visual-label-stroke-width", `${visualSettings.labelStrokeWidth}px`);
-  root.style.setProperty("--visual-engineering-stroke-width", `${visualSettings.engineeringStrokeWidth}px`);
-  root.style.setProperty("--visual-frontier-stroke-width", `${visualSettings.frontierStrokeWidth}px`);
-  root.style.setProperty("--visual-sector-label-size", `${visualSettings.sectorLabelSize}px`);
-  root.style.setProperty("--visual-node-glow-engineering", `${3.4 * visualSettings.nodeGlow}px`);
-  root.style.setProperty("--visual-node-glow-frontier", `${3.2 * visualSettings.nodeGlow}px`);
-  root.style.setProperty("--visual-node-glow-related", `${5 * visualSettings.nodeGlow}px`);
+  root.style.setProperty("--visual-recognition-pulse-scale", visualSettings.recognitionPulseScale);
+  const engineeringGlowOpacity = Math.min(96, Math.max(0, visualSettings.engineeringGlow * 55));
+  const frontierGlowOpacity = Math.min(96, Math.max(0, visualSettings.frontierGlow * 24));
+  root.style.setProperty("--visual-engineering-glow-range", `${visualSettings.engineeringGlowRange}px`);
+  root.style.setProperty("--visual-engineering-glow-falloff", `${visualSettings.engineeringGlowFalloff}px`);
+  root.style.setProperty("--visual-engineering-glow-opacity", `${engineeringGlowOpacity}%`);
+  root.style.setProperty("--visual-engineering-glow-soft-opacity", `${engineeringGlowOpacity * 0.38}%`);
+  root.style.setProperty("--visual-frontier-glow-range", `${visualSettings.frontierGlowRange}px`);
+  root.style.setProperty("--visual-frontier-glow-falloff", `${visualSettings.frontierGlowFalloff}px`);
+  root.style.setProperty("--visual-frontier-glow-opacity", `${frontierGlowOpacity}%`);
+  root.style.setProperty("--visual-frontier-glow-soft-opacity", `${frontierGlowOpacity * 0.38}%`);
   root.style.setProperty("--category-digital", visualSettings.nodeColors.digital);
   root.style.setProperty("--category-industrial", visualSettings.nodeColors.industrial);
   root.style.setProperty("--category-green", visualSettings.nodeColors.green);
+  applyTwinkleSettings();
+  applyOrbitalStarSettings();
 
   GRAPH_CONFIG.colors = GRAPH_CONFIG.categories.map(category => getNodeVisualColor(category));
   applyUnifiedGraphGeometry();
@@ -601,6 +757,278 @@ function applyBackgroundVisual() {
   }
   dom.cosmicSpaceImageLayer.style.backgroundImage = `url("${imageUrl}")`;
   syncBackgroundPresetControls();
+}
+
+function initializeTwinkleLayer() {
+  const canvas = dom.cosmicTwinkleLayer;
+  if (!canvas) return;
+  resizeTwinkleCanvas();
+  if (typeof ResizeObserver === "function") {
+    twinkleResizeObserver = new ResizeObserver(resizeTwinkleCanvas);
+    twinkleResizeObserver.observe(canvas.parentElement);
+  } else {
+    window.addEventListener("resize", resizeTwinkleCanvas);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopTwinkleAnimation(false);
+    else applyTwinkleSettings();
+  });
+}
+
+function createTwinkleStar() {
+  const sizeRoll = Math.random();
+  const radius = sizeRoll < 0.7
+    ? 0.5 + Math.random() * 0.5
+    : sizeRoll < 0.95
+      ? 1 + Math.random() * 0.5
+      : 1.5 + Math.random() * 0.7;
+  const isBright = sizeRoll >= 0.95;
+  return {
+    x: Math.random(),
+    y: Math.random(),
+    radius,
+    baseOpacity: isBright ? 0.48 : 0.27 + Math.random() * 0.14,
+    amplitude: isBright ? 0.2 + Math.random() * 0.03 : 0.08 + Math.random() * 0.08,
+    period: 2.5 + Math.random() * 3.5,
+    phase: Math.random() * Math.PI * 2,
+    color: Math.random() < 0.12 ? "#DDF8FF" : "#F2FCFF",
+    isBright
+  };
+}
+
+function ensureTwinkleStarCount(count) {
+  const targetCount = Math.round(clamp(Number(count) || 0, 0, 120));
+  if (twinkleStars.length > targetCount) {
+    twinkleStars.length = targetCount;
+    return;
+  }
+  while (twinkleStars.length < targetCount) twinkleStars.push(createTwinkleStar());
+}
+
+function resizeTwinkleCanvas() {
+  const canvas = dom.cosmicTwinkleLayer;
+  if (!canvas) return;
+  const bounds = canvas.getBoundingClientRect();
+  const width = Math.max(1, Math.round(bounds.width));
+  const height = Math.max(1, Math.round(bounds.height));
+  const pixelRatio = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+  const pixelWidth = Math.round(width * pixelRatio);
+  const pixelHeight = Math.round(height * pixelRatio);
+  if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+    canvas.width = pixelWidth;
+    canvas.height = pixelHeight;
+  }
+  twinkleCanvasWidth = width;
+  twinkleCanvasHeight = height;
+}
+
+function clearTwinkleCanvas() {
+  const canvas = dom.cosmicTwinkleLayer;
+  const context = canvas?.getContext("2d");
+  if (!canvas || !context) return;
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+function stopTwinkleAnimation(clearCanvas = true) {
+  if (twinkleAnimationFrame !== null) {
+    window.cancelAnimationFrame(twinkleAnimationFrame);
+    twinkleAnimationFrame = null;
+  }
+  if (clearCanvas) clearTwinkleCanvas();
+}
+
+function applyTwinkleSettings() {
+  const enabled = Boolean(visualSettings.twinkleEnabled);
+  const count = Math.round(Number(visualSettings.twinkleCount) || 0);
+  ensureTwinkleStarCount(count);
+  if (enabled && count > 0) resizeTwinkleCanvas();
+  else clearTwinkleCanvas();
+  if (!visualSettings.orbitMotionEnabled && orbitMotionOffset !== 0) {
+    applyOrbitMotionDelta(-orbitMotionOffset);
+    orbitMotionOffset = 0;
+  }
+  if (!document.hidden && shouldRunVisualAnimation() && twinkleAnimationFrame === null) {
+    twinkleAnimationFrame = window.requestAnimationFrame(renderTwinkleFrame);
+  }
+}
+
+function syncOrbitMotionDirectionControls() {
+  if (!dom.visualTunerPanel) return;
+  dom.visualTunerPanel.querySelectorAll("[data-orbit-motion-direction]").forEach(button => {
+    const isActive = button.dataset.orbitMotionDirection === visualSettings.orbitMotionDirection;
+    button.classList.toggle("is-active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  });
+}
+
+function shouldRunVisualAnimation() {
+  const twinkleActive = Boolean(visualSettings.twinkleEnabled) && twinkleStars.length > 0;
+  const orbitActive = Boolean(visualSettings.orbitMotionEnabled) && state.graphLayoutNodes.length > 0;
+  return twinkleActive || orbitActive;
+}
+
+function renderTwinkleFrame(timestamp) {
+  twinkleAnimationFrame = null;
+  if (document.hidden) return;
+  updateOrbitMotion(timestamp);
+  const twinkleActive = Boolean(visualSettings.twinkleEnabled) && twinkleStars.length > 0;
+  const canvas = dom.cosmicTwinkleLayer;
+  const context = canvas?.getContext("2d");
+  if (twinkleActive && canvas && context && twinkleCanvasWidth && twinkleCanvasHeight) {
+    const pixelRatio = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    const brightness = Math.max(0, Number(visualSettings.twinkleBrightness) || 0);
+    const speed = Math.max(0.01, Number(visualSettings.twinkleSpeed) || 1);
+    const sizeScale = Math.max(0, Number(visualSettings.twinkleSize) || 1);
+    const glow = Math.max(0, Number(visualSettings.twinkleGlow) || 0);
+    const timeSeconds = timestamp / 1000;
+
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+    twinkleStars.forEach(star => {
+      const oscillation = Math.sin(timeSeconds * speed * Math.PI * 2 / star.period + star.phase);
+      const maximumOpacity = star.isBright ? 0.75 : 0.55;
+      const baseOpacity = clamp(star.baseOpacity + oscillation * star.amplitude, 0.15, maximumOpacity);
+      const opacity = Math.min(1, baseOpacity * brightness);
+      const radius = star.radius * sizeScale;
+      if (opacity <= 0 || radius <= 0) return;
+
+      context.globalAlpha = Math.min(1, opacity);
+      context.fillStyle = star.color;
+      context.shadowColor = star.isBright ? star.color : "transparent";
+      context.shadowBlur = star.isBright ? radius * glow * 3.2 : 0;
+      context.beginPath();
+      context.arc(star.x * twinkleCanvasWidth, star.y * twinkleCanvasHeight, radius, 0, Math.PI * 2);
+      context.fill();
+    });
+
+    context.globalAlpha = 1;
+    context.shadowBlur = 0;
+  }
+  if (shouldRunVisualAnimation()) {
+    twinkleAnimationFrame = window.requestAnimationFrame(renderTwinkleFrame);
+  }
+}
+
+function updateOrbitMotion(timestamp) {
+  const previousTimestamp = orbitMotionLastTimestamp;
+  orbitMotionLastTimestamp = timestamp;
+  if (
+    !visualSettings.orbitMotionEnabled
+    || orbitMotionPaused
+    || !state.graphLayoutNodes.length
+    || state.graphSimulation
+  ) return;
+  if (previousTimestamp !== null) {
+    const elapsedMs = Math.min(100, Math.max(0, timestamp - previousTimestamp));
+    const speed = clamp(Number(visualSettings.orbitMotionSpeed) || 0.15, 0.05, 1);
+    const direction = visualSettings.orbitMotionDirection === "counterclockwise" ? -1 : 1;
+    const delta = direction * elapsedMs * 360 * speed / 60000;
+    if (Math.abs(delta) > 1e-6) applyOrbitMotionDelta(delta);
+    orbitMotionOffset = (orbitMotionOffset + delta) % 360;
+  }
+}
+
+function applyOrbitMotionDelta(deltaAngle) {
+  if (!state.graphLayoutNodes.length || !Number.isFinite(deltaAngle)) return;
+  state.graphLayoutNodes.forEach(node => {
+    const polar = graphPointToLogicalPolar(node, GRAPH_CENTER.x, GRAPH_CENTER.y);
+    const point = graphPolar(GRAPH_CENTER.x, GRAPH_CENTER.y, polar.radius, polar.angle + deltaAngle);
+    node.x = point.x;
+    node.y = point.y;
+    if (node.fx != null || node.fy != null) {
+      node.fx = point.x;
+      node.fy = point.y;
+    }
+    const element = state.graphNodeBindings.get(node.id);
+    if (element) updateGraphNodeGeometry(element, node, GRAPH_CENTER.x, GRAPH_CENTER.y);
+  });
+  updateOrbitalStarPositions(orbitMotionOffset + deltaAngle);
+  applyRelationshipEdgePaths();
+}
+
+function seededOrbitalStarValue(index, salt) {
+  const value = Math.sin((index + 1) * 127.1 + salt * 311.7) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+function createOrbitalStar(index) {
+  return {
+    angle: seededOrbitalStarValue(index, 1) * 360,
+    radialT: seededOrbitalStarValue(index, 2),
+    radius: 0.45 + seededOrbitalStarValue(index, 3) * 0.65,
+    opacity: 0.5 + seededOrbitalStarValue(index, 4) * 0.5,
+    color: seededOrbitalStarValue(index, 5) > 0.78 ? "#dff7ff" : "#f3fbff"
+  };
+}
+
+function ensureOrbitalStarCount(count) {
+  const targetCount = clamp(Math.round(Number(count) || 0), 0, 120);
+  if (orbitalStars.length > targetCount) orbitalStars.length = targetCount;
+  while (orbitalStars.length < targetCount) {
+    orbitalStars.push(createOrbitalStar(orbitalStars.length));
+  }
+}
+
+function syncOrbitalStarElements() {
+  if (!orbitalStarLayer) return;
+  while (orbitalStarLayer.children.length > orbitalStars.length) {
+    orbitalStarLayer.lastElementChild?.remove();
+  }
+  while (orbitalStarLayer.children.length < orbitalStars.length) {
+    orbitalStarLayer.appendChild(createSvgElement("circle", { class: "orbital-star" }));
+  }
+}
+
+function updateOrbitalStarPositions(angleOffset = orbitMotionOffset) {
+  if (!orbitalStarLayer) return;
+  const productZone = getRadialZone("product");
+  const innerRadius = Math.min(170, productZone.max + 20);
+  const outerRadius = 384;
+  const innerSquared = innerRadius * innerRadius;
+  const radialSpanSquared = outerRadius * outerRadius - innerSquared;
+  const sizeScale = clamp(Number(visualSettings.orbitalStarsSize) || 0, 0.4, 2.5);
+  const opacityScale = clamp(Number(visualSettings.orbitalStarsOpacity) || 0, 0, 1);
+
+  orbitalStars.forEach((star, index) => {
+    const element = orbitalStarLayer.children[index];
+    if (!element) return;
+    const radius = Math.sqrt(innerSquared + star.radialT * radialSpanSquared);
+    const point = graphPolar(
+      GRAPH_CENTER.x,
+      GRAPH_CENTER.y,
+      radius,
+      star.angle + angleOffset
+    );
+    element.setAttribute("cx", point.x);
+    element.setAttribute("cy", point.y);
+    element.setAttribute("r", star.radius * sizeScale);
+    element.setAttribute("fill", star.color);
+    element.setAttribute("opacity", star.opacity * opacityScale);
+  });
+}
+
+function applyOrbitalStarSettings() {
+  ensureOrbitalStarCount(visualSettings.orbitalStarsCount);
+  syncOrbitalStarElements();
+  if (!orbitalStarLayer) return;
+  orbitalStarLayer.classList.toggle(
+    "is-disabled",
+    !visualSettings.orbitalStarsEnabled || orbitalStars.length === 0
+  );
+  updateOrbitalStarPositions();
+}
+
+function pauseOrbitMotion() {
+  orbitMotionPaused = true;
+}
+
+function resumeOrbitMotion() {
+  orbitMotionPaused = false;
+  orbitMotionLastTimestamp = null;
+  applyTwinkleSettings();
 }
 
 function syncBackgroundPresetControls() {
@@ -664,6 +1092,22 @@ function getGraphXScale(settings = visualSettings) {
   return clamp(Number(settings?.graphAspectRatio ?? VISUAL_TUNER_DEFAULTS.graphAspectRatio), 1.05, 2.1);
 }
 
+function getQRadialStagger(settings = visualSettings) {
+  return clamp(Number(settings?.qRadialStagger ?? VISUAL_TUNER_DEFAULTS.qRadialStagger), 0, 1);
+}
+
+function getQRadialExpansion(settings = visualSettings) {
+  return clamp(Number(settings?.qRadialExpansion ?? VISUAL_TUNER_DEFAULTS.qRadialExpansion), 0, 1);
+}
+
+function getQTrackDirection(settings = visualSettings) {
+  return Number(settings?.qTrackDirection ?? VISUAL_TUNER_DEFAULTS.qTrackDirection) < 0 ? -1 : 1;
+}
+
+function getQTrackTilt(settings = visualSettings) {
+  return clamp(Number(settings?.qTrackTilt ?? VISUAL_TUNER_DEFAULTS.qTrackTilt), -1, 1);
+}
+
 function getRadialZone(type, settings = visualSettings) {
   if (type === "product") {
     const center = Number(settings?.productRadiusCenter ?? VISUAL_TUNER_DEFAULTS.productRadiusCenter);
@@ -724,6 +1168,14 @@ function applyUnifiedGraphGeometry() {
   const nextTilt = Number(visualSettings.graphTilt || 0);
   const nextXScale = getGraphXScale();
   const nextZones = getRadialZonesSnapshot();
+  const nextQRadialExpansion = getQRadialExpansion();
+  const nextQTrackDirection = getQTrackDirection();
+  const nextQTrackTilt = getQTrackTilt();
+  const nextQRadialStagger = getQRadialStagger();
+  const qTrackChanged = Math.abs(nextQRadialExpansion - appliedQRadialExpansion) > 1e-6
+    || nextQTrackDirection !== appliedQTrackDirection
+    || Math.abs(nextQTrackTilt - appliedQTrackTilt) > 1e-6
+    || Math.abs(nextQRadialStagger - appliedQRadialStagger) > 1e-6;
   const previousZones = appliedRadialZoneSnapshot || getRadialZonesSnapshot(VISUAL_TUNER_DEFAULTS);
   const productZoneChanged = ["min", "max"].some(boundary =>
     Math.abs(previousZones.product[boundary] - nextZones.product[boundary]) > 1e-6
@@ -779,8 +1231,14 @@ function applyUnifiedGraphGeometry() {
   appliedGraphTilt = nextTilt;
   appliedGraphAspectRatio = nextXScale;
   appliedRadialZoneSnapshot = nextZones;
+  appliedQRadialExpansion = nextQRadialExpansion;
+  appliedQTrackDirection = nextQTrackDirection;
+  appliedQTrackTilt = nextQTrackTilt;
+  appliedQRadialStagger = nextQRadialStagger;
+  if (qTrackChanged) applyCurrentEngineeringTrackLayout();
   if (productZoneChanged) applyCurrentProductOrbitalLayout();
   applyGraphShellGeometry();
+  updateOrbitalStarPositions();
 }
 
 function applyCurrentProductOrbitalLayout() {
@@ -969,7 +1427,8 @@ function applyLiveCategoryColors() {
   if (!dom.kgSvg) return;
   dom.kgSvg.querySelectorAll(".graph-node[data-category]").forEach(node => {
     node.style.setProperty("--node-color", getNodeVisualColor(node.dataset.category));
-    node.style.setProperty("--node-glow-color", getNodeGlowVisualColor(node.dataset.category));
+    const nodeType = node.classList.contains("frontier-node") ? "frontier" : "engineering";
+    node.style.setProperty("--node-glow-color", getNodeGlowVisualColor(node.dataset.category, nodeType));
   });
   dom.kgSvg.querySelectorAll(".technology-sector[data-category], .technology-sector-gradient[data-category]").forEach(field => {
     field.style.setProperty("--sector-color", getSectorVisualColor(field.dataset.category));
@@ -1604,7 +2063,7 @@ function showKnowledgeLoadFailure(kind, error) {
   const isDomain = kind === "domain" || kind === "engineering";
   const matchElement = isDomain ? dom.domainMatchCount : dom.frontierMatchCount;
   const listElement = isDomain ? dom.domainLibraryList : dom.frontierLibraryList;
-  const baseMessage = isDomain ? "工程专业技术库加载失败。" : "共性前沿技术库加载失败。";
+  const baseMessage = isDomain ? "专业领域技术库加载失败。" : "共性前沿技术库加载失败。";
   const runtimeHelp = state.directFileMode
     ? "请使用VS Code的Live Server打开index.html，并确认浏览器地址以http://开头。"
     : "请检查受控术语JSON是否可访问。";
@@ -1646,7 +2105,7 @@ function renderEngineeringLibrary(entries) {
     categoryOrder: TECHNOLOGY_CATEGORY_ORDER,
     matchElement: dom.domainMatchCount,
     listElement: dom.domainLibraryList,
-    emptyMessage: "没有匹配的工程专业技术。",
+    emptyMessage: "没有匹配的专业领域技术。",
     kind: "engineering"
   });
 }
@@ -2333,12 +2792,15 @@ function renderEmptyResults(modeLabel = "空状态") {
   state.graphEdgeBindings = [];
   state.graphNodeBindings = new Map();
   state.graphPrimaryParentByFrontierId = new Map();
+  state.legendFilter = null;
+  clearGraphLegendFilterClasses();
   renderGraphLegend();
   setResultCounts(0, 0, 0);
   dom.kgSvg.replaceChildren();
+  dom.kgSvg.classList.remove("is-recognition-breathing");
   resetGraphViewport();
   dom.graphEmptyState.hidden = false;
-  dom.graphDescription.textContent = "核心产品—工程专业技术—共性前沿技术三层关联视图";
+  dom.graphDescription.textContent = "核心产品—专业领域技术—共性前沿技术三层关联视图";
   dom.displayMode.textContent = modeLabel;
   dom.detailBox.textContent = "当前暂无分析结果。";
   dom.jsonBox.textContent = "{}";
@@ -2349,12 +2811,13 @@ function renderGraphLegend() {
   dom.graphSectorLegend.replaceChildren();
 
   [
-    ["核心产品", "product"],
-    ["工程专业技术", "engineering"],
-    ["共性前沿技术", "frontier"]
-  ].forEach(([label, type]) => {
-    const legend = document.createElement("span");
-    legend.className = "graph-type-legend";
+    ["全部显示", "all", "all"],
+    ["核心产品", "product", "type:product"],
+    ["专业领域技术", "engineering", "type:engineering"],
+    ["共性前沿技术", "frontier", "type:frontier"]
+  ].forEach(([label, type, filterId]) => {
+    const legend = createGraphLegendButton(label, filterId);
+    legend.classList.add("graph-type-legend");
     const marker = document.createElement("i");
     marker.className = `graph-type-marker ${type}`;
     legend.append(marker, document.createTextNode(label));
@@ -2363,7 +2826,7 @@ function renderGraphLegend() {
 
   GRAPH_CONFIG.categories.forEach(category => {
     const color = getCategoryColor(category);
-    const legend = document.createElement("span");
+    const legend = createGraphLegendButton(category, `category:${category}`);
     const dot = document.createElement("i");
     dot.style.backgroundColor = color;
     legend.append(dot, document.createTextNode(category));
@@ -2374,6 +2837,77 @@ function renderGraphLegend() {
     detailLegend.style.setProperty("--legend-color", color);
     dom.graphSectorLegend.appendChild(detailLegend);
   });
+}
+
+function applyCurrentEngineeringTrackLayout() {
+  if (state.activeProfileId === "academic" || !state.graphLayoutNodes.length) return;
+  const engineeringTechnologies = Array.isArray(state.graphData?.engineering_technologies)
+    ? state.graphData.engineering_technologies
+    : [];
+  if (!engineeringTechnologies.length) return;
+
+  const preservedNonEngineeringPositions = new Map(
+    state.graphLayoutNodes
+      .filter(node => node.type !== "engineering")
+      .map(node => [node.id, { x: node.x, y: node.y, fx: node.fx, fy: node.fy }])
+  );
+  stopGraphLayoutSimulation();
+  state.graphLayoutNodes.filter(node => node.type !== "engineering").forEach(node => {
+    const preserved = preservedNonEngineeringPositions.get(node.id);
+    if (!preserved) return;
+    node.x = preserved.x;
+    node.y = preserved.y;
+    node.fx = preserved.fx;
+    node.fy = preserved.fy;
+  });
+  const positions = createEngineeringPositions(
+    engineeringTechnologies,
+    GRAPH_CENTER.x,
+    GRAPH_CENTER.y
+  );
+  const positionById = new Map(
+    positions.map(position => [String(position.item.engineering_id), position])
+  );
+  state.graphLayoutNodes.filter(node => node.type === "engineering").forEach(node => {
+    const position = positionById.get(String(node.item.engineering_id));
+    if (!position) return;
+    const displayedPosition = Math.abs(orbitMotionOffset) > 0.0001
+      ? graphPolar(
+        GRAPH_CENTER.x,
+        GRAPH_CENTER.y,
+        position.radius,
+        position.angle + orbitMotionOffset
+      )
+      : position;
+    node.x = displayedPosition.x;
+    node.y = displayedPosition.y;
+    node.anchorX = displayedPosition.x;
+    node.anchorY = displayedPosition.y;
+    node.targetRadius = position.radius;
+    node.labelAngle = (position.angle + orbitMotionOffset) * Math.PI / 180;
+    if (node.fx != null || node.fy != null) {
+      node.fx = displayedPosition.x;
+      node.fy = displayedPosition.y;
+    }
+    const element = state.graphNodeBindings.get(node.id);
+    if (element) updateGraphNodeGeometry(element, node, GRAPH_CENTER.x, GRAPH_CENTER.y);
+  });
+  state.graphLayoutNodes.filter(node => node.type === "engineering").forEach(node => {
+    state.graphLayoutPositions.set(node.id, { x: node.x, y: node.y });
+  });
+  applyRelationshipEdgePaths();
+}
+
+function createGraphLegendButton(label, filterId) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "graph-legend-filter";
+  button.dataset.legendFilter = filterId;
+  button.setAttribute("aria-label", `按${label}聚焦图谱`);
+  button.setAttribute("aria-pressed", String(state.legendFilter === filterId));
+  button.classList.toggle("is-active", state.legendFilter === filterId);
+  button.addEventListener("click", () => setGraphLegendFilter(filterId));
+  return button;
 }
 
 function renderActiveGraph() {
@@ -2392,6 +2926,8 @@ function renderActiveGraph() {
     ? data.engineering_frontier_mappings
     : [];
 
+  state.legendFilter = null;
+  clearGraphLegendFilterClasses();
   renderGraphLegend();
   const currentStats = computeCurrentGraphStats(data);
   setResultCounts(currentStats.productCount, currentStats.engineeringCount, currentStats.frontierCount);
@@ -2403,10 +2939,11 @@ function renderActiveGraph() {
     productEngineeringRelations,
     engineeringFrontierMappings
   });
+  syncRecognitionBreathingState();
   dom.graphEmptyState.hidden = true;
   const realDocumentCount = data?.metadata?.source_document_count || products.length;
   const profile = getActiveProfileDefinition();
-  const qLabel = profile?.profile_id === "academic" ? "学术研究领域" : "工程专业技术";
+  const qLabel = profile?.profile_id === "academic" ? "学术研究领域" : "专业领域技术";
   dom.graphDescription.textContent = products.length
     ? `${profile?.name || "当前视角"} · 已汇总${realDocumentCount}份任务书 · 相关技术链路点亮，其余技术保留为全景背景`
     : profile?.status === "planned"
@@ -2416,7 +2953,7 @@ function renderActiveGraph() {
   dom.detailBox.textContent = products.length
     ? "点击节点查看当前科研产品的三层技术链路。"
     : profile?.status === "planned"
-      ? `${profile.name}工程专业技术库尚未建设；可查看共享共性前沿技术节点。`
+      ? `${profile.name}专业领域技术库尚未建设；可查看共享共性前沿技术节点。`
       : `当前展示${profile?.name || "当前视角"}技术全景。点击${qLabel}或共性前沿技术查看详情。`;
   dom.jsonBox.textContent = JSON.stringify(data, null, 2);
 }
@@ -2462,6 +2999,8 @@ function drawThreeLayerGraph({
   engineeringFrontierMappings
 }) {
   stopGraphLayoutSimulation();
+  orbitMotionOffset = 0;
+  orbitMotionLastTimestamp = null;
   const svg = dom.kgSvg;
   svg.replaceChildren();
   resetGraphViewport();
@@ -2473,6 +3012,12 @@ function drawThreeLayerGraph({
   drawCategorySectors(svg, centerX, centerY);
   drawTechnologyShell(svg, centerX, centerY);
   drawOrbitalTraces(svg, centerX, centerY);
+  orbitalStarLayer = createSvgElement("g", {
+    class: "orbital-star-layer",
+    "aria-hidden": "true"
+  });
+  svg.appendChild(orbitalStarLayer);
+  applyOrbitalStarSettings();
   if (!hasProducts) drawProductLandingZone(svg, centerX, centerY);
 
   const orbitalLayout = computeOrbitalLayout({
@@ -2712,30 +3257,6 @@ function drawCategorySectors(svg, centerX, centerY) {
     });
     svg.appendChild(field);
 
-    const labelPoint = getSectorLabelAnchor(zone.category, layout);
-    const { guideStart, guideEnd } = getSectorLabelGuidePoints(labelPoint);
-    svg.appendChild(createSvgElement("line", {
-      x1: guideStart.x,
-      y1: guideStart.y,
-      x2: guideEnd.x,
-      y2: guideEnd.y,
-      class: "sector-label-guide",
-      stroke: color,
-      "data-category": zone.category
-    }));
-    svg.appendChild(createSvgElement("circle", {
-      cx: guideEnd.x,
-      cy: guideEnd.y,
-      r: 2.2,
-      class: "sector-label-dot",
-      fill: color,
-      "data-category": zone.category
-    }));
-
-    const label = createSvgText(labelPoint.x, labelPoint.y, zone.category, "sector-label");
-    label.setAttribute("fill", color);
-    label.setAttribute("data-category", zone.category);
-    svg.appendChild(label);
   });
   svg.prepend(defs);
   applySectorVisualTransforms();
@@ -2779,8 +3300,10 @@ function computeProductAnchoredLayout({
       productId,
       linkedEngineering,
       preferredAngle: computeProductPreferredAngle(
-        linkedEngineering.map(entry => entry.position.angle),
-        fallbackAngle
+        linkedEngineering,
+        fallbackAngle,
+        centerX,
+        centerY
       )
     };
   }).sort((left, right) => {
@@ -2792,49 +3315,53 @@ function computeProductAnchoredLayout({
   });
 
   const productZone = getRadialZone("product");
-  const productRadii = [productZone.min, productZone.max];
-  const angleOffsets = [0, -8, 8, -16, 16, -24, 24];
+  const productTrackRadius = (productZone.min + productZone.max) / 2;
+  const minimumAngleSpacing = clamp(330 / Math.max(1, descriptors.length), 10, 28);
+  const angleOffsets = [0];
+  for (let offset = 2; offset <= 180; offset += 2) angleOffsets.push(-offset, offset);
   const placedProducts = [];
 
   descriptors.forEach(descriptor => {
     let bestCandidate = null;
-    productRadii.forEach((radius, laneIndex) => {
-      angleOffsets.forEach((angleOffset, offsetIndex) => {
-        const angle = descriptor.preferredAngle + angleOffset;
-        const point = graphPolar(centerX, centerY, radius, angle);
-        const relationshipCost = computeProductRelationshipDistanceCost(
-          point,
-          descriptor.linkedEngineering
-        );
-        const crossingPenalty = computeProductEdgeCrossingPenalty(
-          point,
-          descriptor.linkedEngineering,
-          placedProducts
-        );
-        const collisionPenalty = computeProductCollisionPenalty(point, placedProducts);
-        const deviationPenalty = angularDistanceDegrees(angle, descriptor.preferredAngle) * 1.6;
-        const radialLanePenalty = laneIndex === 0 ? 0 : 42;
-        const score = relationshipCost
-          + crossingPenalty
-          + collisionPenalty
-          + deviationPenalty
-          + radialLanePenalty;
-        const candidate = {
-          ...point,
-          angle,
-          radius,
-          radialLane: laneIndex,
-          score,
-          stableOrder: laneIndex * angleOffsets.length + offsetIndex
-        };
-        if (
-          !bestCandidate
-          || candidate.score < bestCandidate.score
-          || (candidate.score === bestCandidate.score && candidate.stableOrder < bestCandidate.stableOrder)
-        ) {
-          bestCandidate = candidate;
-        }
-      });
+    angleOffsets.forEach((angleOffset, offsetIndex) => {
+      const angle = descriptor.preferredAngle + angleOffset;
+      const point = graphPolar(centerX, centerY, productTrackRadius, angle);
+      const respectsMinimumSpacing = placedProducts.every(placed =>
+        angularDistanceDegrees(angle, placed.position.angle) >= minimumAngleSpacing
+      );
+      const relationshipCost = computeProductRelationshipDistanceCost(
+        point,
+        descriptor.linkedEngineering
+      );
+      const crossingPenalty = computeProductEdgeCrossingPenalty(
+        point,
+        descriptor.linkedEngineering,
+        placedProducts
+      );
+      const collisionPenalty = computeProductCollisionPenalty(point, placedProducts);
+      const deviationPenalty = angularDistanceDegrees(angle, descriptor.preferredAngle) * 2;
+      const score = relationshipCost
+        + crossingPenalty
+        + collisionPenalty
+        + deviationPenalty;
+      const candidate = {
+        ...point,
+        angle,
+        radius: productTrackRadius,
+        radialLane: 0,
+        respectsMinimumSpacing,
+        score,
+        stableOrder: offsetIndex
+      };
+      if (
+        !bestCandidate
+        || (candidate.respectsMinimumSpacing && !bestCandidate.respectsMinimumSpacing)
+        || (candidate.respectsMinimumSpacing === bestCandidate.respectsMinimumSpacing
+          && (candidate.score < bestCandidate.score
+            || (candidate.score === bestCandidate.score && candidate.stableOrder < bestCandidate.stableOrder)))
+      ) {
+        bestCandidate = candidate;
+      }
     });
 
     const position = {
@@ -2852,8 +3379,19 @@ function computeProductAnchoredLayout({
   return placedProducts.map(entry => entry.position);
 }
 
-function computeProductPreferredAngle(angles, fallbackAngle) {
-  if (!angles.length) return fallbackAngle;
+function computeProductPreferredAngle(linkedEngineering, fallbackAngle, centerX, centerY) {
+  if (!linkedEngineering.length) return fallbackAngle;
+  const centroid = linkedEngineering.reduce((sum, entry) => {
+    sum.x += entry.position.x;
+    sum.y += entry.position.y;
+    return sum;
+  }, { x: 0, y: 0 });
+  centroid.x /= linkedEngineering.length;
+  centroid.y /= linkedEngineering.length;
+  const centroidPolar = graphPointToLogicalPolar(centroid, centerX, centerY);
+  if (centroidPolar.radius >= 8) return centroidPolar.angle;
+
+  const angles = linkedEngineering.map(entry => entry.position.angle);
   const vector = angles.reduce((sum, angle) => {
     const radians = angle * Math.PI / 180;
     sum.x += Math.cos(radians);
@@ -2938,6 +3476,10 @@ function createEngineeringPositions(technologies, centerX, centerY) {
   const radialCenter = (radialZone.min + radialZone.max) / 2;
   const radialSpan = radialZone.max - radialZone.min;
   const radialLaneFactors = [0, -0.22, 0.22, -0.38, 0.38];
+  const radialExpansion = getQRadialExpansion();
+  const trackDirection = getQTrackDirection();
+  const trackTilt = getQTrackTilt();
+  const radialStagger = getQRadialStagger();
 
   GRAPH_CONFIG.categoryZones.forEach((zone, categoryIndex) => {
     const sectorItems = technologies
@@ -2946,10 +3488,21 @@ function createEngineeringPositions(technologies, centerX, centerY) {
     const angleStart = zone.startAngle + 8;
     const angleEnd = zone.endAngle - 8;
     sectorItems.forEach((item, slotIndex) => {
-      const angle = angleStart + (angleEnd - angleStart) * ((slotIndex + 1) / (sectorItems.length + 1));
+      const t = sectorItems.length <= 1 ? 0.5 : slotIndex / (sectorItems.length - 1);
+      const baseAngle = angleStart + (angleEnd - angleStart) * ((slotIndex + 1) / (sectorItems.length + 1));
+      const angle = clamp(
+        baseAngle + trackTilt * 10 * (2 * t - 1),
+        angleStart,
+        angleEnd
+      );
       const laneIndex = (slotIndex + categoryIndex * 2) % radialLaneFactors.length;
+      const directedT = trackDirection > 0 ? t : 1 - t;
+      const expansionSpan = radialSpan * 0.56 * radialExpansion;
+      const expansionBaseRadius = radialCenter - expansionSpan / 2;
+      const trackRadius = expansionBaseRadius + expansionSpan * directedT;
+      const thicknessOffset = radialLaneFactors[laneIndex] * radialSpan * radialStagger;
       const radius = clamp(
-        radialCenter + radialLaneFactors[laneIndex] * radialSpan,
+        trackRadius + thicknessOffset,
         radialZone.min + 3,
         radialZone.max - 3
       );
@@ -3406,7 +3959,7 @@ function createGalaxyLayoutNode(type, item, fallback, centerX, centerY, visual) 
   const category = type === "product" ? null : item.category;
   const cachedPosition = state.graphLayoutPositions.get(id);
   const hasCachedPosition = Number.isFinite(cachedPosition?.x) && Number.isFinite(cachedPosition?.y);
-  const isPinned = hasCachedPosition && state.graphPinnedNodes.has(id);
+  const isPinned = type !== "product" && hasCachedPosition && state.graphPinnedNodes.has(id);
   const validatedCachedPosition = hasCachedPosition
     ? clampNodeToAllowedZone({ type, category }, cachedPosition, centerX, centerY)
     : null;
@@ -3682,6 +4235,20 @@ function updateGraphNodeGeometry(group, node, centerX, centerY) {
     circle.setAttribute("cx", node.x);
     circle.setAttribute("cy", node.y);
   });
+  const engineeringStar = group.querySelector(".engineering-star");
+  if (engineeringStar) {
+    const baseRadius = Number(engineeringStar.dataset.baseRadius);
+    if (Number.isFinite(baseRadius)) {
+      const starRadius = baseRadius
+        * visualSettings.nodeScale
+        * visualSettings.engineeringScale
+        * 1.12;
+      engineeringStar.setAttribute(
+        "points",
+        createEngineeringStarPoints(node.x, node.y, starRadius)
+      );
+    }
+  }
 
   const deltaX = node.x - centerX;
   const deltaY = node.y - centerY;
@@ -3695,17 +4262,38 @@ function updateGraphNodeGeometry(group, node, centerX, centerY) {
     : node.type === "engineering"
       ? visualSettings.nodeScale * visualSettings.engineeringScale
       : visualSettings.nodeScale * visualSettings.frontierScale;
-  const baseLabelDistance = node.type === "product" ? 34 : node.type === "engineering" ? 29 : 25;
+  const baseLabelDistance = node.type === "product" ? 40 : node.type === "engineering" ? 29 : 25;
   const labelDistance = baseLabelDistance + Math.max(0, nodeVisualScale - 1) * (node.type === "product" ? 11 : 8);
   const labelX = node.x + directionX * labelDistance;
   const lineCount = label.querySelectorAll("tspan").length;
+  const labelLineHeight = Number(visualSettings.labelSize) * 1.15;
   let labelY = node.y + directionY * labelDistance + 4;
-  if (directionY < -0.45) labelY -= (lineCount - 1) * 15;
+  if (directionY < -0.45) labelY -= (lineCount - 1) * labelLineHeight;
   const anchor = directionX < -0.22 ? "end" : directionX > 0.22 ? "start" : "middle";
   label.setAttribute("x", labelX);
   label.setAttribute("y", labelY);
   label.setAttribute("text-anchor", anchor);
-  label.querySelectorAll("tspan").forEach(line => line.setAttribute("x", labelX));
+  label.querySelectorAll("tspan").forEach((line, index) => {
+    line.setAttribute("x", labelX);
+    line.setAttribute("dy", index === 0 ? 0 : labelLineHeight);
+  });
+}
+
+function createEngineeringStarPoints(centerX, centerY, radius) {
+  const verticalOuter = radius * 0.94;
+  const horizontalOuter = radius * 0.78;
+  const innerX = radius * 0.3;
+  const innerY = radius * 0.3;
+  return [
+    [centerX, centerY - verticalOuter],
+    [centerX + innerX, centerY - innerY],
+    [centerX + horizontalOuter, centerY],
+    [centerX + innerX, centerY + innerY],
+    [centerX, centerY + verticalOuter],
+    [centerX - innerX, centerY + innerY],
+    [centerX - horizontalOuter, centerY],
+    [centerX - innerX, centerY - innerY]
+  ].map(point => point.map(value => value.toFixed(3)).join(",")).join(" ");
 }
 
 function clamp(value, minimum, maximum) {
@@ -3735,7 +4323,9 @@ function getCategoryZone(category) {
 function clampNodeToAllowedZone(node, point, centerX = GRAPH_CENTER.x, centerY = GRAPH_CENTER.y) {
   const logicalPoint = graphPointToLogicalPolar(point, centerX, centerY);
   const radialZone = getRadialZone(node.type);
-  const radius = clamp(logicalPoint.radius, radialZone.min, radialZone.max);
+  const radius = node.type === "product"
+    ? (radialZone.min + radialZone.max) / 2
+    : clamp(logicalPoint.radius, radialZone.min, radialZone.max);
   if (node.type === "product" || (node.type === "engineering" && state.activeProfileId === "academic")) {
     return graphPolar(centerX, centerY, radius, logicalPoint.angle);
   }
@@ -3846,7 +4436,7 @@ function makeGraphNode(position, { type, color, hasProducts }) {
     "data-node-type": type,
     "data-node-key": nodeKey,
     "data-category": position.category || "",
-    style: `--node-color: ${color}; --node-glow-color: ${isProduct ? "#d8f7ff" : academicEngineering ? "#d9f3ff" : getNodeGlowVisualColor(position.category)}`
+    style: `--node-color: ${color}; --node-glow-color: ${isProduct ? "#d8f7ff" : academicEngineering ? "#d9f3ff" : getNodeGlowVisualColor(position.category, type)}`
   });
   const hitAreaBaseRadius = isProduct ? 25 : Math.max(11, displayRadius + 6);
   const hitArea = createSvgElement("circle", {
@@ -3865,8 +4455,11 @@ function makeGraphNode(position, { type, color, hasProducts }) {
     );
   } else if (type === "engineering") {
     visualElements.push(
-      createSvgElement("circle", { cx: 0, cy: 0, r: displayRadius, "data-base-r": displayRadius, class: "node-position-circle node-circle engineering-ring" }),
-      createSvgElement("circle", { cx: 0, cy: 0, r: Math.max(1.5, displayRadius * 0.3), "data-base-r": Math.max(1.5, displayRadius * 0.3), class: "node-position-circle engineering-core" })
+      createSvgElement("polygon", {
+        points: createEngineeringStarPoints(0, 0, displayRadius * 1.12),
+        "data-base-radius": displayRadius,
+        class: "node-position-shape engineering-core engineering-star"
+      })
     );
   } else {
     visualElements.push(
@@ -3884,7 +4477,7 @@ function makeGraphNode(position, { type, color, hasProducts }) {
   lines.forEach((text, index) => {
     const line = createSvgElement("tspan", {
       x: 0,
-      dy: index === 0 ? 0 : 15
+      dy: index === 0 ? 0 : Number(visualSettings.labelSize) * 1.15
     });
     line.textContent = text;
     label.appendChild(line);
@@ -3904,7 +4497,12 @@ function makeGraphNode(position, { type, color, hasProducts }) {
       state.suppressNodeClickKey = null;
       return;
     }
+    clearGraphLegendFilter();
     state.selectedNodeKey = nodeKey;
+    syncRecognitionBreathingState();
+    setDrawerState("left", false);
+    setVisualTunerOpen(false);
+    setDrawerState("right", true);
     if (isProduct) {
       highlightProduct(position.item.product_id);
       showProductDetail(position.item);
@@ -3927,6 +4525,7 @@ function makeGraphNode(position, { type, color, hasProducts }) {
 
 function startGraphNodeDrag(event, group, node) {
   if (event.button !== 0 || state.graphNodeDrag) return;
+  pauseOrbitMotion();
   event.stopPropagation();
   state.graphNodeDrag = {
     pointerId: event.pointerId,
@@ -4035,23 +4634,26 @@ function graphNodeKey(type, item) {
 
 function showProductDetail(product) {
   const content = createNodeDetailHeader(product.name, "核心产品");
-  if (product.full_name && product.full_name !== product.name) {
-    appendDetailText(content, "正式名称", product.full_name);
-  }
-  if (product.source_file) appendDetailText(content, "来源任务书", product.source_file);
-  if (!product.source_file && product.desc) appendDetailText(content, "说明", product.desc);
-  appendEvidenceDetails(content, "核心产品认定证据", product.evidence);
-
   appendTechnologyTags(
     content,
-    "工程专业技术",
+    "连接工程专业技术",
     getProductEngineeringTechnologies(product.product_id)
   );
   appendTechnologyTags(
     content,
-    "共性前沿技术",
+    "连接共性前沿技术",
     getProductFrontierTechnologies(product.product_id)
   );
+
+  const metadata = document.createElement("div");
+  metadata.className = "node-detail-metadata";
+  if (product.full_name && product.full_name !== product.name) {
+    appendDetailText(metadata, "正式名称", product.full_name);
+  }
+  if (product.source_file) appendDetailText(metadata, "来源任务书", product.source_file);
+  if (!product.source_file && product.desc) appendDetailText(metadata, "说明", product.desc);
+  appendEvidenceDetails(metadata, "核心产品认定证据", product.evidence);
+  if (metadata.childNodes.length) content.appendChild(metadata);
   dom.detailBox.replaceChildren(content);
 }
 
@@ -4070,16 +4672,6 @@ function showEngineeringDetail(technology) {
     sector.textContent = technology.category;
     content.appendChild(sector);
   }
-  if (academic) {
-    appendDetailText(content, "一级学科", `${controlled?.primary_discipline_code || "—"} ${controlled?.primary_discipline_name || ""}`.trim());
-    appendDetailText(content, "二级学科", `${controlled?.secondary_discipline_code || technology.engineering_id} ${controlled?.secondary_discipline_name || technology.technology_name}`);
-  } else {
-    appendDetailText(content, "编号", technology.engineering_id);
-  }
-  if (controlled?.major_category) appendDetailText(content, "权威专业分类", controlled.major_category);
-  appendDetailText(content, "来源", controlled?.source || "—");
-  if (!academic) appendDetailText(content, "技术说明/依据", controlled?.basis || "—");
-
   const products = new Map((state.graphData?.core_products || []).map(item => [item.product_id, item]));
   const relations = (state.graphData?.product_engineering_relations || []).filter(
     item => item.engineering_id === technology.engineering_id
@@ -4087,7 +4679,7 @@ function showEngineeringDetail(technology) {
   const section = document.createElement("section");
   section.className = "node-detail-section";
   const heading = document.createElement("h4");
-  heading.textContent = `关联核心产品（${relations.length}）`;
+  heading.textContent = `连接核心产品（${relations.length}）`;
   section.appendChild(heading);
 
   relations.forEach(relation => {
@@ -4111,15 +4703,28 @@ function showEngineeringDetail(technology) {
   if (!relations.length) {
     const empty = document.createElement("p");
     empty.className = "node-detail-empty";
-    empty.textContent = "暂无关联核心产品。";
+    empty.textContent = "暂无连接核心产品。";
     section.appendChild(empty);
   }
   content.appendChild(section);
   appendTechnologyTags(
     content,
-    "关联共性前沿技术",
+    "连接共性前沿技术",
     getEngineeringFrontierTechnologies(technology.engineering_id)
   );
+
+  const metadata = document.createElement("div");
+  metadata.className = "node-detail-metadata";
+  if (academic) {
+    appendDetailText(metadata, "一级学科", `${controlled?.primary_discipline_code || "—"} ${controlled?.primary_discipline_name || ""}`.trim());
+    appendDetailText(metadata, "二级学科代码", controlled?.secondary_discipline_code || technology.engineering_id);
+  } else {
+    appendDetailText(metadata, "编号", technology.engineering_id);
+  }
+  if (controlled?.major_category) appendDetailText(metadata, "权威专业分类", controlled.major_category);
+  appendDetailText(metadata, "来源", controlled?.source || "—");
+  if (!academic) appendDetailText(metadata, "技术说明", controlled?.basis || "—");
+  content.appendChild(metadata);
   dom.detailBox.replaceChildren(content);
 }
 
@@ -4129,10 +4734,6 @@ function showFrontierDetail(technology) {
   sector.className = "node-sector-badge";
   sector.textContent = technology.category;
   content.appendChild(sector);
-  appendDetailText(content, "编号", technology.frontier_id);
-  appendDetailText(content, "来源", technology.source || "—");
-  appendDetailText(content, "参考场景", technology.reference_scenario || "—");
-  appendDetailText(content, "权威得分", String(technology.authority_score ?? "—"));
 
   const engineering = new Map(
     (state.graphData?.engineering_technologies || []).map(item => [item.engineering_id, item])
@@ -4141,7 +4742,15 @@ function showFrontierDetail(technology) {
     .filter(mapping => mapping.frontier_id === technology.frontier_id)
     .map(mapping => engineering.get(mapping.engineering_id))
     .filter(Boolean);
-  appendTechnologyTags(content, "关联工程专业技术", relatedEngineering);
+  appendTechnologyTags(content, "连接工程专业技术", relatedEngineering);
+
+  const metadata = document.createElement("div");
+  metadata.className = "node-detail-metadata";
+  appendDetailText(metadata, "编号", technology.frontier_id);
+  appendDetailText(metadata, "来源", technology.source || "—");
+  appendDetailText(metadata, "权威得分", String(technology.authority_score ?? "—"));
+  appendDetailText(metadata, "参考场景", technology.reference_scenario || "—");
+  content.appendChild(metadata);
   dom.detailBox.replaceChildren(content);
 }
 
@@ -4223,21 +4832,29 @@ function getProductFrontierTechnologies(productId) {
 }
 
 function appendTechnologyTags(container, titleText, technologies) {
-  if (!technologies.length) return;
+  const records = Array.isArray(technologies) ? technologies : [];
   const section = document.createElement("section");
   section.className = "node-detail-section";
   const heading = document.createElement("h4");
-  heading.textContent = `${titleText}（${technologies.length}）`;
+  heading.textContent = `${titleText}（${records.length}）`;
   const tags = document.createElement("div");
   tags.className = "node-technology-tags";
-  technologies.forEach(technology => {
+  records.forEach(technology => {
     const tag = document.createElement("span");
     const name = technology.technology_name || technology.name;
     tag.textContent = name;
     tag.title = technology.category ? `${technology.category}｜${name}` : name;
     tags.appendChild(tag);
   });
-  section.append(heading, tags);
+  section.appendChild(heading);
+  if (records.length) {
+    section.appendChild(tags);
+  } else {
+    const empty = document.createElement("p");
+    empty.className = "node-detail-empty";
+    empty.textContent = `暂无${titleText}。`;
+    section.appendChild(empty);
+  }
   container.appendChild(section);
 }
 
@@ -4316,14 +4933,18 @@ function applyGraphHighlight(nodeKeys, edgeKeys, focusedNodeKey, {
   primaryPQEdgeKeys = new Set(),
   secondaryPQEdgeKeys = new Set()
 } = {}) {
+  dom.kgSvg.classList.add("is-node-highlight-active");
   updateVisibleGraphEdges(focusedNodeKey);
   dom.kgSvg.querySelectorAll(".graph-node").forEach(node => {
     const active = nodeKeys.has(node.dataset.nodeKey);
+    const focusAnchor = state.selectedNodeKey === focusedNodeKey
+      && node.dataset.nodeKey === focusedNodeKey;
     node.classList.toggle("is-highlighted", active);
     node.classList.toggle("is-muted", !active);
     node.classList.toggle("is-context-label-visible", active);
     node.classList.toggle("is-chain-strong", strongNodeKeys.has(node.dataset.nodeKey));
     node.classList.toggle("is-chain-medium", mediumNodeKeys.has(node.dataset.nodeKey));
+    node.classList.toggle("is-focus-anchor", focusAnchor);
   });
   state.graphEdgeBindings.forEach(binding => {
     const { element: edge } = binding;
@@ -4346,8 +4967,9 @@ function setRelationshipEdgeLayer(binding, isActive) {
 }
 
 function clearGraphHighlight() {
+  dom.kgSvg?.classList.remove("is-node-highlight-active");
   dom.kgSvg?.querySelectorAll(
-    ".is-highlighted, .is-muted, .is-context-label-visible, .is-chain-strong, .is-chain-medium, .is-product-chain-primary, .is-product-chain-secondary"
+    ".is-highlighted, .is-muted, .is-context-label-visible, .is-chain-strong, .is-chain-medium, .is-focus-anchor, .is-product-chain-primary, .is-product-chain-secondary"
   ).forEach(element => {
     element.classList.remove(
       "is-highlighted",
@@ -4355,6 +4977,7 @@ function clearGraphHighlight() {
       "is-context-label-visible",
       "is-chain-strong",
       "is-chain-medium",
+      "is-focus-anchor",
       "is-product-chain-primary",
       "is-product-chain-secondary"
     );
@@ -4366,21 +4989,93 @@ function clearGraphHighlight() {
   updateVisibleGraphEdges();
 }
 
+function setGraphLegendFilter(filterId) {
+  state.selectedNodeKey = null;
+  clearGraphHighlight();
+  state.legendFilter = filterId;
+  applyGraphLegendFilter();
+  syncGraphLegendButtons();
+  syncRecognitionBreathingState();
+  setDrawerState("right", false);
+}
+
+function applyGraphLegendFilter() {
+  if (!dom.kgSvg) return;
+  clearGraphLegendFilterClasses();
+  if (!state.legendFilter) return;
+  if (state.legendFilter === "all") {
+    dom.kgSvg.classList.add("is-legend-panorama");
+    return;
+  }
+
+  const [filterKind, filterValue] = state.legendFilter.split(":");
+  dom.kgSvg.classList.add("is-legend-filtering");
+  dom.kgSvg.querySelectorAll(".graph-node").forEach(node => {
+    const matchesType = filterKind === "type" && node.dataset.nodeType === filterValue;
+    const matchesCategory = filterKind === "category"
+      && node.dataset.category === filterValue
+      && (state.activeProfileId !== "academic" || node.dataset.nodeType === "frontier");
+    const isTarget = matchesType || matchesCategory;
+    node.classList.toggle("is-legend-target", isTarget);
+    node.classList.toggle("is-legend-muted", !isTarget);
+    node.classList.toggle("is-legend-label-visible", isTarget);
+  });
+}
+
+function clearGraphLegendFilter({ resetState = true } = {}) {
+  if (resetState) state.legendFilter = null;
+  clearGraphLegendFilterClasses();
+  syncGraphLegendButtons();
+}
+
+function clearGraphLegendFilterClasses() {
+  if (!dom.kgSvg) return;
+  dom.kgSvg.classList.remove("is-legend-panorama", "is-legend-filtering");
+  dom.kgSvg.querySelectorAll(".is-legend-target, .is-legend-muted, .is-legend-label-visible")
+    .forEach(node => node.classList.remove(
+      "is-legend-target",
+      "is-legend-muted",
+      "is-legend-label-visible"
+    ));
+}
+
+function syncGraphLegendButtons() {
+  dom.graphLegend?.querySelectorAll("[data-legend-filter]").forEach(button => {
+    const active = button.dataset.legendFilter === state.legendFilter;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+}
+
+function syncRecognitionBreathingState() {
+  const hasRecognizedProducts = Array.isArray(state.graphData?.core_products)
+    && state.graphData.core_products.length > 0;
+  dom.kgSvg?.classList.toggle(
+    "is-recognition-breathing",
+    hasRecognizedProducts && !state.selectedNodeKey && !state.legendFilter
+  );
+}
+
 function handleGraphCanvasClick(event) {
   if (state.graphDidPan) {
     state.graphDidPan = false;
     return;
   }
   if (event.target.closest(".graph-node")) return;
+  clearGraphLegendFilter();
   state.selectedNodeKey = null;
   clearGraphHighlight();
+  syncRecognitionBreathingState();
+  setDrawerState("right", false);
   if (state.graphData) {
-    dom.detailBox.textContent = "点击核心产品、工程专业技术或共性前沿技术节点查看信息。";
+    dom.detailBox.textContent = "点击核心产品、专业领域技术或共性前沿技术节点查看信息。";
   }
+  resumeOrbitMotion();
 }
 
 function handleGraphWheel(event) {
   if (!state.graphData) return;
+  pauseOrbitMotion();
   event.preventDefault();
   const box = dom.kgSvg.getBoundingClientRect();
   const pointerX = state.graphViewBox.x + ((event.clientX - box.left) / box.width) * state.graphViewBox.width;
@@ -4401,6 +5096,7 @@ function handleGraphWheel(event) {
 
 function handleGraphPointerDown(event) {
   if (!state.graphData || event.button !== 0 || event.target.closest(".graph-node")) return;
+  pauseOrbitMotion();
   state.graphPan = {
     pointerId: event.pointerId,
     clientX: event.clientX,
@@ -4632,18 +5328,19 @@ function renderProfileSwitchers() {
 function updateProfileUi() {
   const profile = getActiveProfileDefinition();
   if (!profile) return;
-  const qLabel = profile.profile_id === "academic" ? "学术研究领域" : "工程专业技术";
+  syncProfileSpecificVisualControls();
+  const qLabel = profile.profile_id === "academic" ? "学术研究领域" : "专业领域技术";
   const libraryTitle = document.querySelector("#domainLibraryDialog h2");
   const libraryDescription = document.querySelector("#domainLibraryDialog .modal-header p");
   const libraryButtonLabel = document.querySelector("#domainLibraryButton span");
-  if (libraryTitle) libraryTitle.textContent = profile.profile_id === "academic" ? "学术研究领域库" : "工程专业技术库";
+  if (libraryTitle) libraryTitle.textContent = profile.profile_id === "academic" ? "学术研究领域库" : "专业领域技术库";
   if (libraryDescription) {
     libraryDescription.textContent = profile.profile_id === "academic"
       ? "按国家自然科学基金一级学科分组，只读。"
       : "按数智化、工业化、绿碳化分组，只读。";
   }
-  if (libraryButtonLabel) libraryButtonLabel.textContent = profile.profile_id === "academic" ? "学术研究领域库" : "工程专业技术库";
-  dom.domainSearch.placeholder = profile.profile_id === "academic" ? "输入学术研究领域名称" : "输入工程专业技术名称";
+  if (libraryButtonLabel) libraryButtonLabel.textContent = profile.profile_id === "academic" ? "学术研究领域库" : "专业领域技术库";
+  dom.domainSearch.placeholder = profile.profile_id === "academic" ? "输入学术研究领域名称" : "输入专业领域技术名称";
   renderProfileSwitchers();
   const planned = profile.analysis_enabled === false;
   dom.activeProfileStatus.textContent = planned
@@ -4686,6 +5383,7 @@ async function activateProfile(profileId) {
     state.graphLayoutPositions = new Map();
     state.graphPinnedNodes = new Set();
     state.selectedNodeKey = null;
+    state.legendFilter = null;
     dom.domainSearch.value = "";
     refreshRealGraphFromState();
     if (document.getElementById("domainLibraryDialog").open) {
