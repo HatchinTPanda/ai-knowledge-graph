@@ -5,6 +5,7 @@ const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
 const AI_CONCURRENCY_LIMIT = 2;
 const DOCUMENT_PARSE_URL = "http://127.0.0.1:5000/api/documents/parse";
 const AI_HEALTH_URL = "http://127.0.0.1:5000/api/ai/health";
+const PRODUCT_ANALYZE_URL = "http://127.0.0.1:5000/api/documents/product";
 const DOCUMENT_ANALYZE_URL = "http://127.0.0.1:5000/api/documents/analyze";
 const AI_EXPORT_FILE_NAME = "ai_analysis_results_v0_8.json";
 const PROFILE_REGISTRY_URL = "./data/terminology/profile_registry.json";
@@ -17,7 +18,8 @@ const GRAPH_ELIGIBLE_AI_STATUSES = new Set(["success", "partial_success"]);
 const EVIDENCE_SECTION_LABELS = {
   assessment_targets: "考核指标及技术经济效益",
   technical_route: "技术路线",
-  research_purpose: "研究目的及国内外水平"
+  research_purpose: "研究目的及国内外水平",
+  research_content: "主要研究内容"
 };
 const BASE_GRAPH_VIEWBOX = { x: 0, y: 10, width: 960, height: 800 };
 const GRAPH_CENTER = { x: 480, y: 410 };
@@ -1510,11 +1512,13 @@ function handleFileSelection(event) {
       parsedFields: {
         projectName: false,
         researchPurpose: false,
+        researchContent: false,
         assessmentTargets: false,
         technicalRoute: false
       },
       parseMessage: "等待开始解析",
       parseResult: null,
+      ...createInitialSharedProductState(),
       ...createInitialAiState()
     });
     added += 1;
@@ -1724,6 +1728,7 @@ function renderParseStatus() {
   const fieldLabels = [
     ["projectName", "项目名称", null],
     ["researchPurpose", "研究目的", "research_purpose"],
+    ["researchContent", "主要研究内容", "research_content"],
     ["assessmentTargets", "考核指标", "assessment_targets"],
     ["technicalRoute", "技术路线", "technical_route"]
   ];
@@ -1922,7 +1927,7 @@ function formatAiAnalysisResult(item) {
     );
   }
 
-  const product = analysis.core_product;
+  const product = item.sharedCoreProduct || analysis.core_product;
   if (!product) {
     if (!analysis.core_product_issue) {
       lines.push("核心产品：未识别", "该任务书不进入正式图谱。", "");
@@ -1955,7 +1960,7 @@ function formatAiResultStatus(status) {
 
 function appendRejectedCandidateLines(lines, rejectedCandidates) {
   const records = Array.isArray(rejectedCandidates) ? rejectedCandidates : [];
-  lines.push(`校验拒绝的技术候选：${records.length}项`);
+  lines.push(`机械校验拒绝的技术候选：${records.length}项`);
   if (!records.length) {
     lines.push("- 无", "");
     return;
@@ -1997,7 +2002,8 @@ function appendEngineeringResultLines(lines, technologies) {
       `${index + 1}. ${technology.technology_name}`,
       `   编号：${technology.engineering_id}`,
       ...(technology.category ? [`   分类：${technology.category}`] : []),
-      `   处理结论：${technology.decision_reason}`
+      `   关联方式：${formatEngineeringRelationType(technology.relation_type) || technology.relation_type || "—"}`,
+      `   判断理由：${technology.relation_reason || "—"}`
     );
     appendEvidenceLines(lines, technology.evidence, "   ");
   });
@@ -2331,11 +2337,12 @@ function applyDocumentResult(item, document) {
   item.parsedFields = {
     projectName: Boolean(parsedFields.project_name),
     researchPurpose: Boolean(parsedFields.research_purpose),
+    researchContent: Boolean(parsedFields.research_content),
     assessmentTargets: Boolean(parsedFields.assessment_targets),
     technicalRoute: Boolean(parsedFields.technical_route)
   };
   const recognizedCount = Object.values(item.parsedFields).filter(Boolean).length;
-  item.parseMessage = `提取${document.paragraph_count || 0}个普通段落，识别${recognizedCount}/4个目标字段`;
+  item.parseMessage = `提取${document.paragraph_count || 0}个普通段落，识别${recognizedCount}/5个目标字段`;
   resetFileAiState(item, "AI分析服务尚未接入");
 }
 
@@ -2343,6 +2350,7 @@ function emptyParsedFields() {
   return {
     projectName: false,
     researchPurpose: false,
+    researchContent: false,
     assessmentTargets: false,
     technicalRoute: false
   };
@@ -2357,7 +2365,53 @@ function createInitialAiState() {
   };
 }
 
+
+function createInitialSharedProductState() {
+  return {
+    sharedProductStatus: "pending",
+    sharedCoreProduct: null,
+    sharedProductIssue: null,
+    sharedProductPerformance: null
+  };
+}
+
+
+function getSharedProductStatusMessage(status) {
+  const messages = {
+    no_product: "未识别到符合规则的核心产品",
+    core_product_review: "核心产品未通过证据校验，等待人工复核",
+    failed: "共享核心产品识别失败，可再次点击深度分析重试"
+  };
+  return messages[status] || "等待共享核心产品识别";
+}
+
+
+function createSharedProductOnlyResult(item, model = "deepseek-v4-flash") {
+  return {
+    status: item.sharedProductStatus,
+    document_id: item.id,
+    file_name: item.file.name,
+    model,
+    profile_id: state.activeProfileId,
+    profile_name: getActiveProfileDefinition()?.name || state.activeProfileId,
+    profile_version: null,
+    analysis: {
+      terminology_version: null,
+      core_product: item.sharedCoreProduct,
+      engineering_technologies: [],
+      frontier_technologies: [],
+      engineering_frontier_mappings: [],
+      rejected_candidates: [],
+      core_product_issue: item.sharedProductIssue,
+      engineering_technology_issue: null
+    },
+    performance: item.sharedProductPerformance
+  };
+}
+
+
 function resetFileAiState(item, message = "等待AI分析") {
+  Object.assign(item, createInitialSharedProductState());
   item.aiStatus = "pending";
   item.aiMessage = message;
   item.aiResult = null;
@@ -2389,6 +2443,13 @@ function restoreProfileResults(profileId) {
       item.aiPerformance = cached.aiPerformance;
       return;
     }
+    if (["no_product", "core_product_review", "failed"].includes(item.sharedProductStatus)) {
+      item.aiStatus = item.sharedProductStatus;
+      item.aiMessage = getSharedProductStatusMessage(item.sharedProductStatus);
+      item.aiResult = createSharedProductOnlyResult(item);
+      item.aiPerformance = item.sharedProductPerformance;
+      return;
+    }
     item.aiStatus = "pending";
     item.aiMessage = item.parseStatus === "success" ? "等待当前知识视角AI分析" : "等待Word解析完成";
     item.aiResult = null;
@@ -2397,7 +2458,11 @@ function restoreProfileResults(profileId) {
 }
 
 function getPendingAnalysisFiles() {
-  return state.files.filter(item => item.parseStatus === "success" && item.aiStatus === "pending");
+  return state.files.filter(item => {
+    if (item.parseStatus !== "success") return false;
+    if (["pending", "failed"].includes(item.sharedProductStatus)) return true;
+    return item.sharedProductStatus === "success" && ["pending", "failed"].includes(item.aiStatus);
+  });
 }
 
 async function readJsonResponse(response) {
@@ -2519,14 +2584,57 @@ async function analyzeSingleDocument(item) {
   }
 
   item.aiStatus = "analyzing";
-  item.aiMessage = "正在调用DeepSeek并执行本地受控校验";
+  item.aiMessage = item.sharedProductStatus === "success"
+    ? "正在使用共享核心产品匹配当前知识视角技术"
+    : "正在识别共享核心产品";
   item.aiResult = null;
   item.aiPerformance = null;
   updateTaskStatus();
   renderParseStatus();
 
   let payload = {};
+  let stage = item.sharedProductStatus === "success" ? "engineering" : "product";
   try {
+    if (item.sharedProductStatus !== "success") {
+      item.sharedProductStatus = "analyzing";
+      const productResponse = await fetch(PRODUCT_ANALYZE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          document_id: item.id,
+          file_name: item.file.name,
+          analysis_text: analysisText
+        })
+      });
+      const productPayload = await readJsonResponse(productResponse);
+      item.sharedProductPerformance = productPayload.performance || null;
+      if (!productResponse.ok) {
+        throw new Error(productPayload.error || `核心产品识别接口返回HTTP ${productResponse.status}`);
+      }
+      if (!["success", "no_product", "core_product_review"].includes(productPayload.status)
+        || !productPayload.product_analysis) {
+        throw new Error("核心产品识别接口返回的数据结构不完整。");
+      }
+
+      item.sharedProductStatus = productPayload.status;
+      item.sharedCoreProduct = productPayload.product_analysis.core_product || null;
+      item.sharedProductIssue = productPayload.product_analysis.core_product_issue || null;
+      if (productPayload.status !== "success") {
+        item.aiStatus = productPayload.status;
+        item.aiMessage = getSharedProductStatusMessage(productPayload.status);
+        item.aiResult = createSharedProductOnlyResult(item, productPayload.model);
+        item.aiPerformance = item.sharedProductPerformance;
+        return;
+      }
+      if (!item.sharedCoreProduct) throw new Error("核心产品识别成功但未返回核心产品。");
+
+      state.aiResultsByProfile.forEach(profileResults => profileResults.delete(item.id));
+      stage = "engineering";
+      item.aiMessage = "共享核心产品已确认，正在匹配当前知识视角技术";
+      updateTaskStatus();
+      renderParseStatus();
+    }
+
     const response = await fetch(DOCUMENT_ANALYZE_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -2534,32 +2642,41 @@ async function analyzeSingleDocument(item) {
         document_id: item.id,
         file_name: item.file.name,
         analysis_text: analysisText,
-        profile_id: state.activeProfileId
+        profile_id: state.activeProfileId,
+        shared_core_product: item.sharedCoreProduct
       })
     });
     payload = await readJsonResponse(response);
     item.aiPerformance = payload.performance || null;
     if (!response.ok) throw new Error(payload.error || `AI分析接口返回HTTP ${response.status}`);
-    if (!["success", "partial_success", "no_product", "core_product_review"].includes(payload.status) || !payload.analysis) {
+    if (!["success", "partial_success"].includes(payload.status) || !payload.analysis) {
       throw new Error("AI分析接口返回的数据结构不完整。");
     }
     if (payload.profile_id !== state.activeProfileId) {
       throw new Error("AI分析接口返回的知识视角与当前选择不一致。");
     }
+    if (JSON.stringify(payload.analysis.core_product) !== JSON.stringify(item.sharedCoreProduct)) {
+      throw new Error("AI分析接口返回的核心产品与共享核心产品不一致。");
+    }
     item.aiStatus = payload.status;
     const resultMessages = {
-      success: "AI分析和本地校验完成",
-      partial_success: `部分技术候选未通过校验，其余有效结果已保留`,
-      no_product: "未识别到符合规则的核心产品",
-      core_product_review: "核心产品未通过证据校验，等待人工复核"
+      success: "AI分析和机械合法性校验完成",
+      partial_success: "部分技术候选未通过机械合法性校验，其余有效结果已保留"
     };
     item.aiMessage = resultMessages[payload.status];
     item.aiResult = payload;
   } catch (error) {
     console.error(error);
+    if (stage === "product") {
+      item.sharedProductStatus = "failed";
+      item.sharedCoreProduct = null;
+      item.sharedProductIssue = error.message || "核心产品识别失败";
+    }
     item.aiStatus = "failed";
-    item.aiMessage = error.message || "AI分析失败";
-    item.aiResult = null;
+    item.aiMessage = stage === "product"
+      ? `核心产品识别失败：${error.message || "AI服务不可用"}`
+      : `当前知识视角技术匹配失败：${error.message || "AI分析失败"}`;
+    item.aiResult = stage === "product" ? createSharedProductOnlyResult(item) : null;
   } finally {
     saveActiveProfileResults();
     updateTaskStatus();
@@ -2639,7 +2756,7 @@ function buildRealGraphData(files) {
     if (!GRAPH_ELIGIBLE_AI_STATUSES.has(item.aiStatus)) return;
     const payload = item.aiResult;
     const analysis = payload?.analysis;
-    const product = analysis?.core_product;
+    const product = item.sharedCoreProduct;
     if (!payload || !analysis || !product) return;
 
     const productId = payload.document_id || item.id;
@@ -2678,9 +2795,11 @@ function buildRealGraphData(files) {
       productEngineeringRelations.push({
         product_id: productId,
         engineering_id: technology.engineering_id,
+        technology_name: technology.technology_name,
         source_file: sourceFile,
         evidence: cloneEvidence(technology.evidence),
-        decision_reason: technology.decision_reason
+        relation_type: technology.relation_type || null,
+        relation_reason: technology.relation_reason || null
       });
     });
 
@@ -4634,11 +4753,7 @@ function graphNodeKey(type, item) {
 
 function showProductDetail(product) {
   const content = createNodeDetailHeader(product.name, "核心产品");
-  appendTechnologyTags(
-    content,
-    "连接工程专业技术",
-    getProductEngineeringTechnologies(product.product_id)
-  );
+  appendProductEngineeringRelations(content, product);
   appendTechnologyTags(
     content,
     "连接共性前沿技术",
@@ -4696,6 +4811,9 @@ function showEngineeringDetail(technology) {
       source.textContent = sourceFile;
       card.appendChild(source);
     }
+    const relationLabel = formatEngineeringRelationType(relation.relation_type);
+    if (relationLabel) appendDetailText(card, "关联方式", relationLabel);
+    appendRelationReason(card, relation.relation_reason);
     appendEvidenceDetails(card, "关系证据", relation.evidence);
     section.appendChild(card);
   });
@@ -4777,6 +4895,12 @@ function appendDetailText(container, label, value) {
   container.appendChild(row);
 }
 
+function appendRelationReason(container, reason) {
+  if (!reason) return;
+  appendDetailText(container, "判断理由", reason);
+  container.lastElementChild?.classList.add("node-detail-reason");
+}
+
 function appendEvidenceDetails(container, label, evidenceItems) {
   const evidence = Array.isArray(evidenceItems)
     ? evidenceItems.filter(item => item?.text)
@@ -4801,12 +4925,125 @@ function appendEvidenceDetails(container, label, evidenceItems) {
   container.appendChild(details);
 }
 
+function getProductRelationProfileCopy() {
+  if (state.activeProfileId === "industry") {
+    return {
+      title: "关联行业专业技术",
+      description: "以下技术表示项目实际应用、涉及、服务、改进或提升的行业技术。",
+      empty: "当前任务书未识别到符合受控技术边界的行业专业技术。"
+    };
+  }
+  if (state.activeProfileId === "academic") {
+    return {
+      title: "关联学术研究领域",
+      description: "以下领域根据项目研究对象、工程问题、学科背景或专业知识归属识别。",
+      empty: "当前任务书未识别到可由原文支持的学术研究领域。"
+    };
+  }
+  return {
+    title: "关联工程专业技术",
+    description: "以下技术由当前任务书的工程实践内容识别。",
+    empty: "当前任务书未识别到有效关联的工程专业技术。"
+  };
+}
+
+function getProductEngineeringRelations(productId) {
+  return (state.graphData?.product_engineering_relations || [])
+    .filter(item => item.product_id === productId);
+}
+
+function formatEngineeringRelationType(relationType) {
+  if (!relationType) return "";
+  const labels = {
+    default: {
+      research: "研究该技术",
+      apply: "应用该技术",
+      implement: "实施该技术",
+      capability: "体现该工程能力",
+      support: "支撑专业能力"
+    },
+    industry: {
+      apply: "应用该行业技术",
+      involve: "涉及该行业技术",
+      support: "服务支撑该行业技术",
+      improve: "改进提升该行业技术"
+    },
+    academic: {
+      discipline_context: "学科应用背景",
+      discipline_knowledge: "使用该学科知识",
+      research_object: "研究对象归属",
+      supporting_discipline: "学科支撑关系"
+    }
+  };
+  return labels[state.activeProfileId]?.[relationType] || relationType;
+}
+
+function appendProductEngineeringRelations(container, product) {
+  const copy = getProductRelationProfileCopy();
+  const relations = getProductEngineeringRelations(product.product_id);
+  const rejected = Array.isArray(product.rejected_candidates)
+    ? product.rejected_candidates.filter(Boolean)
+    : [];
+  const section = document.createElement("section");
+  section.className = "node-detail-section";
+  const heading = document.createElement("h4");
+  heading.textContent = `${copy.title}（${relations.length}）`;
+  section.appendChild(heading);
+  const profile = document.createElement("p");
+  profile.className = "node-detail-empty";
+  profile.textContent = `当前视角：${getActiveProfileDefinition()?.name || state.activeProfileId}`;
+  section.appendChild(profile);
+  const description = document.createElement("p");
+  description.className = "node-detail-empty";
+  description.textContent = copy.description;
+  section.appendChild(description);
+
+  if (!relations.length) {
+    const empty = document.createElement("p");
+    empty.className = "node-detail-empty";
+    empty.textContent = copy.empty;
+    section.appendChild(empty);
+  }
+
+  if (relations.length || rejected.length) {
+    const summary = document.createElement("p");
+    summary.className = "node-detail-empty";
+    summary.textContent = `AI候选：${relations.length + rejected.length}项；机械校验拒绝：${rejected.length}项。`;
+    section.appendChild(summary);
+    rejected.forEach(candidate => {
+      const reason = document.createElement("p");
+      reason.className = "node-detail-empty";
+      reason.textContent = `机械拒绝第${candidate.candidate_index}项：${candidate.reason}`;
+      section.appendChild(reason);
+    });
+  } else {
+    const directEmpty = document.createElement("p");
+    directEmpty.className = "node-detail-empty";
+    directEmpty.textContent = "AI本轮未返回受控Q候选。";
+    section.appendChild(directEmpty);
+  }
+
+  relations.forEach((relation, index) => {
+    const card = document.createElement("article");
+    card.className = "related-product-card";
+    const technology = document.createElement("strong");
+    technology.textContent = `${index + 1}. ${relation.technology_name || relation.engineering_id}`;
+    card.appendChild(technology);
+
+    const relationLabel = formatEngineeringRelationType(relation.relation_type);
+    if (relationLabel) appendDetailText(card, "关联方式", relationLabel);
+    appendRelationReason(card, relation.relation_reason);
+    appendEvidenceDetails(card, "任务书依据", relation.evidence);
+    section.appendChild(card);
+  });
+  container.appendChild(section);
+}
+
 function getProductEngineeringTechnologies(productId) {
   const technologies = new Map(
     (state.graphData?.engineering_technologies || []).map(item => [item.engineering_id, item])
   );
-  return (state.graphData?.product_engineering_relations || [])
-    .filter(item => item.product_id === productId)
+  return getProductEngineeringRelations(productId)
     .map(item => technologies.get(item.engineering_id))
     .filter(Boolean);
 }

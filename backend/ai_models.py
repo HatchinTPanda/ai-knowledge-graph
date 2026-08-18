@@ -13,6 +13,7 @@ ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1
 ProductFullName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=30)]
 ProductDisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=16)]
 EvidenceText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+RelationReasonText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
 
 
 class StrictModel(BaseModel):
@@ -25,24 +26,21 @@ class EvidenceSection(str, Enum):
     RESEARCH_PURPOSE = "research_purpose"
 
 
-class RelevanceLevel(str, Enum):
-    DIRECT = "direct"
-    SUPPORTING = "supporting"
-
-
-class ImplementationLevel(str, Enum):
-    CONCRETE = "concrete"
-    GENERIC = "generic"
-
-
-class TermFit(str, Enum):
-    EXACT = "exact"
-    BROAD = "broad"
+class EngineeringEvidenceSection(str, Enum):
+    RESEARCH_PURPOSE = "research_purpose"
+    RESEARCH_CONTENT = "research_content"
+    TECHNICAL_ROUTE = "technical_route"
+    ASSESSMENT_TARGETS = "assessment_targets"
 
 
 class EvidenceItem(StrictModel):
     text: EvidenceText
     section: EvidenceSection
+
+
+class EngineeringEvidenceItem(StrictModel):
+    text: EvidenceText
+    section: EngineeringEvidenceSection
 
 
 class CoreProduct(StrictModel):
@@ -55,29 +53,24 @@ class EngineeringTechnology(StrictModel):
     engineering_id: ShortText
     technology_name: ShortText
     category: ShortText | None = None
-    evidence: list[EvidenceItem] = Field(min_length=1, max_length=2)
-    relevance_level: RelevanceLevel
-    implementation_level: ImplementationLevel
-    term_fit: TermFit
-    match_score: int = Field(ge=0, le=100)
-    decision_reason: ShortText
+    relation_type: ShortText
+    relation_reason: RelationReasonText
+    evidence: list[EngineeringEvidenceItem] = Field(min_length=1, max_length=2)
 
 
-class RawEngineeringCandidate(BaseModel):
-    # engineering_id is authoritative; echoed names or categories are ignored.
-    model_config = ConfigDict(extra="ignore", str_strip_whitespace=True)
-
+class RawEngineeringCandidate(StrictModel):
     engineering_id: ShortText
-    evidence: list[EvidenceItem] = Field(min_length=1, max_length=2)
-    relevance_level: RelevanceLevel
-    implementation_level: ImplementationLevel
-    term_fit: TermFit
+    relation_type: ShortText
+    relation_reason: RelationReasonText
+    evidence: list[EngineeringEvidenceItem] = Field(min_length=1, max_length=2)
 
 
-class RawAIAnalysis(StrictModel):
-    # Keep the envelope strict while validating the product and each candidate independently.
+class RawProductAnalysis(StrictModel):
     core_product: Any | None
-    engineering_candidates: list[Any] = Field(default_factory=list)
+
+
+class RawEngineeringAnalysis(StrictModel):
+    engineering_candidates: list[Any]
 
 
 class RejectedCandidate(StrictModel):
@@ -112,6 +105,18 @@ class ValidatedAnalysis(StrictModel):
     engineering_technology_issue: str | None = None
 
 
+class ValidatedProductAnalysis(StrictModel):
+    core_product: CoreProduct | None
+    core_product_issue: str | None = None
+
+
+class ValidatedEngineeringAnalysis(StrictModel):
+    terminology_version: ShortText
+    engineering_technologies: list[EngineeringTechnology] = Field(default_factory=list, max_length=3)
+    rejected_candidates: list[RejectedCandidate] = Field(default_factory=list)
+    engineering_technology_issue: str | None = None
+
+
 class TokenUsage(StrictModel):
     prompt_tokens: int | None = Field(default=None, ge=0)
     completion_tokens: int | None = Field(default=None, ge=0)
@@ -128,20 +133,38 @@ class AIAnalysisPerformance(StrictModel):
     token_usage: TokenUsage = Field(default_factory=TokenUsage)
 
 
-class AIAnalysisRun(StrictModel):
-    analysis: ValidatedAnalysis
+class ProductAnalysisRun(StrictModel):
+    analysis: ValidatedProductAnalysis
     performance: AIAnalysisPerformance
 
 
-class AnalyzeDocumentRequest(StrictModel):
+class EngineeringAnalysisRun(StrictModel):
+    analysis: ValidatedEngineeringAnalysis
+    performance: AIAnalysisPerformance
+
+
+class AnalyzeProductRequest(StrictModel):
     document_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)]
     file_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
     analysis_text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500_000)]
+
+
+class AnalyzeProductResponse(StrictModel):
+    status: Literal["success", "no_product", "core_product_review"]
+    document_id: ShortText
+    file_name: ShortText
+    model: ShortText
+    product_analysis: ValidatedProductAnalysis
+    performance: AIAnalysisPerformance
+
+
+class AnalyzeDocumentRequest(AnalyzeProductRequest):
     profile_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)] = "default"
+    shared_core_product: CoreProduct
 
 
 class AnalyzeDocumentResponse(StrictModel):
-    status: Literal["success", "partial_success", "no_product", "core_product_review"]
+    status: Literal["success", "partial_success"]
     document_id: ShortText
     file_name: ShortText
     model: ShortText

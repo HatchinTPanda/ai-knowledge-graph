@@ -23,6 +23,7 @@ TARGET_TITLES = {
         "研究目的及国内外研究水平",
         "研究目的及国内外研究现状",
     ),
+    "research_content": ("主要研究内容", "研究内容"),
     "assessment_targets": (
         "拟达到的考核指标及技术经济效益",
         "考核指标及技术经济效益",
@@ -31,6 +32,16 @@ TARGET_TITLES = {
 }
 
 NON_TARGET_BOUNDARY_TITLES = {
+    "已有技术介绍",
+    "其他单位已有成果",
+    "国内外研究现状",
+    "国内外研究水平",
+    "研究现状",
+    "文献综述",
+    "政策背景",
+    "组织机构",
+    "人员分工",
+    "经费预算",
     "进度安排",
     "负责单位和协作单位的分工",
     "项目组成员",
@@ -40,6 +51,7 @@ NON_TARGET_BOUNDARY_TITLES = {
 
 ANALYSIS_LABELS = (
     ("project_name", "项目名称"),
+    ("research_content", "主要研究内容"),
     ("assessment_targets", "二、拟达到的考核指标及技术经济效益"),
     ("technical_route", "三、技术路线"),
     ("research_purpose", "一、研究目的及国内外水平"),
@@ -47,7 +59,7 @@ ANALYSIS_LABELS = (
 
 
 def parse_docx_stream(file_stream: BinaryIO) -> dict[str, object]:
-    """Read non-empty ordinary paragraphs and extract the four V0.5A target fields."""
+    """Read ordinary paragraphs and extract the structured project-fact fields."""
     file_stream.seek(0)
     document = Document(file_stream)
     paragraphs = [paragraph.text.strip() for paragraph in document.paragraphs if paragraph.text.strip()]
@@ -56,6 +68,7 @@ def parse_docx_stream(file_stream: BinaryIO) -> dict[str, object]:
     content = {
         "project_name": _extract_project_name(paragraphs),
         "research_purpose": "",
+        "research_content": "",
         "assessment_targets": "",
         "technical_route": "",
     }
@@ -97,6 +110,7 @@ def _extract_project_name(paragraphs: list[str]) -> str:
 def _extract_target_sections(paragraphs: list[str]) -> dict[str, str]:
     buffers: dict[str, list[str]] = {
         "research_purpose": [],
+        "research_content": [],
         "assessment_targets": [],
         "technical_route": [],
     }

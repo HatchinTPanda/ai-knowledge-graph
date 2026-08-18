@@ -12,10 +12,18 @@ from pydantic import ValidationError
 from werkzeug.exceptions import RequestEntityTooLarge
 
 try:
-    from .ai_analyzer import AIAnalysisError, AIConfigurationError, DEEPSEEK_MODEL, analyze_document
+    from .ai_analyzer import (
+        AIAnalysisError,
+        AIConfigurationError,
+        DEEPSEEK_MODEL,
+        extract_core_product,
+        match_profile_engineering_candidates,
+    )
     from .ai_models import (
         AnalyzeDocumentRequest,
         AnalyzeDocumentResponse,
+        AnalyzeProductRequest,
+        AnalyzeProductResponse,
         EngineeringFrontierMapping,
         FrontierTechnology,
         ValidatedAnalysis,
@@ -27,12 +35,24 @@ try:
         UnknownProfileError,
         get_profile_repository,
     )
-    from .terminology_validator import TerminologyValidationError, get_terminology_catalog
+    from .terminology_validator import (
+        TerminologyValidationError,
+        get_terminology_catalog,
+        validate_shared_core_product,
+    )
 except ImportError:  # Direct execution: python backend/app.py
-    from ai_analyzer import AIAnalysisError, AIConfigurationError, DEEPSEEK_MODEL, analyze_document
+    from ai_analyzer import (
+        AIAnalysisError,
+        AIConfigurationError,
+        DEEPSEEK_MODEL,
+        extract_core_product,
+        match_profile_engineering_candidates,
+    )
     from ai_models import (
         AnalyzeDocumentRequest,
         AnalyzeDocumentResponse,
+        AnalyzeProductRequest,
+        AnalyzeProductResponse,
         EngineeringFrontierMapping,
         FrontierTechnology,
         ValidatedAnalysis,
@@ -44,7 +64,11 @@ except ImportError:  # Direct execution: python backend/app.py
         UnknownProfileError,
         get_profile_repository,
     )
-    from terminology_validator import TerminologyValidationError, get_terminology_catalog
+    from terminology_validator import (
+        TerminologyValidationError,
+        get_terminology_catalog,
+        validate_shared_core_product,
+    )
 
 
 MAX_FILES = 50
@@ -171,15 +195,35 @@ def analyze_parsed_document() -> tuple[object, int]:
         repository = get_profile_repository(analysis_request.profile_id)
         repository.assert_analysis_enabled()
         catalog = get_terminology_catalog(analysis_request.profile_id)
-        analysis_run = analyze_document(analysis_request.analysis_text, catalog=catalog)
-        analysis = _resolve_analysis_frontiers(analysis_run.analysis, repository)
+        shared_core_product = validate_shared_core_product(
+            analysis_request.shared_core_product,
+            analysis_request.analysis_text,
+        )
+        analysis_run = match_profile_engineering_candidates(
+            analysis_request.analysis_text,
+            catalog=catalog,
+        )
+        engineering_analysis = analysis_run.analysis
+        analysis = _resolve_analysis_frontiers(
+            ValidatedAnalysis(
+                terminology_version=engineering_analysis.terminology_version,
+                core_product=shared_core_product,
+                engineering_technologies=engineering_analysis.engineering_technologies,
+                rejected_candidates=engineering_analysis.rejected_candidates,
+                core_product_issue=None,
+                engineering_technology_issue=engineering_analysis.engineering_technology_issue,
+            ),
+            repository,
+        )
     except UnknownProfileError as error:
         return _error_response(str(error), 400, profile_id=analysis_request.profile_id)
     except ProfileAnalysisDisabledError as error:
         return _error_response(str(error), 409, profile_id=analysis_request.profile_id)
     except AIConfigurationError as error:
         return _error_response(str(error), 503)
-    except (AIAnalysisError, TerminologyValidationError) as error:
+    except TerminologyValidationError as error:
+        return _error_response(f"共享核心产品校验失败：{error}", 400)
+    except AIAnalysisError as error:
         app.logger.warning("AI analysis failed for %s: %s", analysis_request.file_name, error)
         performance = getattr(error, "performance", None)
         return _error_response(
@@ -191,14 +235,7 @@ def analyze_parsed_document() -> tuple[object, int]:
         app.logger.warning("Local AI analysis configuration failed", exc_info=True)
         return _error_response("AI分析本地配置或受控词库加载失败。", 500)
 
-    if analysis.core_product_issue:
-        status = "core_product_review"
-    elif analysis.core_product is None:
-        status = "no_product"
-    elif analysis.rejected_candidates:
-        status = "partial_success"
-    else:
-        status = "success"
+    status = "partial_success" if analysis.rejected_candidates else "success"
     response = AnalyzeDocumentResponse(
         status=status,
         document_id=analysis_request.document_id,
@@ -208,6 +245,48 @@ def analyze_parsed_document() -> tuple[object, int]:
         profile_name=repository.profile_name,
         profile_version=repository.profile_version,
         analysis=analysis,
+        performance=analysis_run.performance,
+    )
+    return jsonify(response.model_dump(mode="json")), 200
+
+
+@app.post("/api/documents/product")
+def analyze_core_product() -> tuple[object, int]:
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return _error_response("请求体必须是JSON对象。", 400)
+
+    try:
+        product_request = AnalyzeProductRequest.model_validate(payload)
+    except ValidationError as error:
+        return _error_response(f"核心产品识别请求字段无效：{_first_validation_message(error)}", 400)
+
+    try:
+        analysis_run = extract_core_product(product_request.analysis_text)
+    except AIConfigurationError as error:
+        return _error_response(str(error), 503)
+    except AIAnalysisError as error:
+        app.logger.warning("Core product analysis failed for %s: %s", product_request.file_name, error)
+        performance = getattr(error, "performance", None)
+        return _error_response(
+            str(error),
+            502,
+            performance=performance.model_dump(mode="json") if performance else None,
+        )
+
+    product_analysis = analysis_run.analysis
+    if product_analysis.core_product_issue:
+        status = "core_product_review"
+    elif product_analysis.core_product is None:
+        status = "no_product"
+    else:
+        status = "success"
+    response = AnalyzeProductResponse(
+        status=status,
+        document_id=product_request.document_id,
+        file_name=product_request.file_name,
+        model=DEEPSEEK_MODEL,
+        product_analysis=product_analysis,
         performance=analysis_run.performance,
     )
     return jsonify(response.model_dump(mode="json")), 200

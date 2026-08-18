@@ -62,10 +62,26 @@ def test_profile_repository_combines_all_active_profiles():
     assert industry.profile_name == "行业技术视角"
     assert industry.profile_version == "V0.8-IQR1.3"
     assert industry.analysis_enabled is True
-    assert len(industry.engineering_technologies) == 30
-    assert len(industry.strong_mappings) == 62
+    assert len(industry.engineering_technologies) == 33
+    assert len(industry.strong_mappings) == 68
     assert len(industry.frontier_technologies) == 37
     assert industry.get_frontiers_for_engineering("I001") == ["Q008", "Q007"]
+    assert industry.get_frontiers_for_engineering("I031") == ["Q008", "Q002"]
+    assert industry.get_frontiers_for_engineering("I032") == ["Q002", "Q008"]
+    assert industry.get_frontiers_for_engineering("I033") == ["Q002", "Q006"]
+    assert [
+        industry.get_engineering(engineering_id)["name"]
+        for engineering_id in ("I031", "I032", "I033")
+    ] == [
+        "基于互联网的项目多方协同管理技术",
+        "基于移动互联网的项目动态管理信息技术",
+        "基于物联网的工程总承包项目物资全过程监管技术",
+    ]
+    for engineering_id in ("I031", "I032", "I033"):
+        technology = industry.get_engineering(engineering_id)
+        assert technology["category"] == "数智化"
+        assert technology["major_category"] == "信息化技术"
+        assert technology["source"] == "《建筑业10项新技术（2017版）》"
     assert all(item["major_category"] for item in industry.engineering_technologies)
 
     academic = get_profile_repository("academic")

@@ -1,4 +1,4 @@
-"""V0.7 engineering terminology, evidence validation, and match scoring."""
+"""Controlled terminology and mechanical evidence validation."""
 
 from __future__ import annotations
 
@@ -12,15 +12,16 @@ try:
     from .ai_models import (
         CoreProduct,
         EngineeringTechnology,
+        EngineeringEvidenceItem,
+        EngineeringEvidenceSection,
         EvidenceItem,
         EvidenceSection,
-        ImplementationLevel,
-        RawAIAnalysis,
+        RawEngineeringAnalysis,
         RawEngineeringCandidate,
+        RawProductAnalysis,
         RejectedCandidate,
-        RelevanceLevel,
-        TermFit,
-        ValidatedAnalysis,
+        ValidatedEngineeringAnalysis,
+        ValidatedProductAnalysis,
     )
     from .terminology_repository import (
         TerminologyRepository,
@@ -30,15 +31,16 @@ except ImportError:  # Direct execution support
     from ai_models import (
         CoreProduct,
         EngineeringTechnology,
+        EngineeringEvidenceItem,
+        EngineeringEvidenceSection,
         EvidenceItem,
         EvidenceSection,
-        ImplementationLevel,
-        RawAIAnalysis,
+        RawEngineeringAnalysis,
         RawEngineeringCandidate,
+        RawProductAnalysis,
         RejectedCandidate,
-        RelevanceLevel,
-        TermFit,
-        ValidatedAnalysis,
+        ValidatedEngineeringAnalysis,
+        ValidatedProductAnalysis,
     )
     from terminology_repository import (
         TerminologyRepository,
@@ -51,6 +53,12 @@ ANALYSIS_HEADINGS = {
     EvidenceSection.TECHNICAL_ROUTE: "三、技术路线",
     EvidenceSection.RESEARCH_PURPOSE: "一、研究目的及国内外水平",
 }
+ENGINEERING_ANALYSIS_HEADINGS = {
+    EngineeringEvidenceSection.RESEARCH_PURPOSE: "一、研究目的及国内外水平",
+    EngineeringEvidenceSection.RESEARCH_CONTENT: "主要研究内容",
+    EngineeringEvidenceSection.TECHNICAL_ROUTE: "三、技术路线",
+    EngineeringEvidenceSection.ASSESSMENT_TARGETS: "二、拟达到的考核指标及技术经济效益",
+}
 INVALID_PRODUCT_NAMES = {
     "本项目成果",
     "相关系统",
@@ -59,22 +67,15 @@ INVALID_PRODUCT_NAMES = {
     "研究成果",
     "智能平台",
 }
-RELEVANCE_POINTS = {
-    RelevanceLevel.DIRECT: 40,
-    RelevanceLevel.SUPPORTING: 28,
-}
-EVIDENCE_SECTION_POINTS = {
-    EvidenceSection.ASSESSMENT_TARGETS: 30,
-    EvidenceSection.TECHNICAL_ROUTE: 27,
-    EvidenceSection.RESEARCH_PURPOSE: 20,
-}
-IMPLEMENTATION_POINTS = {
-    ImplementationLevel.CONCRETE: 20,
-    ImplementationLevel.GENERIC: 12,
-}
-TERM_FIT_POINTS = {
-    TermFit.EXACT: 10,
-    TermFit.BROAD: 6,
+RELATION_TYPES_BY_PROFILE = {
+    "default": {"research", "apply", "implement", "capability", "support"},
+    "industry": {"apply", "involve", "support", "improve"},
+    "academic": {
+        "discipline_context",
+        "discipline_knowledge",
+        "research_object",
+        "supporting_discipline",
+    },
 }
 MAX_ENGINEERING_CANDIDATES = 3
 NO_ENGINEERING_REASON = "未找到具有充分原文证据的工程专业技术"
@@ -119,48 +120,53 @@ def get_terminology_catalog(profile_id: str = "default") -> TerminologyCatalog:
     return TerminologyCatalog(get_profile_repository(profile_id))
 
 
-def validate_and_score_analysis(
-    raw: RawAIAnalysis,
+def validate_core_product_analysis(
+    raw: RawProductAnalysis,
     analysis_text: str,
-    catalog: TerminologyCatalog,
-) -> ValidatedAnalysis:
+) -> ValidatedProductAnalysis:
     sections = _split_analysis_sections(analysis_text)
     if raw.core_product is None:
-        return ValidatedAnalysis(
-            terminology_version=catalog.version,
+        return ValidatedProductAnalysis(
             core_product=None,
-            engineering_technologies=[],
-            rejected_candidates=[],
             core_product_issue=None,
-            engineering_technology_issue=None,
         )
 
     try:
         product = CoreProduct.model_validate(raw.core_product)
         _validate_core_product(product, sections)
     except (ValidationError, TerminologyValidationError) as error:
-        return ValidatedAnalysis(
-            terminology_version=catalog.version,
+        return ValidatedProductAnalysis(
             core_product=None,
-            engineering_technologies=[],
-            rejected_candidates=[],
             core_product_issue=_friendly_validation_reason(error, "核心产品"),
-            engineering_technology_issue=None,
         )
+    return ValidatedProductAnalysis(core_product=product, core_product_issue=None)
 
-    scored, rejected = _validate_and_score_engineering_candidates(
+
+def validate_shared_core_product(
+    product: CoreProduct,
+    analysis_text: str,
+) -> CoreProduct:
+    _validate_core_product(product, _split_analysis_sections(analysis_text))
+    return product
+
+
+def validate_engineering_analysis(
+    raw: RawEngineeringAnalysis,
+    analysis_text: str,
+    catalog: TerminologyCatalog,
+) -> ValidatedEngineeringAnalysis:
+    sections = _split_engineering_analysis_sections(analysis_text)
+    accepted, rejected = _validate_engineering_candidates(
         raw.engineering_candidates,
         catalog.engineering_terms_by_id,
         sections,
+        catalog.profile_id,
     )
-    selected = sorted(scored, key=lambda item: -item.match_score)[:MAX_ENGINEERING_CANDIDATES]
-    return ValidatedAnalysis(
+    return ValidatedEngineeringAnalysis(
         terminology_version=catalog.version,
-        core_product=product,
-        engineering_technologies=selected,
+        engineering_technologies=accepted,
         rejected_candidates=rejected,
-        core_product_issue=None,
-        engineering_technology_issue=NO_ENGINEERING_REASON if not selected else None,
+        engineering_technology_issue=NO_ENGINEERING_REASON if not accepted else None,
     )
 
 
@@ -170,14 +176,18 @@ def _validate_core_product(product: CoreProduct, sections: dict[EvidenceSection,
     _validate_evidence_items(product.evidence, sections)
 
 
-def _validate_and_score_engineering_candidates(
+def _validate_engineering_candidates(
     candidates: list[Any],
     controlled_terms: dict[str, dict[str, Any]],
-    sections: dict[EvidenceSection, str],
+    sections: dict[EngineeringEvidenceSection, str],
+    profile_id: str,
 ) -> tuple[list[EngineeringTechnology], list[RejectedCandidate]]:
     seen: set[str] = set()
-    scored: list[EngineeringTechnology] = []
+    accepted: list[EngineeringTechnology] = []
     rejected: list[RejectedCandidate] = []
+    allowed_relation_types = RELATION_TYPES_BY_PROFILE.get(profile_id)
+    if allowed_relation_types is None:
+        raise TerminologyValidationError(f"未知Profile关系类型规则：{profile_id}")
     for index, payload in enumerate(candidates, start=1):
         if index > MAX_ENGINEERING_CANDIDATES:
             rejected.append(_rejected(index, "超出3项AI工程专业技术候选上限"))
@@ -186,28 +196,28 @@ def _validate_and_score_engineering_candidates(
             raw_candidate = RawEngineeringCandidate.model_validate(payload)
             if raw_candidate.engineering_id in seen:
                 raise TerminologyValidationError("AI返回重复工程专业技术候选")
-            seen.add(raw_candidate.engineering_id)
             term = controlled_terms.get(raw_candidate.engineering_id)
             if term is None:
                 raise TerminologyValidationError("受控工程专业技术ID不存在")
-            _validate_evidence_items(raw_candidate.evidence, sections)
-            score = _calculate_engineering_score(raw_candidate)
-            scored.append(
+            if raw_candidate.relation_type not in allowed_relation_types:
+                raise TerminologyValidationError(
+                    f"relation_type不符合当前Profile：{raw_candidate.relation_type}"
+                )
+            _validate_engineering_evidence_items(raw_candidate.evidence, sections)
+            accepted.append(
                 EngineeringTechnology(
                     engineering_id=raw_candidate.engineering_id,
                     technology_name=term["name"],
                     category=term["category"],
+                    relation_type=raw_candidate.relation_type,
+                    relation_reason=raw_candidate.relation_reason,
                     evidence=raw_candidate.evidence,
-                    relevance_level=raw_candidate.relevance_level,
-                    implementation_level=raw_candidate.implementation_level,
-                    term_fit=raw_candidate.term_fit,
-                    match_score=score,
-                    decision_reason="通过受控ID和原文证据校验，按项目内部匹配评分纳入结果",
                 )
             )
+            seen.add(raw_candidate.engineering_id)
         except (ValidationError, TerminologyValidationError) as error:
             rejected.append(_rejected(index, _friendly_validation_reason(error, "工程专业技术候选")))
-    return scored, rejected
+    return accepted, rejected
 
 
 def _rejected(candidate_index: int, reason: str) -> RejectedCandidate:
@@ -215,22 +225,6 @@ def _rejected(candidate_index: int, reason: str) -> RejectedCandidate:
         category="engineering",
         candidate_index=candidate_index,
         reason=reason,
-    )
-
-
-def _calculate_engineering_score(candidate: RawEngineeringCandidate) -> int:
-    best_evidence_score = max(
-        EVIDENCE_SECTION_POINTS[item.section] for item in candidate.evidence
-    )
-    evidence_score = min(
-        30,
-        best_evidence_score + (3 if len(candidate.evidence) > 1 else 0),
-    )
-    return (
-        RELEVANCE_POINTS[candidate.relevance_level]
-        + evidence_score
-        + IMPLEMENTATION_POINTS[candidate.implementation_level]
-        + TERM_FIT_POINTS[candidate.term_fit]
     )
 
 
@@ -273,14 +267,61 @@ def _validate_evidence_items(
             )
 
 
+def _validate_engineering_evidence_items(
+    evidence_items: list[EngineeringEvidenceItem],
+    sections: dict[EngineeringEvidenceSection, str],
+) -> None:
+    normalized_evidence: set[str] = set()
+    for evidence in evidence_items:
+        normalized = _normalize_whitespace(evidence.text)
+        if normalized in normalized_evidence:
+            raise TerminologyValidationError("同一候选返回了重复原文证据")
+        normalized_evidence.add(normalized)
+        source = sections.get(evidence.section, "")
+        if not source:
+            raise TerminologyValidationError(f"原文不存在声明的证据章节：{evidence.section.value}")
+        if normalized not in _normalize_whitespace(source):
+            raise TerminologyValidationError(
+                f"原文证据无法在声明章节中精确定位：{evidence.section.value}"
+            )
+
+
 def _split_analysis_sections(analysis_text: str) -> dict[EvidenceSection, str]:
-    positions: list[tuple[int, EvidenceSection, str]] = []
+    positions: list[tuple[int, EvidenceSection | None, str]] = []
     for section, heading in ANALYSIS_HEADINGS.items():
         index = analysis_text.find(heading)
         if index >= 0:
             positions.append((index, section, heading))
+    research_content_heading = ENGINEERING_ANALYSIS_HEADINGS[
+        EngineeringEvidenceSection.RESEARCH_CONTENT
+    ]
+    research_content_index = analysis_text.find(research_content_heading)
+    if research_content_index >= 0:
+        positions.append((research_content_index, None, research_content_heading))
     positions.sort(key=lambda item: item[0])
     sections: dict[EvidenceSection, str] = {}
+    for index, (start, section, heading) in enumerate(positions):
+        content_start = start + len(heading)
+        content_end = positions[index + 1][0] if index + 1 < len(positions) else len(analysis_text)
+        if section is not None:
+            sections[section] = analysis_text[content_start:content_end].strip()
+    return sections
+
+
+def _split_engineering_analysis_sections(
+    analysis_text: str,
+) -> dict[EngineeringEvidenceSection, str]:
+    return _split_sections(analysis_text, ENGINEERING_ANALYSIS_HEADINGS)
+
+
+def _split_sections(analysis_text: str, headings: dict[Any, str]) -> dict[Any, str]:
+    positions: list[tuple[int, Any, str]] = []
+    for section, heading in headings.items():
+        index = analysis_text.find(heading)
+        if index >= 0:
+            positions.append((index, section, heading))
+    positions.sort(key=lambda item: item[0])
+    sections: dict[Any, str] = {}
     for index, (start, section, heading) in enumerate(positions):
         content_start = start + len(heading)
         content_end = positions[index + 1][0] if index + 1 < len(positions) else len(analysis_text)
@@ -290,7 +331,9 @@ def _split_analysis_sections(analysis_text: str) -> dict[EvidenceSection, str]:
 
 def format_analysis_sections_for_prompt(analysis_text: str) -> str:
     sections = _split_analysis_sections(analysis_text)
-    heading_positions = [analysis_text.find(heading) for heading in ANALYSIS_HEADINGS.values()]
+    heading_positions = [
+        analysis_text.find(heading) for heading in ENGINEERING_ANALYSIS_HEADINGS.values()
+    ]
     first_heading = min(
         (position for position in heading_positions if position >= 0),
         default=len(analysis_text),
@@ -305,6 +348,32 @@ def format_analysis_sections_for_prompt(analysis_text: str) -> str:
         blocks.extend(
             [
                 f"【{section.value}｜{ANALYSIS_HEADINGS[section]}】",
+                sections.get(section, "") or "（该章节未识别到普通段落内容）",
+            ]
+        )
+    return "\n".join(blocks)
+
+
+def format_engineering_analysis_sections_for_prompt(analysis_text: str) -> str:
+    sections = _split_engineering_analysis_sections(analysis_text)
+    heading_positions = [
+        analysis_text.find(heading) for heading in ENGINEERING_ANALYSIS_HEADINGS.values()
+    ]
+    first_heading = min(
+        (position for position in heading_positions if position >= 0),
+        default=len(analysis_text),
+    )
+    project_block = analysis_text[:first_heading].strip()
+    blocks = ["【project_name｜项目名称】", project_block or "（未识别）"]
+    for section in (
+        EngineeringEvidenceSection.RESEARCH_PURPOSE,
+        EngineeringEvidenceSection.RESEARCH_CONTENT,
+        EngineeringEvidenceSection.TECHNICAL_ROUTE,
+        EngineeringEvidenceSection.ASSESSMENT_TARGETS,
+    ):
+        blocks.extend(
+            [
+                f"【{section.value}｜{ENGINEERING_ANALYSIS_HEADINGS[section]}】",
                 sections.get(section, "") or "（该章节未识别到普通段落内容）",
             ]
         )

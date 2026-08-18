@@ -5,9 +5,9 @@
     "profile_version": "V0.8-IQR1.3",
     "status": "active",
     "authority_source": "《建筑业10项新技术（2017版）》",
-    "engineering_technology_count": 30,
-    "strong_mapping_count": 62,
-    "mapping_note": "共62条启用映射，包含51条强关联和11条高分中关联；运行时不区分关联等级。"
+    "engineering_technology_count": 33,
+    "strong_mapping_count": 68,
+    "mapping_note": "共68条启用映射，包含56条强关联和12条高分中关联；运行时不区分关联等级。"
   },
   "engineering_technologies": [
     {
@@ -249,6 +249,30 @@
       "major_category": "绿色施工技术",
       "source": "《建筑业10项新技术（2017版）》",
       "basis": "利用透水或植生混凝土改善地表渗透和生态功能，服务场地环境建设。"
+    },
+    {
+      "engineering_id": "I031",
+      "name": "基于互联网的项目多方协同管理技术",
+      "category": "数智化",
+      "major_category": "信息化技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "利用互联网平台支持项目建设多方的信息共享、业务协同和协同管理。"
+    },
+    {
+      "engineering_id": "I032",
+      "name": "基于移动互联网的项目动态管理信息技术",
+      "category": "数智化",
+      "major_category": "信息化技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "利用移动互联网开展项目现场信息采集、动态跟踪、协同处理和移动管理。"
+    },
+    {
+      "engineering_id": "I033",
+      "name": "基于物联网的工程总承包项目物资全过程监管技术",
+      "category": "数智化",
+      "major_category": "信息化技术",
+      "source": "《建筑业10项新技术（2017版）》",
+      "basis": "利用物联网对工程总承包项目物资采购、运输、验收、仓储和领用等全过程进行识别、跟踪与监管。"
     }
   ],
   "strong_mappings": [
@@ -561,7 +585,36 @@
       "mapping_id": "IM0062",
       "engineering_id": "I030",
       "frontier_id": "Q017"
+    },
+    {
+      "mapping_id": "IM0063",
+      "engineering_id": "I031",
+      "frontier_id": "Q008"
+    },
+    {
+      "mapping_id": "IM0064",
+      "engineering_id": "I031",
+      "frontier_id": "Q002"
+    },
+    {
+      "mapping_id": "IM0065",
+      "engineering_id": "I032",
+      "frontier_id": "Q002"
+    },
+    {
+      "mapping_id": "IM0066",
+      "engineering_id": "I032",
+      "frontier_id": "Q008"
+    },
+    {
+      "mapping_id": "IM0067",
+      "engineering_id": "I033",
+      "frontier_id": "Q002"
+    },
+    {
+      "mapping_id": "IM0068",
+      "engineering_id": "I033",
+      "frontier_id": "Q006"
     }
   ]
 }
-

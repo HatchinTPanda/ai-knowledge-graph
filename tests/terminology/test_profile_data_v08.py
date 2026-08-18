@@ -35,13 +35,13 @@ def test_industry_profile_has_reviewed_q_and_fixed_mappings() -> None:
     technologies = industry["engineering_technologies"]
     mappings = industry["strong_mappings"]
     assert industry["metadata"]["status"] == "active"
-    assert industry["metadata"]["engineering_technology_count"] == 30
-    assert industry["metadata"]["strong_mapping_count"] == 62
+    assert industry["metadata"]["engineering_technology_count"] == 33
+    assert industry["metadata"]["strong_mapping_count"] == 68
     assert [item["engineering_id"] for item in technologies] == [
-        f"I{index:03d}" for index in range(1, 31)
+        f"I{index:03d}" for index in range(1, 34)
     ]
     assert [item["mapping_id"] for item in mappings] == [
-        f"IM{index:04d}" for index in range(1, 63)
+        f"IM{index:04d}" for index in range(1, 69)
     ]
     assert all(item["major_category"] for item in technologies)
     assert {mapping["engineering_id"] for mapping in mappings} <= {
