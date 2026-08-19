@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI知识图谱设备参数</title>
+  <style>
+    :root { color-scheme: dark; font-family: "Microsoft YaHei", sans-serif; }
+    body { margin: 0; padding: 28px; background: #07111e; color: #e8f7ff; font-size: 22px; }
+    h1 { margin: 0 0 24px; font-size: 34px; }
+    dl { display: grid; grid-template-columns: minmax(250px, 1fr) minmax(300px, 2fr); gap: 14px 24px; max-width: 1000px; }
+    dt { color: #8ddcff; font-weight: 700; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    .ok { color: #7ff0b0; }
+  </style>
+</head>
+<body>
+  <h1>AI知识图谱展厅设备参数</h1>
+  <dl>
+    <dt>window.innerWidth</dt><dd id="innerWidth"></dd>
+    <dt>window.innerHeight</dt><dd id="innerHeight"></dd>
+    <dt>window.devicePixelRatio</dt><dd id="devicePixelRatio"></dd>
+    <dt>screen.width</dt><dd id="screenWidth"></dd>
+    <dt>screen.height</dt><dd id="screenHeight"></dd>
+    <dt>screen.availWidth</dt><dd id="availWidth"></dd>
+    <dt>screen.availHeight</dt><dd id="availHeight"></dd>
+    <dt>navigator.maxTouchPoints</dt><dd id="maxTouchPoints"></dd>
+    <dt>Pointer Events</dt><dd id="pointerEvents"></dd>
+    <dt>(pointer: coarse)</dt><dd id="coarse"></dd>
+    <dt>User Agent</dt><dd id="userAgent"></dd>
+  </dl>
+  <script>
+    const values = {
+      innerWidth: `${window.innerWidth}px`,
+      innerHeight: `${window.innerHeight}px`,
+      devicePixelRatio: String(window.devicePixelRatio),
+      screenWidth: `${screen.width}px`,
+      screenHeight: `${screen.height}px`,
+      availWidth: `${screen.availWidth}px`,
+      availHeight: `${screen.availHeight}px`,
+      maxTouchPoints: String(navigator.maxTouchPoints || 0),
+      pointerEvents: "PointerEvent" in window ? "支持" : "不支持",
+      coarse: window.matchMedia("(pointer: coarse)").matches ? "匹配" : "不匹配",
+      userAgent: navigator.userAgent
+    };
+    Object.entries(values).forEach(([id, value]) => {
+      const element = document.getElementById(id);
+      element.textContent = value;
+      if (id === "pointerEvents" && value === "支持") element.classList.add("ok");
+    });
+  </script>
+</body>
+</html>

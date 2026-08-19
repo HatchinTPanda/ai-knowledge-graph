@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
 
 from flask import Flask, jsonify, request, send_from_directory
@@ -74,10 +75,25 @@ except ImportError:  # Direct execution: python backend/app.py
 MAX_FILES = 50
 MAX_REQUEST_BYTES = 200 * 1024 * 1024
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-RESOURCE_ROOT = Path(
-    os.getenv("AI_KG_RESOURCE_ROOT", str(PROJECT_ROOT))
+RUNTIME_ROOT = Path(
+    os.getenv(
+        "AI_KG_RUNTIME_ROOT",
+        str(Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else PROJECT_ROOT),
+    )
 ).resolve()
-FRONTEND_RESOURCE_PREFIXES = {"app.js", "style.css", "vendor", "assets", "data"}
+RESOURCE_ROOT = Path(
+    os.getenv(
+        "AI_KG_RESOURCE_ROOT",
+        str(RUNTIME_ROOT / "web" if (RUNTIME_ROOT / "web" / "index.html").is_file() else RUNTIME_ROOT),
+    )
+).resolve()
+DATA_ROOT = Path(
+    os.getenv(
+        "AI_KG_DATA_ROOT",
+        str(RUNTIME_ROOT / "data" if (RUNTIME_ROOT / "data").is_dir() else RESOURCE_ROOT / "data"),
+    )
+).resolve()
+FRONTEND_RESOURCE_PREFIXES = {"app.js", "style.css", "diagnostics.html", "vendor", "assets", "data"}
 ALLOWED_ORIGINS = (
     "http://127.0.0.1:5500",
     "http://localhost:5500",
@@ -105,7 +121,12 @@ def serve_frontend_resource(resource: str) -> object:
     """Serve only the existing frontend/data resource paths, leaving APIs unchanged."""
 
     first_segment = resource.split("/", 1)[0]
-    if resource != "index.html" and first_segment not in FRONTEND_RESOURCE_PREFIXES:
+    if first_segment == "data":
+        data_resource = resource.partition("/")[2]
+        if not data_resource:
+            return _error_response("资源不存在。", 404)
+        return send_from_directory(DATA_ROOT, data_resource)
+    if resource != "index.html" and first_segment not in FRONTEND_RESOURCE_PREFIXES - {"data"}:
         return _error_response("资源不存在。", 404)
     return send_from_directory(RESOURCE_ROOT, resource)
 

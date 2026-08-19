@@ -3,13 +3,24 @@
 from __future__ import annotations
 
 import json
+import os
+import sys
 from collections.abc import Iterable
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 
-TERMINOLOGY_DIR = Path(__file__).resolve().parents[1] / "data" / "terminology"
+_PROJECT_ROOT = Path(__file__).resolve().parents[1]
+_RUNTIME_ROOT = Path(
+    os.getenv(
+        "AI_KG_RUNTIME_ROOT",
+        str(Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else _PROJECT_ROOT),
+    )
+).resolve()
+TERMINOLOGY_DIR = Path(
+    os.getenv("AI_KG_DATA_ROOT", str(_RUNTIME_ROOT / "data"))
+).resolve() / "terminology"
 V12_TERMINOLOGY_PATH = TERMINOLOGY_DIR / "ai_read_view_v1_2.json"
 PROFILE_REGISTRY_PATH = TERMINOLOGY_DIR / "profile_registry.json"
 
