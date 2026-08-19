@@ -6,7 +6,7 @@ import json
 import os
 from pathlib import Path
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 from pydantic import ValidationError
 from werkzeug.exceptions import RequestEntityTooLarge
@@ -73,6 +73,11 @@ except ImportError:  # Direct execution: python backend/app.py
 
 MAX_FILES = 50
 MAX_REQUEST_BYTES = 200 * 1024 * 1024
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+RESOURCE_ROOT = Path(
+    os.getenv("AI_KG_RESOURCE_ROOT", str(PROJECT_ROOT))
+).resolve()
+FRONTEND_RESOURCE_PREFIXES = {"app.js", "style.css", "vendor", "assets", "data"}
 ALLOWED_ORIGINS = (
     "http://127.0.0.1:5500",
     "http://localhost:5500",
@@ -86,6 +91,23 @@ CORS(
     resources={r"/api/*": {"origins": list(ALLOWED_ORIGINS)}},
     methods=["GET", "POST", "OPTIONS"],
 )
+
+
+@app.get("/")
+def serve_index() -> object:
+    """Serve the existing frontend when Flask is used as the local web server."""
+
+    return send_from_directory(RESOURCE_ROOT, "index.html")
+
+
+@app.get("/<path:resource>")
+def serve_frontend_resource(resource: str) -> object:
+    """Serve only the existing frontend/data resource paths, leaving APIs unchanged."""
+
+    first_segment = resource.split("/", 1)[0]
+    if resource != "index.html" and first_segment not in FRONTEND_RESOURCE_PREFIXES:
+        return _error_response("资源不存在。", 404)
+    return send_from_directory(RESOURCE_ROOT, resource)
 
 
 @app.get("/api/health")
