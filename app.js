@@ -4,6 +4,8 @@ const MAX_FILES = 50;
 const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
 const AI_CONCURRENCY_LIMIT = 2;
 const DOCUMENT_PARSE_URL = "http://127.0.0.1:5000/api/documents/parse";
+const API_CONFIG_STATUS_URL = "http://127.0.0.1:5000/api/config/status";
+const API_CONFIG_SAVE_URL = "http://127.0.0.1:5000/api/config/api-key";
 const AI_HEALTH_URL = "http://127.0.0.1:5000/api/ai/health";
 const PRODUCT_ANALYZE_URL = "http://127.0.0.1:5000/api/documents/product";
 const DOCUMENT_ANALYZE_URL = "http://127.0.0.1:5000/api/documents/analyze";
@@ -22,6 +24,8 @@ const EVIDENCE_SECTION_LABELS = {
   research_content: "主要研究内容"
 };
 const BASE_GRAPH_VIEWBOX = { x: 0, y: 10, width: 960, height: 800 };
+const GRAPH_VIEWBOX_MIN_WIDTH = 480;
+const GRAPH_VIEWBOX_MAX_WIDTH = 1500;
 const GRAPH_CENTER = { x: 480, y: 410 };
 const GRAPH_GEOMETRY = {
   xScale: 1.4
@@ -184,6 +188,7 @@ let orbitalStarLayer = null;
 const state = {
   files: [],
   apiStatus: "未连接",
+  apiKeyConfigured: false,
   aiServiceStatus: "未检查",
   isParsing: false,
   isAnalyzing: false,
@@ -206,6 +211,10 @@ const state = {
   graphViewBox: { ...BASE_GRAPH_VIEWBOX },
   graphPan: null,
   graphDidPan: false,
+  graphTouchPointers: new Map(),
+  graphPinch: null,
+  touchGestureSuppressedPointerIds: new Set(),
+  suppressTouchClickUntil: 0,
   selectedNodeKey: null,
   legendFilter: null,
   leftDrawerOpen: false,
@@ -221,7 +230,10 @@ const state = {
   graphPrimaryParentByFrontierId: new Map(),
   graphPinnedNodes: new Set(),
   graphNodeDrag: null,
-  suppressNodeClickKey: null
+  suppressNodeClickKey: null,
+  coreProductDisplayOverrides: new Map(),
+  coreProductManagerOpen: false,
+  coreProductEditingId: null
 };
 
 let dom = {};
@@ -238,6 +250,15 @@ function initializeApp() {
     exportAiResultsButton: document.getElementById("exportAiResultsButton"),
     parseStatusButton: document.getElementById("parseStatusButton"),
     clearTaskButton: document.getElementById("clearTaskButton"),
+    apiKeyInput: document.getElementById("apiKeyInput"),
+    apiKeySaveButton: document.getElementById("apiKeySaveButton"),
+    apiConnectionStatus: document.getElementById("apiConnectionStatus"),
+    apiConfigMessage: document.getElementById("apiConfigMessage"),
+    coreProductManagerToggle: document.getElementById("coreProductManagerToggle"),
+    coreProductManagerCount: document.getElementById("coreProductManagerCount"),
+    coreProductManagerPanel: document.getElementById("coreProductManagerPanel"),
+    coreProductManagerSummary: document.getElementById("coreProductManagerSummary"),
+    coreProductManagerList: document.getElementById("coreProductManagerList"),
     clearFilesButton: document.getElementById("clearFilesButton"),
     domainLibraryButton: document.getElementById("domainLibraryButton"),
     frontierLibraryButton: document.getElementById("frontierLibraryButton"),
@@ -307,6 +328,9 @@ function initializeApp() {
     visualTunerReset: document.getElementById("visualTunerReset"),
     visualTunerCopy: document.getElementById("visualTunerCopy"),
     visualTunerStatus: document.getElementById("visualTunerStatus"),
+    graphViewportScale: document.getElementById("graphViewportScale"),
+    graphViewportRange: document.getElementById("graphViewportRange"),
+    graphViewportReset: document.getElementById("graphViewportReset"),
     cosmicSpaceImageLayer: document.getElementById("cosmicSpaceImageLayer"),
     cosmicTwinkleLayer: document.getElementById("cosmicTwinkleLayer"),
     customBackgroundButton: document.getElementById("customBackgroundButton"),
@@ -328,6 +352,8 @@ function initializeApp() {
   dom.deepAnalysisButton.addEventListener("click", startDeepAnalysis);
   dom.exportAiResultsButton.addEventListener("click", exportAiResults);
   dom.clearTaskButton.addEventListener("click", clearCurrentTask);
+  dom.apiKeySaveButton.addEventListener("click", saveApiKeyConfiguration);
+  dom.coreProductManagerToggle.addEventListener("click", toggleCoreProductManager);
   dom.clearFilesButton.addEventListener("click", clearAllFiles);
   dom.domainLibraryButton.addEventListener("click", loadEngineeringTechnologies);
   dom.frontierLibraryButton.addEventListener("click", loadFrontierTerms);
@@ -357,6 +383,10 @@ function initializeApp() {
   dom.kgSvg.addEventListener("pointermove", handleGraphPointerMove);
   dom.kgSvg.addEventListener("pointerup", finishGraphPan);
   dom.kgSvg.addEventListener("pointercancel", finishGraphPan);
+  dom.kgSvg.addEventListener("pointerdown", handleGraphTouchPointerDown, { capture: true });
+  dom.kgSvg.addEventListener("pointermove", handleGraphTouchPointerMove, { capture: true });
+  dom.kgSvg.addEventListener("pointerup", handleGraphTouchPointerEnd, { capture: true });
+  dom.kgSvg.addEventListener("pointercancel", handleGraphTouchPointerEnd, { capture: true });
 
   initializeTwinkleLayer();
   initializeVisualTuner();
@@ -369,6 +399,7 @@ function initializeApp() {
   renderFileList();
   updateTaskStatus();
   renderEmptyResults();
+  initializeApiConfiguration();
 
   if (state.directFileMode) {
     dom.runtimeWarning.hidden = false;
@@ -507,6 +538,13 @@ function initializeVisualTuner() {
     setVisualTunerStatus("已恢复本版默认视觉参数。");
   });
   dom.visualTunerCopy?.addEventListener("click", copyVisualSettings);
+  dom.graphViewportRange?.addEventListener("input", () => {
+    applyGraphZoomScale(Number(dom.graphViewportRange.value) / 100);
+  });
+  dom.graphViewportReset?.addEventListener("click", () => {
+    pauseOrbitMotion();
+    resetGraphViewport();
+  });
   dom.visualTunerPanel.querySelectorAll("[data-background-preset]").forEach(button => {
     button.addEventListener("click", () => {
       visualSettings.backgroundPreset = button.dataset.backgroundPreset;
@@ -572,6 +610,7 @@ function initializeVisualTuner() {
   });
 
   syncVisualTunerControls();
+  syncGraphViewportControls();
   applyVisualSettings({ save: false });
   setVisualTunerOpen(false);
 }
@@ -607,6 +646,67 @@ function syncVisualTunerControls() {
   syncEdgeDirectionControls();
   syncOrbitMotionDirectionControls();
   syncProfileSpecificVisualControls();
+  syncGraphViewportControls();
+}
+
+async function initializeApiConfiguration() {
+  setApiConfigView("checking", "检查中…", "正在读取本机API配置。", false);
+  try {
+    const response = await fetch(API_CONFIG_STATUS_URL, { method: "GET" });
+    const payload = await readJsonResponse(response);
+    if (!response.ok) throw new Error(payload.error || `API配置状态读取失败：${response.status}`);
+    const configured = payload.api_key_configured === true;
+    state.apiKeyConfigured = configured;
+    setApiConfigView(
+      configured ? "connected" : "disconnected",
+      configured ? "API已连接" : "API未连接",
+      configured && payload.source === "environment"
+        ? "当前使用环境变量配置。保存新Key后将优先使用配置文件。"
+        : configured
+          ? "API Key已保存到本机配置。"
+          : "请输入Key并保存后开始AI分析。",
+      false
+    );
+  } catch (error) {
+    state.apiKeyConfigured = false;
+    setApiConfigView("disconnected", "API未连接", error.message || "无法读取API配置。", false);
+  }
+}
+
+async function saveApiKeyConfiguration() {
+  const apiKey = dom.apiKeyInput.value.trim();
+  if (!apiKey) {
+    setApiConfigView("disconnected", "API未连接", "请输入API Key后再保存。", false);
+    dom.apiKeyInput.focus();
+    return;
+  }
+
+  dom.apiKeySaveButton.disabled = true;
+  setApiConfigView("checking", "保存中…", "正在保存API Key，请稍候。", true);
+  try {
+    const response = await fetch(API_CONFIG_SAVE_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ api_key: apiKey })
+    });
+    const payload = await readJsonResponse(response);
+    if (!response.ok) throw new Error(payload.error || `API Key保存失败：${response.status}`);
+    state.apiKeyConfigured = true;
+    dom.apiKeyInput.value = "";
+    setApiConfigView("connected", "API已连接", "API Key已保存到本机配置。", false);
+  } catch (error) {
+    setApiConfigView("disconnected", "API未连接", error.message || "API Key保存失败。", false);
+  } finally {
+    dom.apiKeySaveButton.disabled = false;
+  }
+}
+
+function setApiConfigView(stateName, label, message, saving) {
+  if (!dom.apiConnectionStatus || !dom.apiConfigMessage) return;
+  dom.apiConnectionStatus.dataset.state = stateName;
+  dom.apiConnectionStatus.textContent = label;
+  dom.apiConfigMessage.textContent = message;
+  dom.apiKeySaveButton.disabled = Boolean(saving);
 }
 
 function syncProfileSpecificVisualControls() {
@@ -1580,6 +1680,8 @@ function removeFile(fileId) {
     return;
   }
   state.files = state.files.filter(item => item.id !== fileId);
+  state.coreProductDisplayOverrides.delete(String(fileId));
+  if (state.coreProductEditingId === String(fileId)) state.coreProductEditingId = null;
   state.aiResultsByProfile.forEach(profileResults => profileResults.delete(fileId));
   refreshRealGraphFromState();
   renderFileList();
@@ -1594,6 +1696,8 @@ function clearAllFiles() {
   }
   state.files = [];
   state.aiResultsByProfile.clear();
+  state.coreProductDisplayOverrides.clear();
+  state.coreProductEditingId = null;
   dom.fileInput.value = "";
   refreshRealGraphFromState();
   renderFileList();
@@ -1650,12 +1754,191 @@ function updateTaskStatus() {
   dom.addWordButton.disabled = taskLocked;
   dom.clearFilesButton.disabled = taskLocked;
   dom.clearTaskButton.disabled = taskLocked;
+  dom.coreProductManagerToggle.disabled = taskLocked;
   dom.exportAiResultsButton.disabled = taskLocked || !state.files.some(item =>
     ["success", "partial_success", "no_product", "core_product_review", "failed"].includes(item.aiStatus)
   );
 
   const parseDialog = document.getElementById("parseStatusDialog");
   if (parseDialog.open) renderParseStatus();
+  renderCoreProductManager();
+}
+
+function toggleCoreProductManager() {
+  state.coreProductManagerOpen = !state.coreProductManagerOpen;
+  renderCoreProductManager();
+}
+
+function getCoreProductRecord(item) {
+  if (!item || !GRAPH_ELIGIBLE_AI_STATUSES.has(item.aiStatus)) return null;
+  const payload = item.aiResult;
+  const analysis = payload?.analysis;
+  const product = item.sharedCoreProduct;
+  if (!payload || !analysis || !product) return null;
+
+  const productId = String(payload.document_id || item.id);
+  const override = state.coreProductDisplayOverrides.get(productId) || {};
+  return {
+    product_id: productId,
+    name: override.display_name || product.display_name,
+    original_display_name: product.display_name,
+    full_name: product.full_name,
+    source_file: payload.file_name || item.file.name,
+    hidden: Boolean(override.hidden),
+    payload,
+    analysis,
+    product
+  };
+}
+
+function getRecognizedCoreProducts(files = state.files) {
+  return files.map(getCoreProductRecord).filter(Boolean);
+}
+
+function renderCoreProductManager() {
+  if (!dom.coreProductManagerToggle || !dom.coreProductManagerList) return;
+
+  const products = getRecognizedCoreProducts();
+  const visibleCount = products.filter(product => !product.hidden).length;
+  dom.coreProductManagerCount.textContent = products.length;
+  dom.coreProductManagerToggle.setAttribute("aria-expanded", String(state.coreProductManagerOpen));
+  dom.coreProductManagerPanel.hidden = !state.coreProductManagerOpen;
+  dom.coreProductManagerSummary.textContent = products.length
+    ? `已识别${products.length}项，当前显示${visibleCount}项。修改仅影响当前图谱显示。`
+    : "分析完成后可管理图谱中的核心产品。";
+  dom.coreProductManagerList.replaceChildren();
+
+  if (!products.length) {
+    const empty = document.createElement("p");
+    empty.className = "core-product-manager-empty";
+    empty.textContent = "当前尚未识别到核心产品。";
+    dom.coreProductManagerList.appendChild(empty);
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+  products.forEach(product => {
+    const card = document.createElement("article");
+    card.className = `core-product-manager-card${product.hidden ? " is-hidden" : ""}`;
+
+    const head = document.createElement("div");
+    head.className = "core-product-manager-card-head";
+    const name = document.createElement("strong");
+    name.textContent = product.name;
+    head.appendChild(name);
+    if (product.hidden) {
+      const status = document.createElement("span");
+      status.className = "core-product-manager-status";
+      status.textContent = "已隐藏";
+      head.appendChild(status);
+    }
+    card.appendChild(head);
+
+    if (product.full_name && product.full_name !== product.name) {
+      const formalName = document.createElement("small");
+      formalName.className = "core-product-manager-formal-name";
+      formalName.textContent = `正式名称：${product.full_name}`;
+      card.appendChild(formalName);
+    }
+    if (product.source_file) {
+      const source = document.createElement("small");
+      source.className = "core-product-manager-source";
+      source.textContent = `来源：${product.source_file}`;
+      card.appendChild(source);
+    }
+
+    if (state.coreProductEditingId === product.product_id) {
+      const form = document.createElement("form");
+      form.className = "core-product-manager-edit-form";
+      const input = document.createElement("input");
+      input.type = "text";
+      input.maxLength = 16;
+      input.required = true;
+      input.value = product.name;
+      input.className = "core-product-manager-input";
+      input.setAttribute("aria-label", `修改${product.name}的显示名称`);
+      const actions = document.createElement("div");
+      actions.className = "core-product-manager-actions";
+      const save = document.createElement("button");
+      save.type = "submit";
+      save.className = "primary core-product-manager-action";
+      save.textContent = "保存";
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "secondary core-product-manager-action";
+      cancel.textContent = "取消";
+      cancel.addEventListener("click", () => {
+        state.coreProductEditingId = null;
+        renderCoreProductManager();
+      });
+      actions.append(save, cancel);
+      form.append(input, actions);
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        saveCoreProductDisplayName(product.product_id, input.value);
+      });
+      card.appendChild(form);
+      fragment.appendChild(card);
+      requestAnimationFrame(() => input.focus());
+      return;
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "core-product-manager-actions";
+    const rename = document.createElement("button");
+    rename.type = "button";
+    rename.className = "secondary core-product-manager-action";
+    rename.textContent = "修改名称";
+    rename.disabled = state.isParsing || state.isAnalyzing;
+    rename.addEventListener("click", () => {
+      state.coreProductEditingId = product.product_id;
+      renderCoreProductManager();
+    });
+    const visibility = document.createElement("button");
+    visibility.type = "button";
+    visibility.className = `${product.hidden ? "primary" : "secondary"} core-product-manager-action`;
+    visibility.textContent = product.hidden ? "恢复显示" : "隐藏";
+    visibility.disabled = state.isParsing || state.isAnalyzing;
+    visibility.addEventListener("click", () => toggleCoreProductVisibility(product));
+    actions.append(rename, visibility);
+    card.appendChild(actions);
+    fragment.appendChild(card);
+  });
+  dom.coreProductManagerList.appendChild(fragment);
+}
+
+function setCoreProductDisplayOverride(productId, changes) {
+  const key = String(productId);
+  const current = state.coreProductDisplayOverrides.get(key) || {};
+  const next = { ...current, ...changes };
+  if (!next.display_name && !next.hidden) state.coreProductDisplayOverrides.delete(key);
+  else state.coreProductDisplayOverrides.set(key, next);
+}
+
+function saveCoreProductDisplayName(productId, displayName) {
+  const normalized = String(displayName || "").trim();
+  if (!normalized) {
+    setTaskMessage("核心产品显示名称不能为空。", "warning");
+    return;
+  }
+  setCoreProductDisplayOverride(productId, { display_name: normalized });
+  state.coreProductEditingId = null;
+  refreshRealGraphFromState();
+  setTaskMessage("核心产品显示名称已更新，仅影响当前图谱显示。", "normal");
+}
+
+function toggleCoreProductVisibility(product) {
+  setCoreProductDisplayOverride(product.product_id, { hidden: !product.hidden });
+  state.coreProductEditingId = null;
+  if (state.selectedNodeKey === `product:${product.product_id}`) {
+    state.selectedNodeKey = null;
+    setDrawerState("right", false);
+  }
+  refreshRealGraphFromState();
+  setTaskMessage(
+    product.hidden ? "核心产品已恢复显示。" : "核心产品节点及其关联线已隐藏。",
+    "normal"
+  );
 }
 
 function getParseStatusLabel(fileCount, stats) {
@@ -2515,7 +2798,7 @@ async function startDeepAnalysis() {
       const reason = health.analysis_enabled === false
         ? `${activeProfile.name}术语库尚未建设。`
         : health.api_key_configured === false
-        ? "后端尚未配置DEEPSEEK_API_KEY。"
+        ? "后端尚未配置DeepSeek API Key。"
         : health.terminology_loaded === false
           ? "V1.2受控词库加载失败。"
           : "AI后端尚未就绪。";
@@ -2753,17 +3036,14 @@ function buildRealGraphData(files) {
   const activeMappingKeys = new Set();
 
   files.forEach(item => {
-    if (!GRAPH_ELIGIBLE_AI_STATUSES.has(item.aiStatus)) return;
-    const payload = item.aiResult;
-    const analysis = payload?.analysis;
-    const product = item.sharedCoreProduct;
-    if (!payload || !analysis || !product) return;
-
-    const productId = payload.document_id || item.id;
-    const sourceFile = payload.file_name || item.file.name;
+    const coreProduct = getCoreProductRecord(item);
+    if (!coreProduct || coreProduct.hidden) return;
+    const { payload, analysis, product } = coreProduct;
+    const productId = coreProduct.product_id;
+    const sourceFile = coreProduct.source_file;
     coreProducts.push({
       product_id: productId,
-      name: product.display_name,
+      name: coreProduct.name,
       full_name: product.full_name,
       desc: `来源任务书：${sourceFile}`,
       source_file: sourceFile,
@@ -2895,6 +3175,8 @@ function clearCurrentTask() {
 
   state.files = [];
   state.aiResultsByProfile.clear();
+  state.coreProductDisplayOverrides.clear();
+  state.coreProductEditingId = null;
   state.mode = "empty";
   state.apiStatus = "未连接";
   state.aiServiceStatus = "未检查";
@@ -4612,6 +4894,7 @@ function makeGraphNode(position, { type, color, hasProducts }) {
   group.addEventListener("pointercancel", event => finishGraphNodeDrag(event));
   group.addEventListener("click", event => {
     event.stopPropagation();
+    if (shouldSuppressTouchClick(event)) return;
     if (state.suppressNodeClickKey === nodeKey) {
       state.suppressNodeClickKey = null;
       return;
@@ -4699,10 +4982,14 @@ function finishGraphNodeDrag(event) {
 }
 
 function graphClientPointToViewBox(clientX, clientY) {
+  return graphClientPointToViewBoxAt(clientX, clientY, state.graphViewBox);
+}
+
+function graphClientPointToViewBoxAt(clientX, clientY, viewBox) {
   const box = dom.kgSvg.getBoundingClientRect();
   return {
-    x: state.graphViewBox.x + ((clientX - box.left) / box.width) * state.graphViewBox.width,
-    y: state.graphViewBox.y + ((clientY - box.top) / box.height) * state.graphViewBox.height
+    x: viewBox.x + ((clientX - box.left) / box.width) * viewBox.width,
+    y: viewBox.y + ((clientY - box.top) / box.height) * viewBox.height
   };
 }
 
@@ -4753,6 +5040,10 @@ function graphNodeKey(type, item) {
 
 function showProductDetail(product) {
   const content = createNodeDetailHeader(product.name, "核心产品");
+  const evidenceBlock = document.createElement("div");
+  evidenceBlock.className = "core-product-evidence-block";
+  appendEvidenceDetails(evidenceBlock, "核心产品认定证据", product.evidence);
+  if (evidenceBlock.childNodes.length) content.appendChild(evidenceBlock);
   appendProductEngineeringRelations(content, product);
   appendTechnologyTags(
     content,
@@ -4767,7 +5058,6 @@ function showProductDetail(product) {
   }
   if (product.source_file) appendDetailText(metadata, "来源任务书", product.source_file);
   if (!product.source_file && product.desc) appendDetailText(metadata, "说明", product.desc);
-  appendEvidenceDetails(metadata, "核心产品认定证据", product.evidence);
   if (metadata.childNodes.length) content.appendChild(metadata);
   dom.detailBox.replaceChildren(content);
 }
@@ -5294,6 +5584,10 @@ function syncRecognitionBreathingState() {
 }
 
 function handleGraphCanvasClick(event) {
+  if (shouldSuppressTouchClick(event)) {
+    state.graphDidPan = false;
+    return;
+  }
   if (state.graphDidPan) {
     state.graphDidPan = false;
     return;
@@ -5310,25 +5604,179 @@ function handleGraphCanvasClick(event) {
   resumeOrbitMotion();
 }
 
+function shouldSuppressTouchClick(event) {
+  if (!state.suppressTouchClickUntil) return false;
+  const isRecent = performance.now() < state.suppressTouchClickUntil;
+  if (!isRecent) {
+    state.suppressTouchClickUntil = 0;
+    return false;
+  }
+  return event.pointerType === "touch" || !event.pointerType;
+}
+
 function handleGraphWheel(event) {
   if (!state.graphData) return;
   pauseOrbitMotion();
   event.preventDefault();
-  const box = dom.kgSvg.getBoundingClientRect();
-  const pointerX = state.graphViewBox.x + ((event.clientX - box.left) / box.width) * state.graphViewBox.width;
-  const pointerY = state.graphViewBox.y + ((event.clientY - box.top) / box.height) * state.graphViewBox.height;
   const factor = event.deltaY < 0 ? 0.88 : 1.14;
-  const nextWidth = Math.min(1500, Math.max(480, state.graphViewBox.width * factor));
+  applyGraphZoomAtClient(event.clientX, event.clientY, factor);
+}
+
+function handleGraphTouchPointerDown(event) {
+  if (event.pointerType !== "touch") return;
+  if (state.graphPinch) {
+    state.touchGestureSuppressedPointerIds.add(event.pointerId);
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
+  state.graphTouchPointers.set(event.pointerId, {
+    clientX: event.clientX,
+    clientY: event.clientY
+  });
+  if (state.graphTouchPointers.size < 2) return;
+
+  startGraphPinch();
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+function handleGraphTouchPointerMove(event) {
+  if (event.pointerType !== "touch") return;
+  const pointer = state.graphTouchPointers.get(event.pointerId);
+  if (pointer) {
+    pointer.clientX = event.clientX;
+    pointer.clientY = event.clientY;
+  }
+  if (state.graphPinch) {
+    updateGraphPinch();
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
+  if (state.touchGestureSuppressedPointerIds.has(event.pointerId)) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}
+
+function handleGraphTouchPointerEnd(event) {
+  if (event.pointerType !== "touch") return;
+  const wasPinching = Boolean(state.graphPinch);
+  state.graphTouchPointers.delete(event.pointerId);
+  if (wasPinching) {
+    if (state.graphTouchPointers.size < 2) endGraphPinch();
+    state.touchGestureSuppressedPointerIds.delete(event.pointerId);
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
+  if (state.touchGestureSuppressedPointerIds.delete(event.pointerId)) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}
+
+function startGraphPinch() {
+  const entries = [...state.graphTouchPointers.entries()].slice(0, 2);
+  if (entries.length < 2) return;
+  pauseOrbitMotion();
+  cancelGraphNodeDragForPinch();
+  cancelGraphPanForPinch();
+  const [, first] = entries[0];
+  const [, second] = entries[1];
+  const midpoint = getPointerMidpoint(first, second);
+  const distance = Math.max(1, getPointerDistance(first, second));
+  state.graphPinch = {
+    pointerIds: entries.map(([pointerId]) => pointerId),
+    startDistance: distance,
+    startMidpoint: midpoint,
+    startViewBox: { ...state.graphViewBox },
+    startAnchor: graphClientPointToViewBoxAt(midpoint.x, midpoint.y, state.graphViewBox)
+  };
+  state.graphDidPan = true;
+  state.suppressTouchClickUntil = performance.now() + 500;
+  state.graphPinch.pointerIds.forEach(pointerId => {
+    try {
+      dom.kgSvg.setPointerCapture(pointerId);
+    } catch (error) {
+      // Pointer capture can fail if the browser already cancelled one finger.
+    }
+  });
+  dom.kgSvg.classList.add("is-pinching");
+}
+
+function updateGraphPinch() {
+  const pinch = state.graphPinch;
+  if (!pinch) return;
+  const first = state.graphTouchPointers.get(pinch.pointerIds[0]);
+  const second = state.graphTouchPointers.get(pinch.pointerIds[1]);
+  if (!first || !second) return;
+  const box = dom.kgSvg.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  const midpoint = getPointerMidpoint(first, second);
+  const distance = Math.max(1, getPointerDistance(first, second));
+  const nextWidth = clampGraphViewBoxWidth(pinch.startViewBox.width * pinch.startDistance / distance);
   const nextHeight = nextWidth * BASE_GRAPH_VIEWBOX.height / BASE_GRAPH_VIEWBOX.width;
-  const widthRatio = nextWidth / state.graphViewBox.width;
-  const heightRatio = nextHeight / state.graphViewBox.height;
+  const midpointRatioX = (midpoint.x - box.left) / box.width;
+  const midpointRatioY = (midpoint.y - box.top) / box.height;
   state.graphViewBox = {
-    x: pointerX - (pointerX - state.graphViewBox.x) * widthRatio,
-    y: pointerY - (pointerY - state.graphViewBox.y) * heightRatio,
+    x: pinch.startAnchor.x - midpointRatioX * nextWidth,
+    y: pinch.startAnchor.y - midpointRatioY * nextHeight,
     width: nextWidth,
     height: nextHeight
   };
   applyGraphViewBox();
+}
+
+function endGraphPinch() {
+  if (!state.graphPinch) return;
+  state.graphPinch.pointerIds.forEach(pointerId => {
+    if (state.graphTouchPointers.has(pointerId)) {
+      state.touchGestureSuppressedPointerIds.add(pointerId);
+    }
+    try {
+      if (dom.kgSvg.hasPointerCapture(pointerId)) dom.kgSvg.releasePointerCapture(pointerId);
+    } catch (error) {
+      // The pointer may already have been cancelled by the browser.
+    }
+  });
+  state.graphPinch = null;
+  state.graphDidPan = true;
+  state.suppressTouchClickUntil = performance.now() + 500;
+  dom.kgSvg.classList.remove("is-pinching");
+}
+
+function cancelGraphNodeDragForPinch() {
+  const drag = state.graphNodeDrag;
+  if (!drag) return;
+  if (drag.group.hasPointerCapture(drag.pointerId)) drag.group.releasePointerCapture(drag.pointerId);
+  drag.group.classList.remove("is-dragging");
+  state.suppressNodeClickKey = drag.node.id;
+  window.setTimeout(() => {
+    if (state.suppressNodeClickKey === drag.node.id) state.suppressNodeClickKey = null;
+  }, 500);
+  state.graphNodeDrag = null;
+}
+
+function cancelGraphPanForPinch() {
+  if (!state.graphPan) return;
+  if (dom.kgSvg.hasPointerCapture(state.graphPan.pointerId)) {
+    dom.kgSvg.releasePointerCapture(state.graphPan.pointerId);
+  }
+  state.graphPan = null;
+  dom.kgSvg.classList.remove("is-panning");
+}
+
+function getPointerMidpoint(first, second) {
+  return {
+    x: (first.clientX + second.clientX) / 2,
+    y: (first.clientY + second.clientY) / 2
+  };
+}
+
+function getPointerDistance(first, second) {
+  return Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY);
 }
 
 function handleGraphPointerDown(event) {
@@ -5380,9 +5828,51 @@ function resetGraphViewport() {
   applyGraphViewBox();
 }
 
+function applyGraphZoomAtClient(clientX, clientY, factor) {
+  const box = dom.kgSvg?.getBoundingClientRect();
+  if (!box?.width || !box?.height) return;
+  const anchor = graphClientPointToViewBoxAt(clientX, clientY, state.graphViewBox);
+  const nextWidth = clampGraphViewBoxWidth(state.graphViewBox.width * factor);
+  const nextHeight = nextWidth * BASE_GRAPH_VIEWBOX.height / BASE_GRAPH_VIEWBOX.width;
+  const widthRatio = nextWidth / state.graphViewBox.width;
+  const heightRatio = nextHeight / state.graphViewBox.height;
+  state.graphViewBox = {
+    x: anchor.x - (anchor.x - state.graphViewBox.x) * widthRatio,
+    y: anchor.y - (anchor.y - state.graphViewBox.y) * heightRatio,
+    width: nextWidth,
+    height: nextHeight
+  };
+  applyGraphViewBox();
+}
+
+function applyGraphZoomScale(zoomScale) {
+  const boundedScale = Math.min(2, Math.max(0.64, zoomScale));
+  const targetWidth = BASE_GRAPH_VIEWBOX.width / boundedScale;
+  applyGraphZoomAtClientFromWidth(targetWidth);
+}
+
+function applyGraphZoomAtClientFromWidth(targetWidth) {
+  const box = dom.kgSvg?.getBoundingClientRect();
+  if (!box?.width || !box?.height) return;
+  pauseOrbitMotion();
+  const factor = targetWidth / state.graphViewBox.width;
+  applyGraphZoomAtClient(box.left + box.width / 2, box.top + box.height / 2, factor);
+}
+
+function clampGraphViewBoxWidth(width) {
+  return Math.min(GRAPH_VIEWBOX_MAX_WIDTH, Math.max(GRAPH_VIEWBOX_MIN_WIDTH, width));
+}
+
+function syncGraphViewportControls() {
+  const zoomScale = BASE_GRAPH_VIEWBOX.width / state.graphViewBox.width;
+  if (dom.graphViewportScale) dom.graphViewportScale.textContent = `${Math.round(zoomScale * 100)}%`;
+  if (dom.graphViewportRange) dom.graphViewportRange.value = String(Math.round(zoomScale * 100));
+}
+
 function applyGraphViewBox() {
   const { x, y, width, height } = state.graphViewBox;
   dom.kgSvg.setAttribute("viewBox", `${x} ${y} ${width} ${height}`);
+  syncGraphViewportControls();
 }
 
 function hexToRgba(hex, alpha) {

@@ -14,8 +14,11 @@ try:
         EngineeringTechnology,
         EngineeringEvidenceItem,
         EngineeringEvidenceSection,
+        EVIDENCE_TEXT_MAX_LENGTH,
         EvidenceItem,
         EvidenceSection,
+        PRODUCT_EVIDENCE_MAX_LENGTH,
+        ProductEvidenceItem,
         RawEngineeringAnalysis,
         RawEngineeringCandidate,
         RawProductAnalysis,
@@ -33,8 +36,11 @@ except ImportError:  # Direct execution support
         EngineeringTechnology,
         EngineeringEvidenceItem,
         EngineeringEvidenceSection,
+        EVIDENCE_TEXT_MAX_LENGTH,
         EvidenceItem,
         EvidenceSection,
+        PRODUCT_EVIDENCE_MAX_LENGTH,
+        ProductEvidenceItem,
         RawEngineeringAnalysis,
         RawEngineeringCandidate,
         RawProductAnalysis,
@@ -239,7 +245,8 @@ def _friendly_validation_reason(error: Exception, label: str) -> str:
         error_type = str(first.get("type") or "")
         location = ".".join(str(item) for item in first.get("loc", ()))
         if error_type == "string_too_long" and "evidence" in location:
-            return f"{label}证据超过160字符上限"
+            evidence_limit = PRODUCT_EVIDENCE_MAX_LENGTH if label == "核心产品" else EVIDENCE_TEXT_MAX_LENGTH
+            return f"{label}证据超过{evidence_limit}字符上限"
         if error_type == "string_too_long":
             return f"{label}字段超过长度上限"
         if error_type in {"missing", "list_type", "model_type", "dict_type"}:
@@ -249,7 +256,7 @@ def _friendly_validation_reason(error: Exception, label: str) -> str:
 
 
 def _validate_evidence_items(
-    evidence_items: list[EvidenceItem],
+    evidence_items: list[ProductEvidenceItem],
     sections: dict[EvidenceSection, str],
 ) -> None:
     normalized_evidence: set[str] = set()

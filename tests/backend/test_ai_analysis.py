@@ -3,11 +3,14 @@ from __future__ import annotations
 import importlib
 import json
 from io import BytesIO
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from docx import Document
+from openai import APIConnectionError
 from pydantic import ValidationError
+import httpx
 
 import backend.ai_analyzer as ai_analyzer
 from backend.ai_analyzer import (
@@ -21,6 +24,7 @@ from backend.ai_analyzer import (
     extract_core_product,
     get_deepseek_client,
     match_profile_engineering_candidates,
+    save_deepseek_api_key,
 )
 from backend.ai_models import (
     AIAnalysisPerformance,
@@ -228,6 +232,65 @@ def test_product_validation_preserves_existing_rules_and_allows_null() -> None:
     assert empty.core_product_issue is None
 
 
+def test_product_evidence_is_limited_to_50_characters() -> None:
+    boundary_product = {
+        **_core_product(),
+        "evidence": [{"text": "证" * 50, "section": "assessment_targets"}],
+    }
+    boundary = CoreProduct.model_validate(boundary_product)
+    assert boundary.evidence[0].text == "证" * 50
+
+    invalid = validate_core_product_analysis(
+        RawProductAnalysis.model_validate(
+            {
+                "core_product": {
+                    **_core_product(),
+                    "evidence": [{"text": "证" * 51, "section": "assessment_targets"}],
+                }
+            }
+        ),
+        ANALYSIS_TEXT,
+    )
+    assert invalid.core_product is None
+    assert invalid.core_product_issue == "核心产品证据超过50字符上限"
+
+
+def test_product_name_and_evidence_length_boundaries_are_explicit() -> None:
+    boundary_evidence = "证" * 50
+    boundary_analysis_text = f"二、拟达到的考核指标及技术经济效益\n{boundary_evidence}"
+    boundary_product = {
+        **_core_product(),
+        "full_name": "产" * 30,
+        "display_name": "品" * 16,
+        "evidence": [{"text": boundary_evidence, "section": "assessment_targets"}],
+    }
+    boundary = validate_core_product_analysis(
+        RawProductAnalysis.model_validate({"core_product": boundary_product}),
+        boundary_analysis_text,
+    )
+    assert boundary.core_product is not None
+    assert len(boundary.core_product.full_name) == 30
+    assert len(boundary.core_product.display_name) == 16
+    assert len(boundary.core_product.evidence[0].text) == 50
+
+    for field_name, value, expected_reason in (
+        ("full_name", "产" * 31, "核心产品字段超过长度上限"),
+        ("display_name", "品" * 17, "核心产品字段超过长度上限"),
+        (
+            "evidence",
+            [{"text": "证" * 51, "section": "assessment_targets"}],
+            "核心产品证据超过50字符上限",
+        ),
+    ):
+        invalid_product = {**_core_product(), field_name: value}
+        invalid = validate_core_product_analysis(
+            RawProductAnalysis.model_validate({"core_product": invalid_product}),
+            ANALYSIS_TEXT,
+        )
+        assert invalid.core_product is None
+        assert invalid.core_product_issue == expected_reason
+
+
 def test_unknown_id_and_unlocatable_evidence_are_rejected() -> None:
     unknown = _validate_engineering([_engineering("P999")])
     assert unknown.engineering_technologies == []
@@ -249,6 +312,15 @@ def test_engineering_evidence_over_160_characters_is_rejected() -> None:
     ]
     with pytest.raises(ValidationError):
         RawEngineeringCandidate.model_validate(candidate)
+
+
+def test_engineering_evidence_at_160_characters_is_allowed() -> None:
+    candidate = _engineering()
+    candidate["evidence"] = [
+        {"text": "证" * 160, "section": "assessment_targets"}
+    ]
+    validated = RawEngineeringCandidate.model_validate(candidate)
+    assert validated.evidence[0].text == "证" * 160
 
 
 def test_engineering_candidates_field_is_required_and_empty_is_explicit() -> None:
@@ -420,6 +492,22 @@ def test_stage_analyzer_retries_invalid_json_and_accumulates_usage() -> None:
     assert result.performance.token_usage.prompt_tokens == 1000
 
 
+def test_connection_failure_is_not_reported_as_validation_failure() -> None:
+    connection_error = APIConnectionError(
+        request=httpx.Request("POST", "https://api.deepseek.com/chat/completions")
+    )
+
+    def create(**_kwargs: object) -> SimpleNamespace:
+        raise connection_error
+
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    with pytest.raises(AIAnalysisError, match="DeepSeek API连接失败") as captured:
+        extract_core_product(ANALYSIS_TEXT, client=client)
+    assert captured.value.performance is not None
+    assert captured.value.performance.attempt_count == 2
+    assert captured.value.performance.validation_elapsed_ms == 0
+
+
 def test_deepseek_client_is_reused(monkeypatch: pytest.MonkeyPatch) -> None:
     created_clients: list[SimpleNamespace] = []
 
@@ -433,6 +521,31 @@ def test_deepseek_client_is_reused(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ai_analyzer, "OpenAI", create_client)
     assert get_deepseek_client() is get_deepseek_client()
     assert len(created_clients) == 1
+
+
+def test_saving_api_key_invalidates_cached_client_without_restart(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    created_keys: list[str] = []
+    config_path = Path("outputs") / ".ai-key-refresh-test.json"
+    config_path.unlink(missing_ok=True)
+
+    def create_client(**kwargs: object) -> SimpleNamespace:
+        created_keys.append(str(kwargs["api_key"]))
+        return SimpleNamespace()
+
+    monkeypatch.setattr(ai_analyzer, "get_api_config_path", lambda: config_path)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "old-key")
+    monkeypatch.setattr(ai_analyzer, "_shared_client", None)
+    monkeypatch.setattr(ai_analyzer, "OpenAI", create_client)
+
+    first_client = get_deepseek_client()
+    save_deepseek_api_key("new-key")
+    second_client = get_deepseek_client()
+
+    assert first_client is not second_client
+    assert created_keys == ["old-key", "new-key"]
+    config_path.unlink(missing_ok=True)
 
 
 def test_product_endpoint_is_profile_independent_and_returns_only_product(

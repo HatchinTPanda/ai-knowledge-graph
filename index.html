@@ -15,7 +15,6 @@
     </div>
 
     <div class="version-block">
-      <span class="version-badge">V0.8A</span>
       <span id="aiApiBadge" class="api-badge">AI SERVICE · 未检查</span>
     </div>
   </header>
@@ -151,6 +150,47 @@
           </button>
         </div>
       </section>
+
+      <section class="side-section api-config-section">
+        <div class="api-config-card" aria-label="API接入">
+          <div class="api-config-head">
+            <h3>API接入</h3>
+            <strong id="apiConnectionStatus" data-state="checking" aria-live="polite">检查中…</strong>
+          </div>
+          <p class="api-config-note">输入DeepSeek API Key后保存到本机配置。</p>
+          <label class="api-key-label" for="apiKeyInput">DeepSeek API Key</label>
+          <input
+            id="apiKeyInput"
+            class="api-key-input"
+            type="password"
+            autocomplete="new-password"
+            spellcheck="false"
+            maxlength="512"
+            placeholder="请输入API Key"
+          />
+          <button id="apiKeySaveButton" class="secondary api-key-save" type="button">保存 API Key</button>
+          <p id="apiConfigMessage" class="api-config-message" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="side-section core-product-manager-section">
+        <button
+          id="coreProductManagerToggle"
+          class="library-button core-product-manager-toggle"
+          type="button"
+          aria-controls="coreProductManagerPanel"
+          aria-expanded="false"
+        >
+          <span>核心产品</span>
+          <b id="coreProductManagerCount">0</b>
+        </button>
+        <div id="coreProductManagerPanel" class="core-product-manager-panel" hidden>
+          <p id="coreProductManagerSummary" class="core-product-manager-summary">
+            分析完成后可管理图谱中的核心产品。
+          </p>
+          <div id="coreProductManagerList" class="core-product-manager-list"></div>
+        </div>
+      </section>
     </aside>
 
     <section class="graph-workspace">
@@ -190,6 +230,14 @@
           </div>
 
           <div class="visual-tuner-scroll">
+            <section class="visual-tuner-section graph-viewport-section">
+              <h3>图谱视图</h3>
+              <label class="tuner-range-row graph-viewport-range-row">
+                <span><span>缩小 ← 图谱缩放 → 放大</span><output id="graphViewportScale">100%</output></span>
+                <input id="graphViewportRange" type="range" min="64" max="200" step="1" value="100" aria-label="图谱缩放比例" />
+              </label>
+              <button id="graphViewportReset" class="secondary graph-viewport-reset" type="button">恢复全景</button>
+            </section>
             <section class="visual-tuner-section">
               <h3>宇宙背景</h3>
               <div class="background-preset-grid" aria-label="背景素材选择">

@@ -10,10 +10,32 @@ from typing_extensions import Annotated
 
 
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-ProductFullName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=30)]
-ProductDisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=16)]
-EvidenceText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
-RelationReasonText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+PRODUCT_FULL_NAME_MAX_LENGTH = 30
+PRODUCT_DISPLAY_NAME_MAX_LENGTH = 16
+PRODUCT_EVIDENCE_MAX_LENGTH = 50
+EVIDENCE_TEXT_MAX_LENGTH = 160
+RELATION_REASON_MAX_LENGTH = 50
+
+ProductFullName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=2, max_length=PRODUCT_FULL_NAME_MAX_LENGTH),
+]
+ProductDisplayName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=2, max_length=PRODUCT_DISPLAY_NAME_MAX_LENGTH),
+]
+ProductEvidenceText = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=PRODUCT_EVIDENCE_MAX_LENGTH),
+]
+EvidenceText = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=EVIDENCE_TEXT_MAX_LENGTH),
+]
+RelationReasonText = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=RELATION_REASON_MAX_LENGTH),
+]
 
 
 class StrictModel(BaseModel):
@@ -38,6 +60,11 @@ class EvidenceItem(StrictModel):
     section: EvidenceSection
 
 
+class ProductEvidenceItem(StrictModel):
+    text: ProductEvidenceText
+    section: EvidenceSection
+
+
 class EngineeringEvidenceItem(StrictModel):
     text: EvidenceText
     section: EngineeringEvidenceSection
@@ -46,7 +73,7 @@ class EngineeringEvidenceItem(StrictModel):
 class CoreProduct(StrictModel):
     full_name: ProductFullName
     display_name: ProductDisplayName
-    evidence: list[EvidenceItem] = Field(min_length=1, max_length=1)
+    evidence: list[ProductEvidenceItem] = Field(min_length=1, max_length=1)
 
 
 class EngineeringTechnology(StrictModel):

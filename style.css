@@ -21,6 +21,8 @@
   --frontier: #8ca89a;
   --danger: #f87171;
   --shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+  --stage-left-drawer-width: clamp(280px, 22vw, 340px);
+  --stage-right-drawer-width: clamp(300px, 24vw, 370px);
 
   /* V0.7 展厅视觉调试参数：由右侧“视觉调节”面板实时覆盖 */
   --visual-bg-brightness: 0.60;
@@ -279,13 +281,13 @@ summary:focus-visible {
 
 .left-drawer {
   left: 12px;
-  width: 340px;
+  width: var(--stage-left-drawer-width);
   transform: translateX(calc(-100% - 20px));
 }
 
 .right-drawer {
   right: 12px;
-  width: 360px;
+  width: var(--stage-right-drawer-width);
   transform: translateX(calc(100% + 20px));
 }
 
@@ -293,7 +295,7 @@ summary:focus-visible {
   top: 82px;
   right: 16px;
   bottom: auto;
-  width: 370px;
+  width: var(--stage-right-drawer-width);
   height: auto;
   max-height: calc(100% - 98px);
   padding: 20px;
@@ -364,7 +366,7 @@ summary:focus-visible {
 }
 
 .screen-layout.left-drawer-open .left-drawer-toggle {
-  left: 360px;
+  left: calc(var(--stage-left-drawer-width) + 20px);
 }
 
 .screen-layout.right-drawer-open .right-drawer-toggle {
@@ -392,6 +394,190 @@ summary:focus-visible {
   padding: 7px;
   border-top: 1px solid var(--line-soft);
   border-bottom: 1px solid var(--line-soft);
+}
+
+.api-config-card {
+  margin: 0;
+  padding: 10px;
+  border: 1px solid rgba(53, 200, 255, 0.16);
+  border-radius: 8px;
+  background: rgba(8, 22, 36, 0.42);
+}
+
+.api-config-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.api-config-head h3 {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.api-config-head strong {
+  color: #d6aa69;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.api-config-head strong[data-state="connected"] {
+  color: var(--accent-green);
+}
+
+.api-config-head strong[data-state="disconnected"] {
+  color: #e7a3a3;
+}
+
+.api-config-head strong[data-state="checking"] {
+  color: var(--accent-cyan);
+}
+
+.api-config-note,
+.api-config-message {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.api-config-message {
+  min-height: 13px;
+}
+
+.api-key-label {
+  display: block;
+  margin: 9px 0 5px;
+  color: #b9cad5;
+  font-size: 10px;
+}
+
+.api-key-input {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 9px;
+  border: 1px solid rgba(130, 190, 220, 0.22);
+  border-radius: 7px;
+  background: rgba(3, 12, 22, 0.76);
+  color: var(--text-primary);
+  font-size: 11px;
+}
+
+.api-key-input::placeholder {
+  color: rgba(129, 150, 168, 0.68);
+}
+
+.api-key-save {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 8px;
+}
+
+.core-product-manager-section {
+  padding-bottom: 0;
+}
+
+.core-product-manager-toggle {
+  width: 100%;
+  min-height: 42px;
+}
+
+.core-product-manager-panel {
+  margin-top: 8px;
+}
+
+.core-product-manager-summary,
+.core-product-manager-empty {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.core-product-manager-list {
+  display: grid;
+  gap: 7px;
+}
+
+.core-product-manager-card {
+  padding: 8px;
+  border: 1px solid rgba(120, 190, 220, 0.12);
+  border-radius: 7px;
+  background: rgba(8, 22, 36, 0.46);
+}
+
+.core-product-manager-card.is-hidden {
+  border-color: rgba(214, 170, 105, 0.18);
+  background: rgba(52, 39, 24, 0.25);
+}
+
+.core-product-manager-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+
+.core-product-manager-card-head strong {
+  min-width: 0;
+  color: #e2f5fa;
+  font-size: 10.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.core-product-manager-status {
+  flex: 0 0 auto;
+  color: #d6aa69;
+  font-size: 9px;
+}
+
+.core-product-manager-formal-name,
+.core-product-manager-source {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 8.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.core-product-manager-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.core-product-manager-action {
+  min-height: 34px;
+  padding: 7px 8px;
+  font-size: 9px;
+}
+
+.core-product-manager-edit-form {
+  margin-top: 7px;
+}
+
+.core-product-manager-input {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 8px;
+  border: 1px solid rgba(130, 190, 220, 0.22);
+  border-radius: 6px;
+  background: rgba(3, 12, 22, 0.76);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 10px;
+}
+
+.core-product-manager-input:focus {
+  border-color: rgba(53, 200, 255, 0.54);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(53, 200, 255, 0.12);
 }
 
 .stage-drawer .parse-status-card,
@@ -948,6 +1134,10 @@ summary:focus-visible {
 }
 
 .chart-stage svg.is-panning {
+  cursor: grabbing;
+}
+
+.chart-stage svg.is-pinching {
   cursor: grabbing;
 }
 
@@ -2443,6 +2633,33 @@ summary:focus-visible {
   .task-status span {
     padding: 6px 7px;
   }
+
+  .stage-drawer .side-section {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  #technologyInsightDrawer {
+    padding: 12px;
+  }
+
+  .stage-drawer .section-title {
+    margin-bottom: 8px;
+  }
+
+  .stage-drawer .task-step + .task-step {
+    margin-top: 8px;
+    padding-top: 7px;
+  }
+
+  .stage-drawer .drawer-operation-status {
+    margin-bottom: 10px;
+  }
+
+  #technologyInsightDrawer .detail-title {
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+  }
 }
 
 @media (max-height: 800px) {
@@ -2834,6 +3051,22 @@ summary:focus-visible {
   font-size: 12px;
   font-weight: 720;
   letter-spacing: 0.05em;
+}
+
+.graph-viewport-range-row > span > span {
+  color: #a9bdc9;
+}
+
+.graph-viewport-range-row input[type="range"] {
+  margin-top: 1px;
+}
+
+.graph-viewport-reset {
+  width: 100%;
+  min-height: 34px;
+  margin-top: 2px;
+  padding: 7px 8px;
+  font-size: 10px;
 }
 
 .tuner-range-row {

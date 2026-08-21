@@ -7,4 +7,5 @@ outputs/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+config/api_config.json
 

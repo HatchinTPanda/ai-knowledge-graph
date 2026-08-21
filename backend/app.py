@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
 
 from flask import Flask, jsonify, request, send_from_directory
@@ -17,7 +18,9 @@ try:
         AIConfigurationError,
         DEEPSEEK_MODEL,
         extract_core_product,
+        get_deepseek_api_key_status,
         match_profile_engineering_candidates,
+        save_deepseek_api_key,
     )
     from .ai_models import (
         AnalyzeDocumentRequest,
@@ -46,7 +49,9 @@ except ImportError:  # Direct execution: python backend/app.py
         AIConfigurationError,
         DEEPSEEK_MODEL,
         extract_core_product,
+        get_deepseek_api_key_status,
         match_profile_engineering_candidates,
+        save_deepseek_api_key,
     )
     from ai_models import (
         AnalyzeDocumentRequest,
@@ -74,10 +79,25 @@ except ImportError:  # Direct execution: python backend/app.py
 MAX_FILES = 50
 MAX_REQUEST_BYTES = 200 * 1024 * 1024
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-RESOURCE_ROOT = Path(
-    os.getenv("AI_KG_RESOURCE_ROOT", str(PROJECT_ROOT))
+RUNTIME_ROOT = Path(
+    os.getenv(
+        "AI_KG_RUNTIME_ROOT",
+        str(Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else PROJECT_ROOT),
+    )
 ).resolve()
-FRONTEND_RESOURCE_PREFIXES = {"app.js", "style.css", "vendor", "assets", "data"}
+RESOURCE_ROOT = Path(
+    os.getenv(
+        "AI_KG_RESOURCE_ROOT",
+        str(RUNTIME_ROOT / "web" if (RUNTIME_ROOT / "web" / "index.html").is_file() else RUNTIME_ROOT),
+    )
+).resolve()
+DATA_ROOT = Path(
+    os.getenv(
+        "AI_KG_DATA_ROOT",
+        str(RUNTIME_ROOT / "data" if (RUNTIME_ROOT / "data").is_dir() else RESOURCE_ROOT / "data"),
+    )
+).resolve()
+FRONTEND_RESOURCE_PREFIXES = {"app.js", "style.css", "diagnostics.html", "vendor", "assets", "data"}
 ALLOWED_ORIGINS = (
     "http://127.0.0.1:5500",
     "http://localhost:5500",
@@ -105,7 +125,12 @@ def serve_frontend_resource(resource: str) -> object:
     """Serve only the existing frontend/data resource paths, leaving APIs unchanged."""
 
     first_segment = resource.split("/", 1)[0]
-    if resource != "index.html" and first_segment not in FRONTEND_RESOURCE_PREFIXES:
+    if first_segment == "data":
+        data_resource = resource.partition("/")[2]
+        if not data_resource:
+            return _error_response("资源不存在。", 404)
+        return send_from_directory(DATA_ROOT, data_resource)
+    if resource != "index.html" and first_segment not in FRONTEND_RESOURCE_PREFIXES - {"data"}:
         return _error_response("资源不存在。", 404)
     return send_from_directory(RESOURCE_ROOT, resource)
 
@@ -115,10 +140,38 @@ def health() -> tuple[object, int]:
     return jsonify({"status": "ok", "service": "document-ingestion-v05"}), 200
 
 
+@app.get("/api/config/status")
+def api_config_status() -> tuple[object, int]:
+    """Return API Key configuration state without exposing the secret."""
+
+    key_status = get_deepseek_api_key_status()
+    return jsonify({"status": "ok", "api_key_configured": key_status["configured"], "source": key_status["source"]}), 200
+
+
+@app.post("/api/config/api-key")
+def save_api_config() -> tuple[object, int]:
+    """Save the DeepSeek API Key entered in the local UI."""
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return _error_response("请求体必须是JSON对象。", 400)
+    api_key = payload.get("api_key")
+    if not isinstance(api_key, str):
+        return _error_response("API Key必须是文本。", 400)
+    try:
+        save_deepseek_api_key(api_key)
+    except ValueError as error:
+        return _error_response(str(error), 400)
+    except OSError:
+        app.logger.warning("API Key configuration could not be saved", exc_info=True)
+        return _error_response("API Key配置文件无法保存。", 500)
+    return jsonify({"status": "ok", "api_key_configured": True, "source": "config"}), 200
+
+
 @app.get("/api/ai/health")
 def ai_health() -> tuple[object, int]:
     profile_id = request.args.get("profile_id", "default").strip() or "default"
-    key_configured = bool(os.getenv("DEEPSEEK_API_KEY", "").strip())
+    key_configured = bool(get_deepseek_api_key_status()["configured"])
     terminology_loaded = False
     terminology_version = None
     profile_name = None
